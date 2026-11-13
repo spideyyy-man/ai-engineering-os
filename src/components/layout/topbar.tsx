@@ -12,6 +12,7 @@ import {
     Search,
     Menu,
     ChevronRight,
+    User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -128,8 +129,11 @@ export function Topbar() {
                 <ThemeSwitcher />
 
                 {/* Profile avatar */}
-                <button className="ml-2 flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-accent transition-colors hover:bg-accent/25 cursor-pointer">
-                    H
+                <button
+                    aria-label="Profile"
+                    className="ml-2 flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-accent transition-colors hover:bg-accent/25 cursor-pointer"
+                >
+                    <User className="h-4 w-4" />
                 </button>
             </div>
         </motion.header>

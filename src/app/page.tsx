@@ -281,7 +281,7 @@ export default function DashboardPage() {
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title="Welcome back, Haaroon 👋"
+        title="Welcome back 👋"
         description="Here's your AI Engineering progress for today."
       >
         <Button>
