@@ -2,6 +2,8 @@
 
 **Your personal operating system for mastering AI Engineering.**
 
+**[▶ Live demo](https://spideyyy-man.github.io/ai-engineering-os/)** · [Good first issues](https://github.com/spideyyy-man/ai-engineering-os/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Contributing guide](CONTRIBUTING.md)
+
 AI Engineering OS is an open-source learning platform for developers who want to go from "I've used ChatGPT" to "I build production AI systems." It brings a learning roadmap, courses, an AI tutor, hands-on labs (RAG, fine-tuning, notebooks), model/embedding/tokenizer playgrounds, research notes, interview prep and progress analytics into one app.
 
 > 🚧 **Early stage — contributors wanted!** The app shell, design system, dashboard and settings are built. Most feature pages are placeholders waiting for someone to bring them to life. Pick one and make it yours.
