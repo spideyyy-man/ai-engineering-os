@@ -6,24 +6,27 @@
 
 AI Engineering OS is an open-source learning platform for developers who want to go from "I've used ChatGPT" to "I build production AI systems." It brings a learning roadmap, courses, an AI tutor, hands-on labs (RAG, fine-tuning, notebooks), model/embedding/tokenizer playgrounds, research notes, interview prep and progress analytics into one app.
 
-> 🚧 **Early stage — contributors wanted!** The app shell, design system, dashboard and settings are built. Most feature pages are placeholders waiting for someone to bring them to life. Pick one and make it yours.
+> 🚧 **Early stage — contributors wanted!** Most pages now have a working first version that runs entirely in your browser. The RAG Lab and Fine-Tuning Lab are still placeholders, and every page has room to grow.
 
 ## Features
 
 | Area | Route | Status |
 |---|---|---|
-| Dashboard | `/` | ✅ Built (mock data) |
+| Dashboard | `/` | ✅ Built |
 | Settings | `/settings` | ✅ Built |
-| Learning Roadmap | `/roadmap` | 🟡 Placeholder |
-| Courses (all / in progress / completed) | `/courses` | 🟡 Placeholder |
-| AI Tutor | `/ai-tutor` | 🟡 Placeholder |
-| Labs — Code, Notebook, RAG, Fine-Tuning | `/labs/*` | 🟡 Placeholder |
-| Playground — Model, Embedding, Tokenizer | `/playground/*` | 🟡 Placeholder |
-| Projects | `/projects` | 🟡 Placeholder |
-| Research | `/research` | 🟡 Placeholder |
-| Interview Prep | `/interview` | 🟡 Placeholder |
-| Analytics | `/analytics` | 🟡 Placeholder |
-| Profile | `/profile` | 🟡 Placeholder |
+| Learning Roadmap | `/roadmap` | ✅ Built |
+| Courses (all / in progress / completed) | `/courses` | ✅ Built (9 courses with quizzes) |
+| AI Tutor | `/ai-tutor` | ✅ Built (searches the app's content, no LLM) |
+| Labs — Code, Notebook | `/labs/*` | ✅ Built (runs JavaScript) |
+| Labs — RAG, Fine-Tuning | `/labs/rag`, `/labs/fine-tuning` | 🟡 Placeholder |
+| Playground — Model, Embedding, Tokenizer | `/playground/*` | ✅ Built (small in-browser models) |
+| Projects | `/projects` | ✅ Built |
+| Research | `/research` | ✅ Built |
+| Interview Prep | `/interview` | ✅ Built |
+| Analytics | `/analytics` | ✅ Built |
+| Profile | `/profile` | ✅ Built |
+
+Progress, projects and code are saved in your browser's local storage. There is no backend, so clearing site data removes them.
 
 Also included: a command palette (`Ctrl/⌘ + K`), collapsible sidebar, mobile navigation and light/dark themes.
 
@@ -55,6 +58,7 @@ Other scripts:
 npm run build   # production build
 npm run start   # serve the production build
 npm run lint    # ESLint
+npm test        # unit tests (needs Node.js 22.18+)
 ```
 
 ## Project structure
@@ -67,7 +71,8 @@ src/
 │   ├── providers/       # Theme + React Query providers
 │   ├── shared/          # Cross-feature components (e.g. EmptyState)
 │   └── ui/              # Design-system primitives (button, card, badge…)
-├── lib/                 # constants (nav items, commands) and utils
+├── lib/                 # constants, utils, progress rules and playground algorithms
+│   └── content/         # courses, roadmap, interview questions, papers
 └── stores/              # Zustand stores
 ```
 

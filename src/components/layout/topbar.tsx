@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { useSidebarStore, useCommandPaletteStore } from "@/stores/ui-store";
 import { useMounted } from "@/hooks/use-mounted";
 
+const ACRONYMS = ["ai", "llm", "rag"];
+
 /* ------- Breadcrumbs from pathname ------- */
 function Breadcrumbs() {
     const pathname = usePathname();
@@ -30,19 +32,19 @@ function Breadcrumbs() {
     }
 
     return (
-        <div className="flex items-center gap-1.5 text-sm">
+        <div className="flex min-w-0 items-center gap-1.5 text-sm">
             {segments.map((segment: string, i: number) => {
                 const label = segment
                     .split("-")
-                    .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+                    .map((w: string) => (ACRONYMS.includes(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
                     .join(" ");
                 const isLast = i === segments.length - 1;
                 return (
-                    <div key={segment} className="flex items-center gap-1.5">
+                    <div key={segment} className={cn("flex items-center gap-1.5", isLast ? "min-w-0" : "shrink-0")}>
                         {i > 0 && <ChevronRight className="h-3 w-3 text-foreground-subtle" />}
                         <span
                             className={cn(
-                                "font-medium",
+                                "truncate font-medium",
                                 isLast ? "text-foreground" : "text-foreground-muted"
                             )}
                         >
@@ -95,7 +97,7 @@ export function Topbar() {
             className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/80 px-6 backdrop-blur-lg"
         >
             {/* Left: mobile menu + breadcrumbs */}
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
                 <Button
                     variant="ghost"
                     size="icon-sm"
@@ -109,7 +111,7 @@ export function Topbar() {
             </div>
 
             {/* Right: actions */}
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
                 {/* Search */}
                 <Button
                     variant="ghost"
