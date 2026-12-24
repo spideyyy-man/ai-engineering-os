@@ -91,7 +91,7 @@ export function encodeWordPiece(text: string, vocab: Set<string>): string[] {
 
 export type NgramModel = { order: number; next: Map<string, Map<string, number>> };
 
-const lmTokens = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}'-]+|[.,;:?!]/gu) ?? [];
+const lmTokens = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}'-]+|[.,;:?!]/gu) ?? [];
 
 export function trainNgram(corpus: string, order: number): NgramModel {
     const tokens = lmTokens(corpus);
