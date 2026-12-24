@@ -109,7 +109,7 @@ export function LearningPath({ stops, selectedId, currentId, onSelect }: Learnin
                                         "absolute bottom-0 left-[-75px] flex w-[150px] origin-bottom cursor-pointer flex-col items-center gap-1",
                                         stop.state === "locked" ? "text-foreground" : "text-white"
                                     )}
-                                    style={{ transform: `${place} translateZ(16px) rotateX(${-TILT}deg)` }}
+                                    style={{ transform: `${place} translate3d(0, 30px, 16px) rotateX(${-TILT}deg)` }}
                                 >
                                     <span
                                         className={cn(
