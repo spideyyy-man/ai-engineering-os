@@ -141,6 +141,121 @@ Only one row is in memory at a time, even though the code reads like it works on
         ],
     },
     {
+        slug: "maths-for-ai",
+        title: "Maths for AI Engineers",
+        topic: "Maths",
+        level: "Beginner",
+        description: "Vectors, derivatives and probability, with only the parts you meet when you work with models.",
+        tags: ["Vectors", "Calculus", "Probability"],
+        lessons: [
+            {
+                title: "Vectors and matrices",
+                minutes: 10,
+                keywords: "linear algebra dot product matrix multiplication",
+                body: `A **vector** is a list of numbers, such as \`[3, 4]\`. A **matrix** is a table of numbers. Models store their knowledge in matrices and pass vectors through them.
+
+The **dot product** multiplies two vectors position by position and adds the results: \`[1, 2] · [10, 1] = 10 + 2 = 12\`. It is large when the vectors point the same way, and 0 when they are at right angles.
+
+Multiplying a matrix by a vector takes the dot product of **each row** with the vector. So a matrix turns one vector into another, often of a different length.
+
+\`\`\`python
+W = np.array([[1, 2], [3, 4], [5, 6]])  # shape (3, 2)
+x = np.array([10, 1])                   # shape (2,)
+print(W @ x)                            # [12 34 56]
+\`\`\`
+
+## The shape rule
+
+\`(a, b) @ (b, c)\` gives \`(a, c)\`. The inner sizes must match, and they disappear. If you remember one rule from linear algebra, take this one.
+
+## Worked example
+
+A layer turns 2 numbers into 3, and you have a batch of 100 inputs:
+
+- The inputs have shape \`(100, 2)\` and the weights \`(2, 3)\`.
+- \`inputs @ weights\` has shape \`(100, 3)\`: one row of 3 results for each input.
+- It takes 100 x 3 dot products of length 2, so 600 multiplications.
+
+The length of \`[3, 4]\` is \`sqrt(9 + 16) = 5\`. Divide a vector by its length and you get a **unit vector** with the same direction.
+
+## Common mistakes
+
+- Using \`*\` for \`@\`. In NumPy, \`*\` multiplies position by position, and broadcasting can hide the error.
+- Changing the order. \`A @ B\` and \`B @ A\` are usually different, and often only one of them is allowed.`,
+            },
+            {
+                title: "Derivatives and the chain rule",
+                minutes: 10,
+                keywords: "calculus derivative slope partial derivative",
+                body: `A **derivative** tells you how fast the output changes when you nudge the input. If the derivative is 6, a nudge of 0.01 changes the output by about 0.06.
+
+You need only a few rules:
+
+- \`x ** n\` has the derivative \`n * x ** (n - 1)\`, so \`x ** 2\` gives \`2 * x\`.
+- A constant factor stays: \`5 * x\` gives \`5\`.
+- A sum is handled term by term.
+- **Chain rule**: for a function inside another, multiply the two derivatives.
+
+A **gradient** is a vector with one derivative per input. It points in the direction of steepest increase, which is why training steps go the other way.
+
+## Worked example
+
+Take \`loss = (2 * w + 1) ** 2\` at \`w = 1\`:
+
+- The inner part is \`2 * 1 + 1 = 3\`.
+- The outer derivative is \`2 * 3 = 6\`.
+- The inner derivative is \`2\`.
+- The chain rule gives \`6 * 2 = 12\`.
+
+Check it with a nudge: at \`w = 1.001\` the loss is \`3.002 ** 2 = 9.012004\`. It rose by about 0.012 for a nudge of 0.001, so the slope is about 12.
+
+With two inputs, take one derivative at a time and hold the other input still. For \`a ** 2 + 3 * b\`, the gradient at \`a = 2\`, \`b = 5\` is \`[4, 3]\`.
+
+## Common mistakes
+
+- Forgetting the inner derivative. It is the most frequent error with the chain rule.
+- Thinking a derivative of 0 means a minimum. It can also be a maximum or a flat stretch.`,
+            },
+            {
+                title: "Probability and logarithms",
+                minutes: 12,
+                keywords: "bayes theorem conditional probability log likelihood perplexity",
+                body: `A probability is a number from 0 to 1, and the probabilities of all possible outcomes add up to 1. A language model gives exactly that: one probability for every token it could write next.
+
+A **conditional probability** answers a narrower question: how likely is A, *given* that B happened? The order matters. Most attacks may be flagged by your filter, while most flagged messages are still harmless.
+
+**Logarithms** turn products into sums. The probability of a text is the product of many small numbers, which soon becomes too small for a computer to store. Adding logarithms avoids that, which is why losses use \`log\`.
+
+## Worked example: a filter
+
+1 message in 100 is an attack. Your filter flags 90% of attacks, but also 5% of normal messages. Out of 1,000 messages:
+
+- 10 are attacks, and 9 of them are flagged.
+- 990 are normal, and about 49.5 of them are flagged.
+- So a flagged message is an attack in \`9 / 58.5\`, or about **15%** of cases.
+
+This is **Bayes' theorem** done by counting. When something is rare, even a good test gives mostly false alarms.
+
+## Worked example: perplexity
+
+A model gives the four tokens of a text the probabilities 0.5, 0.25, 0.5 and 0.1. The average of \`-log(p)\` is about 1.27, and \`exp(1.27)\` is about **3.6**. That is the **perplexity**: on average, the model was as unsure as if it chose between 3.6 equally likely tokens. Lower is better.
+
+## Common mistakes
+
+- Swapping the condition. "90% of attacks are flagged" does not mean "90% of flagged messages are attacks".
+- Multiplying hundreds of probabilities. The result becomes 0. Add the logarithms instead.`,
+            },
+        ],
+        quiz: [
+            { question: "A has shape (4, 3) and B has shape (3, 5). What is the shape of A @ B?", options: ["(4, 5)", "(3, 3)", "(5, 4)", "It is not allowed"], answer: 0, why: "The inner sizes match and disappear, which leaves the outer ones: 4 and 5." },
+            { question: "What is the dot product of [2, 3] and [4, 1]?", options: ["8", "10", "11", "24"], answer: 2, why: "2 x 4 = 8 and 3 x 1 = 3, and 8 + 3 = 11." },
+            { question: "What is the derivative of (3w)² at w = 1?", options: ["6", "9", "12", "18"], answer: 3, why: "The outer derivative is 2 x 3 = 6 and the inner one is 3, so the chain rule gives 18." },
+            { question: "The gradient points towards the steepest increase. Which way does training step?", options: ["The same way", "The opposite way", "At a right angle", "In a random direction"], answer: 1, why: "Training wants a lower loss, so it steps against the gradient." },
+            { question: "A test for a rare problem comes back positive. What should you also ask?", options: ["How rare the problem is", "Who wrote the test", "How long the test took", "Whether the test uses logarithms"], answer: 0, why: "If the problem is rare, false alarms can outnumber the real cases, even with a good test." },
+            { question: "Why do we add log probabilities instead of multiplying probabilities?", options: ["It gives a higher score", "It makes the model smaller", "It avoids numbers too small to store", "It removes unlikely tokens"], answer: 2, why: "A product of hundreds of small numbers rounds to 0, while the sum of their logarithms stays easy to store." },
+        ],
+    },
+    {
         slug: "machine-learning-basics",
         title: "Machine Learning Basics",
         topic: "ML basics",
@@ -969,6 +1084,120 @@ Simon Willison calls the mix of private data, untrusted content and a way to sen
         ],
     },
     {
+        slug: "context-and-mcp",
+        title: "Context Engineering and MCP",
+        topic: "Context & MCP",
+        level: "Advanced",
+        description: "Choose what a model sees, remember what matters, and connect tools through an open standard.",
+        tags: ["Context", "Memory", "MCP"],
+        lessons: [
+            {
+                title: "Managing the context window",
+                minutes: 10,
+                keywords: "context engineering compaction long context tokens",
+                body: `The **context** is everything the model sees in one call: instructions, tool descriptions, earlier messages, documents and tool results. It has a size limit, and every token in it costs money and time.
+
+**Context engineering** means choosing the smallest set of tokens that lets the model do the job well. Three techniques help when a task gets long:
+
+- **Compaction**: summarise the history and continue from the summary. Keep decisions and open problems; drop old tool output.
+- **Notes**: let the agent write down progress outside the context, and read it again when needed.
+- **Sub-agents**: give a side task to a separate agent with a clean context, and take back only a short result.
+
+## Worked example
+
+A model has a window of 100,000 tokens:
+
+- Instructions take 2,000 and tool descriptions 6,000.
+- You keep 4,000 free for the answer.
+- That leaves 88,000 for history and documents.
+- If every agent step adds 1,500 tokens, the window is full after **58 steps**.
+
+Shorten tool results to 500 tokens and the same window lasts 176 steps. Trimming results is often the cheapest improvement.
+
+## Common mistakes
+
+- Filling the window because it is there. More text can make answers worse, not only slower.
+- Cutting the oldest messages without looking. The first message often holds the task itself.
+- Loading 50 tools "in case". Each description uses space in every call and gives the model one more way to choose wrongly.
+
+## What the research shows
+
+Chroma (2025) tested **18 models** on simple tasks and changed only the length of the input. Results got worse as the input grew, and not always gradually. The RULER benchmark (2024) looked at models that claimed windows of 32,000 tokens or more: only about half still did well at 32,000. So test at the length you will really use.`,
+            },
+            {
+                title: "Memory between sessions",
+                minutes: 9,
+                keywords: "long-term memory remember personalisation",
+                body: `A model remembers nothing between calls. Anything it seems to remember was sent to it again.
+
+- **Short-term memory** is the current context: the conversation so far.
+- **Long-term memory** is storage you control, such as a file or a database. You decide what is saved, and what is loaded into the next session.
+
+Save little. Good candidates are stable preferences, decisions with their reason, and facts that are hard to find again. Store when and where each one came from, so that you can check or replace it.
+
+When a session starts, load only the notes that fit the task. Search works here just as it does in RAG.
+
+## Worked example
+
+In March a user says "I live in Paris". In June they say "I moved to Berlin".
+
+- **Adding** both notes leaves the model with two answers, and it may pick the wrong one.
+- **Replacing** by topic keeps one note: \`home city: Berlin (June)\`.
+- If an old message is processed late, its date shows that it must not overwrite the newer note.
+
+## Common mistakes
+
+- Saving everything. Search then returns old and irrelevant notes, and mistakes stay for ever.
+- Saving text from web pages or emails as if the user had said it. An attacker can plant an instruction that comes back in every later session.
+- Giving the user no way to see and delete what is stored. Memory is often personal data, so privacy law may apply.`,
+            },
+            {
+                title: "Model Context Protocol",
+                minutes: 10,
+                keywords: "MCP server client host tools resources",
+                body: `The **Model Context Protocol** (MCP) is an open standard for connecting AI applications to tools and data. Without a standard, 5 applications and 8 tools need up to 40 separate integrations. With one, it is 13: each side is built once.
+
+- The **host** is the AI application, such as a code editor.
+- For each server, the host creates a **client** that talks to it.
+- A **server** offers the tools and data. It can run on the same computer, or remotely over HTTP.
+
+A server can offer three kinds of things: **tools** (functions the model can call), **resources** (data to read) and **prompts** (reusable templates).
+
+## Worked example
+
+Messages use JSON-RPC 2.0. The client asks what is available with \`tools/list\`, and then calls a tool. This is the core of a request, without its metadata:
+
+\`\`\`json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": { "name": "get_order", "arguments": { "order_id": "104512" } }
+}
+\`\`\`
+
+The server replies with the same \`id\` and a \`result\`, or with an \`error\`. In practice you write a function and an official SDK handles these messages.
+
+The protocol keeps developing. The current version is **stateless**, for example: every request carries what the server needs to process it. Older tutorials describe a connection that starts with a handshake, so check the version you are using.
+
+## Common mistakes
+
+- Installing a server you do not trust. A local server is a program running on your computer with your rights.
+- Passing a user's access token on to another service. The official security guide forbids this: a server must accept only tokens issued for it.
+- Copying a large API one to one into 60 tools. A few tools built around real tasks work better.
+- Trusting tool descriptions and results. They are text from someone else and can contain injected instructions.`,
+            },
+        ],
+        quiz: [
+            { question: "What is the aim of context engineering?", options: ["To fill the window", "The smallest set of tokens that does the job", "To avoid instructions", "To train the model"], answer: 1, why: "Extra tokens cost money and time, and they can make the answer worse." },
+            { question: "What should a compacted history always keep?", options: ["Every tool result", "The greeting", "The longest messages", "Decisions and open problems"], answer: 3, why: "The next steps depend on what was decided and what is still unsolved. Old tool output can usually be fetched again." },
+            { question: "How does a model remember something from last week?", options: ["Your app stored it and sent it again", "It learned it during the chat", "It searches its own weights", "The provider retrains it nightly"], answer: 0, why: "The model keeps nothing between calls. Memory is storage plus a way to load the right part of it." },
+            { question: "A user's address changes. What should the memory do?", options: ["Keep both addresses", "Ignore the change", "Replace the old note", "Delete all notes"], answer: 2, why: "Two notes on one topic contradict each other. One dated note does not." },
+            { question: "In MCP, what is the host?", options: ["The computer in the data centre", "The AI application", "The tool", "The user"], answer: 1, why: "The host is the application, such as an editor. It creates one client for each server it connects to." },
+            { question: "Which three things can an MCP server offer?", options: ["Models, weights and data", "Users, roles and rights", "Files, folders and links", "Tools, resources and prompts"], answer: 3, why: "Tools do something, resources provide data, and prompts are reusable templates." },
+        ],
+    },
+    {
         slug: "llm-production",
         title: "LLMs in Production",
         topic: "Production",
@@ -1083,6 +1312,128 @@ AWS simulated many clients competing for the same resource. Waiting longer after
             { question: "Which error is worth retrying?", options: ["Invalid request", "Rate limit reached", "Wrong API key", "Unknown model name"], answer: 1, why: "A rate limit passes with time. The other three fail in the same way until you change something." },
             { question: "Input costs 2 dollars and output 10 dollars per million tokens. What do 1,000 input and 500 output tokens cost?", options: ["0.0070 dollars", "0.0120 dollars", "0.0015 dollars", "0.0700 dollars"], answer: 0, why: "Input is 1,000 x 2 / 1,000,000 = 0.002 and output is 500 x 10 / 1,000,000 = 0.005." },
             { question: "Why add a random delay to retries?", options: ["To save tokens", "To hide the error", "To make logs shorter", "So clients do not all retry at once"], answer: 3, why: "If everyone retries at the same moment, the service is overloaded again." },
+        ],
+    },
+    {
+        slug: "running-models",
+        title: "Running Models Yourself",
+        topic: "Inference",
+        level: "Advanced",
+        description: "Work out what a model needs, serve many users at once, and make it smaller and faster.",
+        tags: ["Inference", "GPU", "Quantisation"],
+        lessons: [
+            {
+                title: "Memory for weights and cache",
+                minutes: 10,
+                keywords: "GPU memory VRAM KV cache size parameters",
+                body: `Before you run a model on your own hardware, work out whether it fits. Two things take most of the memory.
+
+**The weights** have a fixed size: the number of parameters times the bytes for each. A model with 8 billion parameters needs 16 GB with 2 bytes per number, and about 4 GB with half a byte (4 bits).
+
+**The KV cache** grows with use. For every token of every running conversation, each layer stores a key and a value:
+
+\`\`\`text
+bytes per token = 2 x layers x key-value heads x head size x bytes per number
+\`\`\`
+
+The 2 stands for one key and one value. Many models share key-value heads between several query heads, exactly to make this smaller.
+
+## Worked example
+
+An 8-billion-parameter model has 32 layers, 8 key-value heads and a head size of 128, with 2 bytes per number:
+
+- One token needs \`2 x 32 x 8 x 128 x 2 = 131,072\` bytes.
+- A conversation of 8,000 tokens needs about 1.05 GB.
+- On a GPU with 24 GB, the weights take 16 GB and leave 8 GB.
+- So at most **7 such conversations** fit at once, and fewer in practice, because the software needs memory too.
+
+The model fits easily. The number of users is what runs into the limit.
+
+## Common mistakes
+
+- Planning for the weights only. Under load, the cache can need more memory than the model.
+- Offering the longest possible context to everyone. A conversation with ten times the tokens takes ten times the cache.
+- Confusing memory for running with memory for training. Training also stores gradients and optimiser state, and needs several times as much.`,
+            },
+            {
+                title: "Batching and throughput",
+                minutes: 10,
+                keywords: "prefill decode continuous batching time to first token vLLM",
+                body: `A request has two phases:
+
+- **Prefill** reads the whole prompt at once. Its length decides the **time to first token**.
+- **Decode** writes the answer one token at a time. Every step has to read the model's weights from memory, whether it serves one user or many.
+
+That is why serving several requests together, in a **batch**, raises the total output so much. Each user may wait slightly longer, but the hardware does far more work.
+
+With **static batching**, a group starts together and ends when its longest answer is done. With **continuous batching**, the server checks after every step: finished requests leave and waiting ones take their place.
+
+## Worked example
+
+Four requests need 10, 10, 10 and 100 tokens, and run as one static batch:
+
+- The batch takes 100 steps with 4 places, so 400 places in total.
+- Only 130 of them produce a token.
+- The hardware is used to **32.5%**. For 90 steps, three places are empty.
+
+With continuous batching, new requests fill those three places from step 11.
+
+## What to measure
+
+- **Time to first token** and **time per token**, at the median and the 95th percentile.
+- **Throughput**: tokens per second over all users.
+- These pull in opposite directions, so set a limit for the delay first and raise throughput within it.
+
+## Common mistakes
+
+- Testing with one user. The numbers look great and say nothing about a busy hour.
+- Testing with prompts that all have the same length. Real traffic is mixed, and that is what makes batching hard.
+
+## What the research shows
+
+Kwon et al. (2023) noticed that serving systems wasted much of the memory reserved for the KV cache. Their method stores it in small **pages**, as an operating system does. The resulting system, vLLM, served **2 to 4 times** as many requests as the best systems of the time with the same delay.`,
+            },
+            {
+                title: "Quantisation and speculative decoding",
+                minutes: 10,
+                keywords: "quantization 4-bit int8 GPTQ draft model faster",
+                body: `Two ideas make a model cheaper to run without training it again.
+
+**Quantisation** stores numbers with fewer bits. Divide each weight by a **scale**, round to a whole number, and keep the scale to undo it later. The model gets smaller, and often faster, because less data moves through memory.
+
+**Speculative decoding** uses a small, fast model to guess the next few tokens. The large model checks all the guesses in one step, keeps those it agrees with, and corrects the first wrong one. With the right method the output follows exactly the large model's own probabilities: you gain speed, not a different answer.
+
+## Worked example: quantisation
+
+Store \`[-1.0, 0.2, 0.6]\` in 4 bits, using whole numbers from -7 to 7:
+
+- The largest value is 1.0, so the scale is \`1.0 / 7\`, about 0.143.
+- Dividing gives -7, 1.4 and 4.2. Rounding gives **-7, 1 and 4**.
+- Restored: -1.0, 0.143 and 0.571. The largest error is about 0.06.
+
+One very large weight would raise the scale and make all the others less exact. That is why real methods use a separate scale for each small group.
+
+## Worked example: speculation
+
+The small model guesses 4 tokens. The large model agrees with the first 3 and corrects the fourth. One step of the large model produced **4 tokens instead of 1**. If the first guess is already wrong, you still get 1 token, but the guessing was wasted.
+
+## Common mistakes
+
+- Judging a quantised model by a few chats. Compare both versions on your evaluation set, above all on hard cases.
+- Expecting speculation to help everywhere. It works best when the text is predictable, such as code, and less well when the server is already full.
+
+## What the research shows
+
+GPTQ (Frantar et al., 2022) reduced models with 175 billion parameters to **3 or 4 bits** per weight in about four GPU hours, with very little loss in accuracy. Leviathan et al. (2022) made a large model **2 to 3 times faster** with speculative decoding and identical outputs.`,
+            },
+        ],
+        quiz: [
+            { question: "A model has 7 billion parameters stored in 2 bytes each. How much memory do the weights need?", options: ["3.5 GB", "7 GB", "14 GB", "28 GB"], answer: 2, why: "7 billion x 2 bytes = 14 billion bytes, or 14 GB." },
+            { question: "What makes the KV cache grow?", options: ["Longer texts and more conversations", "A larger vocabulary", "More training data", "A lower temperature"], answer: 0, why: "It stores a key and a value for every token of every running conversation." },
+            { question: "What mostly decides the time to first token?", options: ["The length of the answer", "The length of the prompt", "The number of quiz questions", "The output format"], answer: 1, why: "The whole prompt has to be read before the first token can be written. Queues add to it." },
+            { question: "What does continuous batching do?", options: ["It waits until a batch is full", "It sorts answers by length", "It repeats each request", "It fills free places after every step"], answer: 3, why: "A finished request leaves at once and a waiting one takes its place, so the hardware stays busy." },
+            { question: "What is lost in quantisation?", options: ["Some precision in the weights", "Half of the layers", "The tokenizer", "The context window"], answer: 0, why: "Rounding moves each weight a little. The structure of the model stays the same." },
+            { question: "In speculative decoding, what happens to a wrong guess?", options: ["It stays in the answer", "The request fails", "The large model replaces it", "The small model is retrained"], answer: 2, why: "The large model keeps the guesses before it, replaces the wrong one and drops the rest." },
         ],
     },
 ];

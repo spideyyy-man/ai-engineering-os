@@ -71,6 +71,55 @@ export const EXERCISES: Record<string, Exercise> = {
             ["batches((function* () { let n = 0; while (true) yield n++; })(), 3).next().value", [0, 1, 2]],
         ],
     },
+    /* ---------- Maths for AI Engineers ---------- */
+    "Vectors and matrices": {
+        task: "Write `matmul(a, b)` for two matrices given as arrays of rows. Return `null` if the inner sizes do not match.",
+        starter: `function matmul(a, b) {
+  // Each result is a row of a, times a column of b
+}`,
+        solution: `function matmul(a, b) {
+  if (a[0].length !== b.length) return null;
+  return a.map((row) => b[0].map((_, col) => row.reduce((sum, x, i) => sum + x * b[i][col], 0)));
+}`,
+        checks: [
+            ["matmul([[1, 2], [3, 4], [5, 6]], [[10], [1]])", [[12], [34], [56]]],
+            ["matmul([[1, 0], [0, 1]], [[5, 6], [7, 8]])", [[5, 6], [7, 8]]],
+            ["matmul([[1, 2, 3]], [[4], [5], [6]])", [[32]]],
+            ["matmul([[1, 2]], [[1, 2]])", null],
+        ],
+    },
+    "Derivatives and the chain rule": {
+        task: "A polynomial is given by its coefficients: `[4, 3, 2]` means `4 + 3x + 2x²`. Write `slope(coefficients, x)`, which returns its derivative at `x`.",
+        starter: `function slope(coefficients, x) {
+  // c * x ** n has the derivative c * n * x ** (n - 1)
+}`,
+        solution: `function slope(coefficients, x) {
+  return coefficients.reduce((sum, c, n) => (n ? sum + c * n * x ** (n - 1) : sum), 0);
+}`,
+        checks: [
+            ["slope([4, 3, 2], 1)", 7],
+            ["slope([0, 0, 1], 5)", 10],
+            ["slope([9], 3)", 0],
+            ["slope([1, 1, 1, 1], 2)", 17],
+            ["slope([0, 5], 0)", 5],
+        ],
+    },
+    "Probability and logarithms": {
+        task: "Write `perplexity(probabilities)`: `exp` of the average of `-log(p)`. It must also work for long texts.",
+        starter: `function perplexity(probabilities) {
+  // Multiplying 2,000 probabilities gives 0, so add logarithms
+}`,
+        solution: `function perplexity(probabilities) {
+  const total = probabilities.reduce((sum, p) => sum - Math.log(p), 0);
+  return Math.exp(total / probabilities.length);
+}`,
+        checks: [
+            ["perplexity([0.5, 0.5])", 2],
+            ["perplexity([1, 1, 1])", 1],
+            ["perplexity([0.25, 0.25, 0.25])", 4],
+            ["perplexity(Array(2000).fill(0.1))", 10],
+        ],
+    },
 
     /* ---------- Machine Learning Basics ---------- */
     "Loss functions": {
@@ -505,6 +554,66 @@ function loraShare(rows, columns, rank) {
             ['decide("delete", ["search"], ["delete"])', "deny"],
         ],
     },
+    /* ---------- Context Engineering and MCP ---------- */
+    "Managing the context window": {
+        task: "Write `trimHistory(messages, limit)`. Each message has a number of `tokens`. Always keep the first message, because it holds the task. Then keep the newest messages that fit, and stop at the first one that does not. Return them in their original order.",
+        starter: `function trimHistory(messages, limit) {
+  const [task, ...rest] = messages;
+  // Walk backwards from the newest message
+}`,
+        solution: `function trimHistory(messages, limit) {
+  const [task, ...rest] = messages;
+  let left = limit - task.tokens;
+  let start = rest.length;
+  while (start > 0 && rest[start - 1].tokens <= left) {
+    start -= 1;
+    left -= rest[start].tokens;
+  }
+  return [task, ...rest.slice(start)];
+}`,
+        checks: [
+            ["trimHistory([{ id: 1, tokens: 10 }, { id: 2, tokens: 50 }, { id: 3, tokens: 20 }, { id: 4, tokens: 5 }], 40).map((m) => m.id)", [1, 3, 4]],
+            ["trimHistory([{ id: 1, tokens: 10 }, { id: 2, tokens: 5 }], 100).map((m) => m.id)", [1, 2]],
+            ["trimHistory([{ id: 1, tokens: 10 }, { id: 2, tokens: 1 }, { id: 3, tokens: 99 }], 50).map((m) => m.id)", [1]],
+            ["trimHistory([{ id: 1, tokens: 10 }], 10).map((m) => m.id)", [1]],
+        ],
+    },
+    "Memory between sessions": {
+        task: "Write `remember(notes, note)`. A note has a `topic`, a `value` and a `day`. Keep one note per topic, the one with the latest day. Return a new list and leave `notes` unchanged.",
+        starter: `function remember(notes, note) {
+  // An old message can arrive late
+}`,
+        solution: `function remember(notes, note) {
+  const old = notes.find((n) => n.topic === note.topic);
+  if (old && old.day > note.day) return [...notes];
+  return [...notes.filter((n) => n !== old), note];
+}`,
+        checks: [
+            ["remember([], { topic: \"city\", value: \"Paris\", day: 1 }).length", 1],
+            ["remember([{ topic: \"city\", value: \"Paris\", day: 1 }], { topic: \"city\", value: \"Berlin\", day: 9 })", [{"topic": "city", "value": "Berlin", "day": 9}]],
+            ["remember([{ topic: \"city\", value: \"Berlin\", day: 9 }], { topic: \"city\", value: \"Paris\", day: 1 })", [{"topic": "city", "value": "Berlin", "day": 9}]],
+            ["remember([{ topic: \"city\", value: \"Berlin\", day: 9 }], { topic: \"diet\", value: \"vegan\", day: 2 }).length", 2],
+            ["(() => { const notes = [{ topic: \"city\", value: \"Paris\", day: 1 }]; remember(notes, { topic: \"city\", value: \"Berlin\", day: 9 }); return notes[0].value; })()", "Paris"],
+        ],
+    },
+    "Model Context Protocol": {
+        task: "Write the core of a tool server. `handle(request, tools)` gets a JSON-RPC request and an object of functions. For `tools/list`, the result is the list of tool names. For `tools/call`, it is what the function returns for `params.arguments`. For any other method, return the error code `-32601`. (Real MCP results carry more fields.)",
+        starter: `function handle({ id, method, params }, tools) {
+  const reply = (body) => ({ jsonrpc: "2.0", id, ...body });
+  // return reply({ result: ... }) or reply({ error: { code: ... } })
+}`,
+        solution: `function handle({ id, method, params }, tools) {
+  const reply = (body) => ({ jsonrpc: "2.0", id, ...body });
+  if (method === "tools/list") return reply({ result: Object.keys(tools) });
+  if (method === "tools/call") return reply({ result: tools[params.name](params.arguments) });
+  return reply({ error: { code: -32601 } });
+}`,
+        checks: [
+            ["handle({ id: 1, method: \"tools/list\" }, { add: () => 0, now: () => 0 })", {"jsonrpc": "2.0", "id": 1, "result": ["add", "now"]}],
+            ["handle({ id: 2, method: \"tools/call\", params: { name: \"add\", arguments: { a: 2, b: 3 } } }, { add: ({ a, b }) => a + b })", {"jsonrpc": "2.0", "id": 2, "result": 5}],
+            ["handle({ id: 3, method: \"tools/delete\" }, {})", {"jsonrpc": "2.0", "id": 3, "error": {"code": -32601}}],
+        ],
+    },
 
     /* ---------- LLMs in Production ---------- */
     "Evaluations": {
@@ -562,6 +671,62 @@ function inRollout(userId, percent) {
             ["[0, 1, 2, 3].map((n) => backoff(n, 100, 500))", [100, 200, 400, 500]],
             ["[4, 5, 104, 250].map((id) => inRollout(id, 5))", [true, false, true, false]],
             ["inRollout(0, 0)", false],
+        ],
+    },
+    /* ---------- Running Models Yourself ---------- */
+    "Memory for weights and cache": {
+        task: "Write `maxUsers(gpuBytes, weightBytes, bytesPerToken, tokensPerUser)`: how many full conversations fit next to the weights? Return 0 if the model itself does not fit.",
+        starter: `function maxUsers(gpuBytes, weightBytes, bytesPerToken, tokensPerUser) {
+}`,
+        solution: `function maxUsers(gpuBytes, weightBytes, bytesPerToken, tokensPerUser) {
+  const free = gpuBytes - weightBytes;
+  return Math.max(0, Math.floor(free / (bytesPerToken * tokensPerUser)));
+}`,
+        checks: [
+            ["maxUsers(24e9, 16e9, 131072, 8000)", 7],
+            ["maxUsers(24e9, 4e9, 131072, 8000)", 19],
+            ["maxUsers(24e9, 28e9, 131072, 8000)", 0],
+            ["maxUsers(100, 50, 5, 10)", 1],
+        ],
+    },
+    "Batching and throughput": {
+        task: "Write `stepsNeeded(lengths, places)` for continuous batching. Requests start in order. In each step every running request writes one token. A finished request frees its place for the next step. Return the number of steps until all are done.",
+        starter: `function stepsNeeded(lengths, places) {
+  // Keep track of the step at which each place becomes free
+}`,
+        solution: `function stepsNeeded(lengths, places) {
+  const free = Array(places).fill(0);
+  for (const length of lengths) {
+    const first = free.indexOf(Math.min(...free));
+    free[first] += length;
+  }
+  return Math.max(...free);
+}`,
+        checks: [
+            ["stepsNeeded([10, 10, 10, 100], 4)", 100],
+            ["stepsNeeded([2, 2, 2, 2], 2)", 4],
+            ["stepsNeeded([1, 3, 1, 1], 2)", 3],
+            ["stepsNeeded([5, 5, 5], 1)", 15],
+            ["stepsNeeded([], 4)", 0],
+        ],
+    },
+    "Quantisation and speculative decoding": {
+        task: "Write `quantise(values, bits)`. The largest whole number is `2 ** (bits - 1) - 1`, and the scale maps the largest absolute value to it. Return the rounded whole numbers.",
+        starter: `function quantise(values, bits) {
+  const top = 2 ** (bits - 1) - 1;
+  // What if every value is 0?
+}`,
+        solution: `function quantise(values, bits) {
+  const top = 2 ** (bits - 1) - 1;
+  const largest = Math.max(...values.map(Math.abs));
+  if (largest === 0) return values.map(() => 0);
+  return values.map((v) => Math.round((v / largest) * top));
+}`,
+        checks: [
+            ["quantise([-1, 0.2, 0.6], 4)", [-7, 1, 4]],
+            ["quantise([-1, 0.2, 0.6], 8)", [-127, 25, 76]],
+            ["quantise([0, 0], 4)", [0, 0]],
+            ["quantise([10, 0.2, 0.6], 4)", [7, 0, 0]],
         ],
     },
 };
