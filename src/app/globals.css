@@ -41,6 +41,13 @@
   --info: 217 91% 60%;
   --info-muted: 217 91% 94%;
 
+  /* Text shades: at least 4.5:1 on every surface, badges included */
+  --accent-text: 252 87% 58%;
+  --success-text: 142 71% 26%;
+  --warning-text: 38 92% 28%;
+  --destructive-text: 0 84% 40%;
+  --info-text: 217 91% 44%;
+
   /* Ring / Focus */
   --ring: 252 87% 64%;
 
@@ -104,9 +111,13 @@
   --border: 240 4% 16%;
   --border-hover: 240 4% 22%;
 
-  --accent: 252 87% 67%;
-  --accent-hover: 252 87% 74%;
   --accent-muted: 252 50% 15%;
+
+  --accent-text: 252 87% 73%;
+  --success-text: 142 71% 45%;
+  --warning-text: 38 92% 50%;
+  --destructive-text: 0 84% 67%;
+  --info-text: 217 91% 66%;
 
   --success-muted: 142 40% 12%;
   --warning-muted: 38 40% 12%;
@@ -153,6 +164,13 @@
   --color-destructive-muted: hsl(var(--destructive-muted));
   --color-info: hsl(var(--info));
   --color-info-muted: hsl(var(--info-muted));
+
+  /* text-accent etc. use these; bg-accent and borders keep --color-* */
+  --text-color-accent: hsl(var(--accent-text));
+  --text-color-success: hsl(var(--success-text));
+  --text-color-warning: hsl(var(--warning-text));
+  --text-color-destructive: hsl(var(--destructive-text));
+  --text-color-info: hsl(var(--info-text));
 
   --color-ring: hsl(var(--ring));
 

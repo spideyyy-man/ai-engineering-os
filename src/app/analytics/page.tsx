@@ -68,8 +68,9 @@ function Report() {
             </div>
 
             <ChartCard title="Activity" description="Each square is a day. Darker means more activity.">
-                <div className="overflow-x-auto pb-1">
-                    <div className="grid w-max grid-flow-col grid-rows-7 gap-1">
+                {/* Reversed so that narrow screens open on today, not on the oldest day. */}
+                <div tabIndex={0} role="region" aria-label="Activity by day" className="flex flex-row-reverse overflow-x-auto pb-1 sm:justify-end">
+                    <div className="grid w-max shrink-0 grid-flow-col grid-rows-7 gap-1">
                         {dailyCounts(activities, now, 26).map(({ day, count }) => (
                             <div key={day} role="img" aria-label={`${day}: ${count} activities`} title={`${day}: ${count}`} className={cn("h-3 w-3 rounded-[3px]", HEAT[Math.min(count, 4)])} />
                         ))}

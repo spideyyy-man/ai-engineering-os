@@ -78,6 +78,7 @@ export default function NotebookPage() {
                                     aria-label={`${name} source`}
                                     spellCheck={!isCode}
                                     rows={Math.max(2, cell.source.split("\n").length)}
+                                    wrap={isCode ? "off" : "soft"}
                                     value={cell.source}
                                     onChange={(e) => {
                                         if (!isCode) setEditing(cell.id);

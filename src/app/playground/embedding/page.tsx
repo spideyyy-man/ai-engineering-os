@@ -69,7 +69,7 @@ export default function EmbeddingPlaygroundPage() {
                     <CardTitle>Cosine similarity</CardTitle>
                     <CardDescription>1 means the same direction, 0 means nothing in common.</CardDescription>
                 </CardHeader>
-                <CardContent className="overflow-x-auto">
+                <CardContent tabIndex={0} role="region" aria-label="Cosine similarity table" className="overflow-x-auto">
                     <table className="w-full min-w-[36rem] border-separate border-spacing-1 text-xs">
                         <thead>
                             <tr>

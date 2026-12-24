@@ -78,7 +78,7 @@ export default function ResearchPage() {
                     <CardTitle>Model timeline</CardTitle>
                     <CardDescription>Selected models with published sizes. The largest version of each is shown.</CardDescription>
                 </CardHeader>
-                <CardContent className="overflow-x-auto">
+                <CardContent tabIndex={0} role="region" aria-label="Model timeline table" className="overflow-x-auto">
                     <table className="w-full min-w-[36rem] text-left text-sm">
                         <thead className="text-xs text-foreground-muted">
                             <tr>{["Year", "Model", "Maker", "Parameters", "Context (tokens)", "Known for"].map((h) => <th key={h} scope="col" className="pb-2 pr-4 font-medium">{h}</th>)}</tr>

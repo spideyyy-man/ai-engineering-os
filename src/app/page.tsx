@@ -171,7 +171,7 @@ function Overview() {
                 <Link
                   key={action.label}
                   href={action.href}
-                  className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-border p-3 text-sm font-medium text-foreground transition-all hover:border-border-hover hover:bg-surface-hover"
+                  className="flex items-center gap-2 rounded-[var(--radius-md)] border border-border p-2 text-sm font-medium text-foreground transition-all hover:border-border-hover hover:bg-surface-hover"
                 >
                   <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${action.color}`}>
                     <action.icon className="h-3.5 w-3.5 text-white" />
