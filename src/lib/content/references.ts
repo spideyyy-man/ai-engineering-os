@@ -31,9 +31,12 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "read", title: "Mathematics for Machine Learning", by: "Deisenroth, Faisal and Ong", url: "https://mml-book.github.io/", note: "A free textbook, with a chapter on vector calculus." },
     ],
     "Probability and logarithms": [
-        { kind: "video", title: "Bayes theorem, the geometry of changing beliefs", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=HZGCoVF3YvM", note: "The filter example, as a picture." },
-        { kind: "video", title: "A Short Introduction to Entropy, Cross-Entropy and KL-Divergence", by: "Aurélien Géron", url: "https://www.youtube.com/watch?v=ErfnhcEV1O8", note: "From probabilities to the loss. The description corrects two slips." },
+        { kind: "video", title: "Bayes theorem, the geometry of changing beliefs", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=HZGCoVF3YvM", note: "The idea behind the filter example, drawn as areas." },
         { kind: "read", title: "Mathematics for Machine Learning", by: "Deisenroth, Faisal and Ong", url: "https://mml-book.github.io/", note: "A free textbook, with a chapter on probability." },
+    ],
+    "Entropy and KL divergence": [
+        { kind: "video", title: "A Short Introduction to Entropy, Cross-Entropy and KL-Divergence", by: "Aurélien Géron", url: "https://www.youtube.com/watch?v=ErfnhcEV1O8", note: "From probabilities to the loss. The description corrects two slips." },
+        { kind: "read", title: "Visual Information Theory", by: "Christopher Olah, 2015", url: "https://colah.github.io/posts/2015-09-Visual-Information/", note: "The same ideas with pictures of codes and their lengths." },
     ],
     "Loss functions": [
         { kind: "video", title: "Neural Networks Part 6: Cross Entropy", by: "StatQuest", url: "https://www.youtube.com/watch?v=6ArSys5qHAU&t=341s", note: "From 5:41: why cross-entropy and not squared error." },

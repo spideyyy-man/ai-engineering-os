@@ -122,6 +122,25 @@ export const EXERCISES: Record<string, Exercise> = {
     },
 
     /* ---------- Machine Learning Basics ---------- */
+    "Entropy and KL divergence": {
+        task: "Write `kl(p, q)`: the KL divergence in bits, which is the sum of `p * log2(p / q)`. Skip the entries where `p` is 0, and round the result to 3 decimals.",
+        starter: `function kl(p, q) {
+  let sum = 0;
+  return Number(sum.toFixed(3));
+}`,
+        solution: `function kl(p, q) {
+  let sum = 0;
+  p.forEach((value, i) => {
+    if (value > 0) sum += value * Math.log2(value / q[i]);
+  });
+  return Number(sum.toFixed(3));
+}`,
+        checks: [
+            ["kl([0.5, 0.25, 0.125, 0.125], [0.25, 0.25, 0.25, 0.25])", 0.25],
+            ["kl([0.7, 0.2, 0.1], [0.5, 0.3, 0.2])", 0.123],
+            ["kl([1, 0], [0.5, 0.5])", 1],
+        ],
+    },
     "Loss functions": {
         task: "Write `mse(predicted, actual)`, the mean of the squared errors, and `crossEntropy(probs, target)`, which is `-log` of the probability given to the right class. Use the natural logarithm.",
         starter: `function mse(predicted, actual) {

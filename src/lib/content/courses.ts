@@ -245,6 +245,48 @@ A model gives the four tokens of a text the probabilities 0.5, 0.25, 0.5 and 0.1
 - Swapping the condition. "90% of attacks are flagged" does not mean "90% of flagged messages are attacks".
 - Multiplying hundreds of probabilities. The result becomes 0. Add the logarithms instead.`,
             },
+            {
+                title: "Entropy and KL divergence",
+                minutes: 12,
+                keywords: "information theory entropy cross-entropy KL divergence bits distillation",
+                body: `**Information** measures how much a message surprises you. A message with probability \`p\` carries \`-log2(p)\` **bits**. If something was certain, hearing it tells you nothing: 0 bits. If it had a chance of 1 in 8, hearing it gives you 3 bits.
+
+Three ideas build on this:
+
+- **Entropy** is the average information per message. It is high when anything could happen and 0 when the result is certain.
+- **Cross-entropy** is the average number of bits you pay when you plan for probabilities \`q\` but the real ones are \`p\`.
+- **KL divergence** is the extra you pay for planning wrongly: cross-entropy minus entropy. It is never below 0, and it is 0 only when \`q\` equals \`p\`.
+
+## Worked example
+
+A helpdesk sorts tickets into four types. Their real shares are 1/2, 1/4, 1/8 and 1/8. The information in each is 1, 2, 3 and 3 bits, so:
+
+- Entropy: \`1/2 x 1 + 1/4 x 2 + 1/8 x 3 + 1/8 x 3 = 1.75\` bits.
+
+Now store the type of each ticket in the same way every time, with 2 bits. This plan treats all four as equally likely:
+
+- Cross-entropy: 2 bits.
+- KL divergence: \`2 - 1.75 = 0.25\` bits wasted per ticket.
+
+Next, use 1, 2, 3 and 3 bits, which is the best plan for these shares. But the shares change, and are now the other way round: 1/8, 1/8, 1/4 and 1/2.
+
+- Cross-entropy: \`1/8 x 1 + 1/8 x 2 + 1/4 x 3 + 1/2 x 3 = 2.625\` bits.
+- The entropy is still 1.75, so the waste is now 0.875 bits.
+
+The plan was perfect, but the world changed.
+
+## Where you will meet these
+
+- **Training a classifier or a language model.** The true answer has probability 1, so its entropy is 0 and the cross-entropy is just \`-log(q)\` for the right answer. Libraries use the natural logarithm, which changes the scale but not the best answer.
+- **Distillation.** A small model learns to copy the probabilities of a large one, often by lowering the KL divergence between them.
+- **Watching for change.** KL divergence between last month's inputs and today's shows how far they have moved.
+
+## Common mistakes
+
+- Treating KL divergence as a distance. It is different in each direction. With \`p = (0.7, 0.2, 0.1)\` and \`q = (0.5, 0.3, 0.2)\` it is 0.123 bits one way and 0.133 the other.
+- Giving something a probability of exactly 0. If it then happens, the cost is infinite. Add a very small number first.
+- Comparing a loss in natural logarithms with one in bits. Divide the first by \`log(2)\`, about 0.693, to get bits.`,
+            },
         ],
         quiz: [
             { question: "A has shape (4, 3) and B has shape (3, 5). What is the shape of A @ B?", options: ["(4, 5)", "(3, 3)", "(5, 4)", "It is not allowed"], answer: 0, why: "The inner sizes match and disappear, which leaves the outer ones: 4 and 5." },
@@ -252,6 +294,7 @@ A model gives the four tokens of a text the probabilities 0.5, 0.25, 0.5 and 0.1
             { question: "What is the derivative of (3w)² at w = 1?", options: ["6", "9", "12", "18"], answer: 3, why: "The outer derivative is 2 x 3 = 6 and the inner one is 3, so the chain rule gives 18." },
             { question: "The gradient points towards the steepest increase. Which way does training step?", options: ["The same way", "The opposite way", "At a right angle", "In a random direction"], answer: 1, why: "Training wants a lower loss, so it steps against the gradient." },
             { question: "A test for a rare problem comes back positive. What should you also ask?", options: ["How rare the problem is", "Who wrote the test", "How long the test took", "Whether the test uses logarithms"], answer: 0, why: "If the problem is rare, false alarms can outnumber the real cases, even with a good test." },
+            { question: "The entropy is 2 bits and the cross-entropy is 2.5 bits. What is the KL divergence?", options: ["0.5 bits", "1.25 bits", "4.5 bits", "5 bits"], answer: 0, why: "KL divergence is the extra cost: cross-entropy minus entropy." },
             { question: "Why do we add log probabilities instead of multiplying probabilities?", options: ["It gives a higher score", "It makes the model smaller", "It avoids numbers too small to store", "It removes unlikely tokens"], answer: 2, why: "A product of hundreds of small numbers rounds to 0, while the sum of their logarithms stays easy to store." },
         ],
     },
