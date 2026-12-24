@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Circle, CircleDot, Lock } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,16 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { COURSES } from "@/lib/content/courses";
 import { ROADMAP } from "@/lib/content/roadmap";
-import { courseStatus, nodeState, type NodeState } from "@/lib/progress";
+import { courseStatus, nodeState } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
-
-const STATES: Record<NodeState, { label: string; icon: typeof Lock; color: string }> = {
-    done: { label: "Done", icon: CheckCircle2, color: "text-success" },
-    "in-progress": { label: "In progress", icon: CircleDot, color: "text-accent" },
-    available: { label: "Available", icon: Circle, color: "text-info" },
-    locked: { label: "Locked", icon: Lock, color: "text-foreground-subtle" },
-};
+import { LearningPath, STATES } from "./learning-path";
 
 const STAGES = [...new Set(ROADMAP.map((n) => n.stage))];
 
@@ -27,7 +20,7 @@ export default function RoadmapPage() {
     const progress = useLearnerStore((s) => s.courses);
     const marked = useLearnerStore((s) => s.marked);
     const toggleMarked = useLearnerStore((s) => s.toggleMarked);
-    const [selectedId, setSelectedId] = useState(ROADMAP[0].id);
+    const [picked, setSelectedId] = useState<string>();
 
     const status = (slug: string) => courseStatus(COURSES.find((c) => c.slug === slug)!.lessons.length, progress[slug]);
     const stateOf = (id: string) => nodeState(ROADMAP.find((n) => n.id === id)!, marked, status, ROADMAP);
@@ -35,6 +28,17 @@ export default function RoadmapPage() {
     const doneCount = ROADMAP.filter((n) => stateOf(n.id) === "done").length;
     const percent = Math.round((100 * doneCount) / ROADMAP.length);
 
+    const stops = ROADMAP.map((n) => {
+        const course = COURSES.find((c) => c.slug === n.course);
+        return {
+            ...n,
+            state: stateOf(n.id),
+            lessons: course && { done: progress[course.slug]?.lessons.length ?? 0, total: course.lessons.length },
+            link: course ? { label: "Open course", href: `/courses/${course.slug}` } : n.link!,
+        };
+    });
+    const current = stops.find((s) => s.state === "in-progress") ?? stops.find((s) => s.state === "available") ?? stops[stops.length - 1];
+    const selectedId = picked ?? current.id;
     const selected = ROADMAP.find((n) => n.id === selectedId)!;
     const selectedState = stateOf(selectedId);
     const course = COURSES.find((c) => c.slug === selected.course);
@@ -49,6 +53,8 @@ export default function RoadmapPage() {
                 <Progress value={percent} aria-label="Roadmap progress" />
                 <span className="whitespace-nowrap text-xs text-foreground-muted">{doneCount} of {ROADMAP.length} done</span>
             </div>
+
+            <LearningPath stops={stops} selectedId={selectedId} currentId={current.id} onSelect={setSelectedId} />
 
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
                 <ol className="space-y-6 border-l border-border pl-5 lg:col-span-2">
