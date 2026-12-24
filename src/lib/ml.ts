@@ -31,7 +31,8 @@ export function trainBpe(corpus: string, mergeCount: number): Merge[] {
             const key = `${symbols[i]}\u0000${symbols[i + 1]}`;
             const entry = pairs.get(key) ?? { pair: [symbols[i], symbols[i + 1]] as Merge, count: 0 };
             entry.count += sign * count;
-            pairs.set(key, entry);
+            if (entry.count) pairs.set(key, entry);
+            else pairs.delete(key);
         }
     };
     words.forEach((word) => countPairs(word, 1));

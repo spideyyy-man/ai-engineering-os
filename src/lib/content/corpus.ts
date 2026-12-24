@@ -2,12 +2,12 @@ import { COURSES } from "./courses";
 import { QUESTIONS } from "./interview";
 import { PAPERS } from "./papers";
 
-/** Every explanation in the app, as documents the tutor can search. Lessons stop before their worked example, to keep replies short. */
+/** Every explanation in the app, as documents the tutor can search. Lessons stop before their worked example, to keep replies short. Coding answers are left out: they are code, not explanations. */
 export const KNOWLEDGE = [
     ...COURSES.flatMap((c) =>
         c.lessons.map((l) => ({ title: l.title, keywords: l.keywords, body: l.body.split("\n\n## ")[0], source: c.title, href: `/courses/${c.slug}` }))
     ),
-    ...QUESTIONS.map((q) => ({ title: q.question, keywords: q.keywords, body: q.answer, source: "Interview Center", href: "/interview" })),
+    ...QUESTIONS.filter((q) => q.round !== "Coding").map((q) => ({ title: q.question, keywords: q.keywords, body: q.answer, source: "Interview Center", href: "/interview" })),
     ...PAPERS.map((p) => ({ title: p.title, keywords: p.keywords, body: `${p.summary}\n\n${p.takeaway}`, source: "Research Library", href: "/research" })),
 ];
 
