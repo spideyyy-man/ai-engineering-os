@@ -29,15 +29,16 @@ function SidebarItem({ item, isCollapsed }: { item: NavItem; isCollapsed: boolea
     const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
     const hasChildren = item.children && item.children.length > 0;
 
+    const Row = hasChildren ? "button" : "div";
     const content = (
-        <div
+        <Row
             className={cn(
-                "group flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium transition-all duration-200 cursor-pointer select-none",
+                "group flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-left text-sm font-medium transition-all duration-200 cursor-pointer select-none",
                 isActive
                     ? "bg-sidebar-active text-accent"
                     : "text-sidebar-foreground-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
             )}
-            onClick={() => hasChildren && setIsExpanded(!isExpanded)}
+            {...(hasChildren && { onClick: () => setIsExpanded(!isExpanded), "aria-expanded": isExpanded })}
         >
             <item.icon
                 className={cn(
@@ -59,7 +60,7 @@ function SidebarItem({ item, isCollapsed }: { item: NavItem; isCollapsed: boolea
                     )}
                 </>
             )}
-        </div>
+        </Row>
     );
 
     const wrappedContent = hasChildren ? (
@@ -72,7 +73,7 @@ function SidebarItem({ item, isCollapsed }: { item: NavItem; isCollapsed: boolea
         return (
             <Tooltip delayDuration={0}>
                 <TooltipTrigger asChild>
-                    <Link href={item.href}>
+                    <Link href={item.href} aria-label={item.label}>
                         <div
                             className={cn(
                                 "flex items-center justify-center rounded-[var(--radius-md)] p-2.5 transition-all duration-200 cursor-pointer",
@@ -178,6 +179,7 @@ export function Sidebar() {
                         <TooltipTrigger asChild>
                             <button
                                 onClick={() => openCommandPalette(true)}
+                                aria-label="Open search"
                                 className="flex items-center justify-center rounded-[var(--radius-md)] p-2.5 text-sidebar-foreground-muted hover:bg-sidebar-hover cursor-pointer"
                             >
                                 <Search className="h-[18px] w-[18px]" />
@@ -208,6 +210,7 @@ export function Sidebar() {
             <div className="border-t border-sidebar-border p-2">
                 <button
                     onClick={toggleCollapse}
+                    aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                     className="flex w-full items-center justify-center rounded-[var(--radius-md)] p-2 text-sidebar-foreground-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground cursor-pointer"
                 >
                     {isCollapsed ? (
