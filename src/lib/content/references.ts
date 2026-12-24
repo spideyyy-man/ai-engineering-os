@@ -1,0 +1,130 @@
+export interface Reference {
+    kind: "video" | "read";
+    title: string;
+    by: string;
+    url: string;
+    note: string;
+}
+
+/** Where to learn more, by lesson title. Links were checked in December 2026. */
+export const REFERENCES: Record<string, Reference[]> = {
+    "Arrays and shapes": [
+        { kind: "video", title: "Python NumPy Tutorial for Beginners", by: "freeCodeCamp.org", url: "https://www.youtube.com/watch?v=QUT1VHiLmmI&t=668s", note: "From 11:08: creating arrays, shapes and data types. Reshaping starts at 43:57." },
+        { kind: "read", title: "NumPy: the absolute basics for beginners", by: "NumPy documentation", url: "https://numpy.org/doc/stable/user/absolute_beginners.html", note: "The official introduction, with diagrams." },
+    ],
+    "Vectorisation and broadcasting": [
+        { kind: "video", title: "Python NumPy Tutorial for Beginners", by: "freeCodeCamp.org", url: "https://www.youtube.com/watch?v=QUT1VHiLmmI&t=95s", note: "From 1:35: why NumPy is faster than lists." },
+        { kind: "read", title: "Broadcasting", by: "NumPy documentation", url: "https://numpy.org/doc/stable/user/basics.broadcasting.html", note: "The exact rules, with a picture for each case." },
+    ],
+    "Generators for large data": [
+        { kind: "video", title: "Python Tutorial: Generators", by: "Corey Schafer", url: "https://www.youtube.com/watch?v=bD05uGo_sVI", note: "What a generator is, and why it saves memory." },
+        { kind: "read", title: "Functional programming guide", by: "Python documentation", url: "https://docs.python.org/3/howto/functional.html", note: "Iterators, generators and the itertools module." },
+    ],
+    "Loss functions": [
+        { kind: "video", title: "Neural Networks Part 6: Cross Entropy", by: "StatQuest", url: "https://www.youtube.com/watch?v=6ArSys5qHAU&t=341s", note: "From 5:41: why cross-entropy and not squared error." },
+        { kind: "read", title: "CrossEntropyLoss", by: "PyTorch documentation", url: "https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html", note: "What the loss expects as input, and its options." },
+    ],
+    "Gradient descent": [
+        { kind: "video", title: "Gradient descent, how neural networks learn", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=IHZwWFHWa-w&t=415s", note: "From 6:55: gradient descent, shown visually." },
+        { kind: "read", title: "Linear regression: Gradient descent", by: "Google Machine Learning Crash Course", url: "https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent", note: "A worked example, step by step." },
+    ],
+    "Overfitting and data splits": [
+        { kind: "video", title: "Bias and Variance", by: "StatQuest", url: "https://www.youtube.com/watch?v=EuBBz3bI-aA", note: "A 6-minute picture of overfitting. The description corrects what the video says about variance at 4:06." },
+        { kind: "read", title: "Overfitting", by: "Google Machine Learning Crash Course", url: "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting", note: "How to spot it, and what causes it." },
+    ],
+    "Layers and activations": [
+        { kind: "video", title: "But what is a neural network?", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=aircAruvnKk", note: "The whole video is worth it. Counting weights and biases starts at 11:34." },
+        { kind: "read", title: "Neural networks, part 1", by: "Stanford CS231n", url: "https://cs231n.github.io/neural-networks-1/", note: "Layers, activation functions and how to size a network." },
+    ],
+    "Backpropagation": [
+        { kind: "video", title: "Building micrograd", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=VMj-3S1tku0&t=1930s", note: "From 32:10: backpropagation by hand. At 1:22:28: the bug of a value used in two places." },
+        { kind: "read", title: "Backpropagation, intuitions", by: "Stanford CS231n", url: "https://cs231n.github.io/optimization-2/", note: "The chain rule on small computation graphs." },
+    ],
+    "Keeping training stable": [
+        { kind: "video", title: "Building makemore Part 3: Activations & Gradients, BatchNorm", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=P6sfmUTpUmc&t=259s", note: "From 4:19: fixing the starting loss, saturated units and the scale of the weights." },
+        { kind: "read", title: "Deep Residual Learning for Image Recognition", by: "He et al., 2015", url: "https://arxiv.org/abs/1512.03385", note: "The paper that introduced residual networks." },
+    ],
+    "Tokenization": [
+        { kind: "video", title: "Let's build the GPT Tokenizer", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=zduSFxRajkE&t=1430s", note: "From 23:50: byte-pair encoding, then written in code." },
+        { kind: "read", title: "Byte-Pair Encoding tokenization", by: "Hugging Face LLM Course", url: "https://huggingface.co/learn/llm-course/chapter6/5", note: "The training algorithm in Python." },
+    ],
+    "Self-attention": [
+        { kind: "video", title: "Attention in transformers, step-by-step", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=eMlx5fFNoYc", note: "Queries, keys and values as pictures. Masking starts at 11:08." },
+        { kind: "read", title: "The Illustrated Transformer", by: "Jay Alammar", url: "https://jalammar.github.io/illustrated-transformer/", note: "Follow the vectors through every step." },
+    ],
+    "The transformer block": [
+        { kind: "video", title: "Let's build GPT: from scratch, in code", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=kCc8FmEb1nY&t=5065s", note: "From 1:24:25: feed-forward layers, residual connections and layer norm." },
+        { kind: "read", title: "Attention Is All You Need", by: "Vaswani et al., 2017", url: "https://arxiv.org/abs/1706.03762", note: "The original transformer paper." },
+    ],
+    "Generating text": [
+        { kind: "video", title: "Transformers, the tech behind LLMs", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=wjZofJX0v4M&t=1342s", note: "From 22:22: softmax with temperature." },
+        { kind: "read", title: "How to generate text", by: "Hugging Face", url: "https://huggingface.co/blog/how-to-generate", note: "Greedy search, beam search, top-k and top-p compared." },
+        { kind: "read", title: "The Curious Case of Neural Text Degeneration", by: "Holtzman et al., 2019", url: "https://arxiv.org/abs/1904.09751", note: "The paper behind top-p sampling." },
+    ],
+    "Prompts as specifications": [
+        { kind: "video", title: "AI prompt engineering: A deep dive", by: "Anthropic", url: "https://www.youtube.com/watch?v=T9aRN5JkmL8&t=737s", note: "From 12:17: how to refine a prompt." },
+        { kind: "read", title: "Prompt Engineering Guide", by: "DAIR.AI", url: "https://www.promptingguide.ai/", note: "A reference of prompting techniques with examples." },
+    ],
+    "Examples and reasoning": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=6416s", note: "From 1:46:56: why models need tokens to think." },
+        { kind: "read", title: "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models", by: "Wei et al., 2022", url: "https://arxiv.org/abs/2201.11903", note: "The paper on worked reasoning in prompts." },
+    ],
+    "Structured output": [
+        { kind: "video", title: "Pydantic is STILL all you need", by: "Jason Liu, AI Engineer", url: "https://www.youtube.com/watch?v=pZ4DIH2BVqg", note: "A talk on typed, validated model output." },
+        { kind: "read", title: "Creating your first schema", by: "JSON Schema", url: "https://json-schema.org/learn/getting-started-step-by-step", note: "Types, required fields and nested objects." },
+    ],
+    "Embeddings and vector search": [
+        { kind: "video", title: "Hierarchical Navigable Small Worlds (HNSW) Explained", by: "DataMListic", url: "https://www.youtube.com/watch?v=77QH0Y2PYKg", note: "How a fast approximate index works, in 8 minutes." },
+        { kind: "read", title: "Approximate nearest neighbor search using HNSW graphs", by: "Malkov and Yashunin, 2016", url: "https://arxiv.org/abs/1603.09320", note: "The original HNSW paper." },
+    ],
+    "The RAG pipeline and chunking": [
+        { kind: "video", title: "Learn RAG From Scratch", by: "freeCodeCamp.org", url: "https://www.youtube.com/watch?v=sVcwVQRHIc8&t=353s", note: "From 5:53: indexing, retrieval and generation in code." },
+        { kind: "read", title: "Contextual retrieval in AI systems", by: "Anthropic", url: "https://www.anthropic.com/news/contextual-retrieval", note: "Measured results for adding context to chunks." },
+        { kind: "read", title: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", by: "Lewis et al., 2020", url: "https://arxiv.org/abs/2005.11401", note: "The paper that gave RAG its name." },
+    ],
+    "Better retrieval and evaluation": [
+        { kind: "video", title: "Learn RAG From Scratch", by: "freeCodeCamp.org", url: "https://www.youtube.com/watch?v=sVcwVQRHIc8&t=1700s", note: "From 28:20: RAG Fusion, which merges several rankings." },
+        { kind: "read", title: "Lost in the Middle", by: "Liu et al., 2023", url: "https://arxiv.org/abs/2307.03172", note: "How the position of a fact affects the answer." },
+    ],
+    "When to fine-tune": [
+        { kind: "video", title: "Prompt Engineering, RAG, and Fine-tuning", by: "Mark Hennings", url: "https://www.youtube.com/watch?v=YVWxbHJakgg&t=383s", note: "From 6:23: what fine-tuning does, and common misconceptions." },
+        { kind: "read", title: "Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?", by: "Gekhman et al., 2024", url: "https://arxiv.org/abs/2405.05904", note: "A controlled test of teaching new facts." },
+    ],
+    "How LoRA works": [
+        { kind: "video", title: "What is Low-Rank Adaptation (LoRA)", by: "Edward Hu", url: "https://www.youtube.com/watch?v=DhRoTONcyZE", note: "A 7-minute explanation by one of the inventors. Choosing the rank starts at 3:14." },
+        { kind: "read", title: "LoRA: Low-Rank Adaptation of Large Language Models", by: "Hu et al., 2021", url: "https://arxiv.org/abs/2106.09685", note: "The original paper." },
+        { kind: "read", title: "QLoRA: Efficient Finetuning of Quantized LLMs", by: "Dettmers et al., 2023", url: "https://arxiv.org/abs/2305.14314", note: "LoRA on top of a 4-bit model." },
+    ],
+    "Preparing the dataset": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=3666s", note: "From 1:01:06: what conversation training data looks like." },
+        { kind: "read", title: "LIMA: Less Is More for Alignment", by: "Zhou et al., 2023", url: "https://arxiv.org/abs/2305.11206", note: "What 1,000 careful examples can do." },
+    ],
+    "Tool calling": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=4832s", note: "From 1:20:32: hallucinations, and how tools help." },
+        { kind: "read", title: "Building effective agents", by: "Anthropic", url: "https://www.anthropic.com/engineering/building-effective-agents", note: "Appendix 2 covers how to describe tools to a model." },
+    ],
+    "The agent loop": [
+        { kind: "video", title: "Tips for building AI agents", by: "Anthropic", url: "https://www.youtube.com/watch?v=LP5OCa20Zpg&t=26s", note: "From 0:26: agents, workflows and the difference." },
+        { kind: "read", title: "Building effective agents", by: "Anthropic", url: "https://www.anthropic.com/engineering/building-effective-agents", note: "Common workflow patterns, and when an agent is worth it." },
+        { kind: "read", title: "ReAct: Synergizing Reasoning and Acting in Language Models", by: "Yao et al., 2022", url: "https://arxiv.org/abs/2210.03629", note: "The paper on mixing reasoning steps with actions." },
+    ],
+    "Agent safety": [
+        { kind: "video", title: "OWASP LLM01: Prompt Injection Explained", by: "Giskard", url: "https://www.youtube.com/watch?v=zDZqLyhLAa0", note: "An overview of the risk." },
+        { kind: "read", title: "The lethal trifecta for AI agents", by: "Simon Willison", url: "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/", note: "Why three abilities together are dangerous." },
+        { kind: "read", title: "LLM01: Prompt Injection", by: "OWASP", url: "https://genai.owasp.org/llmrisk/llm01-prompt-injection/", note: "A checklist of ways to reduce the risk." },
+    ],
+    "Evaluations": [
+        { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=925s", note: "From 15:25: use binary labels, and look at your data." },
+        { kind: "read", title: "Your AI Product Needs Evals", by: "Hamel Husain", url: "https://hamel.dev/blog/posts/evals/", note: "A case study with three levels of evaluation." },
+        { kind: "read", title: "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena", by: "Zheng et al., 2023", url: "https://arxiv.org/abs/2306.05685", note: "How well model graders agree with people." },
+    ],
+    "Latency and cost": [
+        { kind: "video", title: "Building LLM Applications for Production", by: "Chip Huyen", url: "https://www.youtube.com/watch?v=spamOhG7BOA", note: "A talk on the main challenges of running LLMs in production." },
+        { kind: "read", title: "Prompt caching", by: "Claude documentation", url: "https://platform.claude.com/docs/en/build-with-claude/prompt-caching", note: "How one provider's cache works, with prices and limits." },
+    ],
+    "Monitoring and rollout": [
+        { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=1540s", note: "From 25:40: why you still need online tests." },
+        { kind: "read", title: "Exponential Backoff and Jitter", by: "AWS Architecture Blog", url: "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/", note: "Simulations that show why retries need randomness." },
+        { kind: "read", title: "Monitoring Distributed Systems", by: "Google SRE Book", url: "https://sre.google/sre-book/monitoring-distributed-systems/", note: "What to measure, and what deserves an alert." },
+    ],
+};

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Circle, HelpCircle } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, Circle, HelpCircle, Video } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ExercisePanel } from "@/components/shared/exercise-panel";
 import { Markdown } from "@/components/shared/markdown";
@@ -12,9 +12,32 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { Course } from "@/lib/content/courses";
 import { EXERCISES } from "@/lib/content/exercises";
+import { REFERENCES } from "@/lib/content/references";
 import { bestScore, courseStatus, lessonPercent, PASS_SCORE } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
+
+function LearnMore({ title }: { title: string }) {
+    return (
+        <section aria-labelledby="learn-more" className="space-y-3">
+            <h3 id="learn-more" className="text-sm font-semibold text-foreground">Learn more</h3>
+            <ul className="space-y-3">
+                {REFERENCES[title].map((r) => {
+                    const Icon = r.kind === "video" ? Video : BookOpen;
+                    return (
+                        <li key={r.url} className="flex gap-2 text-sm">
+                            <Icon aria-label={r.kind === "video" ? "Video" : "Reading"} className="mt-0.5 h-4 w-4 shrink-0 text-foreground-muted" />
+                            <span className="min-w-0 text-foreground-muted">
+                                <a href={r.url} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">{r.title}</a> · {r.by}
+                                <span className="block">{r.note}</span>
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
 
 function Quiz({ course }: { course: Course }) {
     const recordQuiz = useLearnerStore((s) => s.recordQuiz);
@@ -146,6 +169,7 @@ export function CourseView({ course }: { course: Course }) {
                             <>
                                 <Markdown>{lesson.body}</Markdown>
                                 <ExercisePanel key={lesson.title} title={lesson.title} exercise={EXERCISES[lesson.title]} />
+                                <LearnMore title={lesson.title} />
                                 <Button
                                     onClick={() => {
                                         completeLesson(course.slug, active, lesson.title, lesson.minutes);

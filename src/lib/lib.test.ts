@@ -3,6 +3,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { COURSES } from "./content/courses.ts";
 import { EXERCISES } from "./content/exercises.ts";
+import { REFERENCES } from "./content/references.ts";
 import { gradedProgram, readResults } from "./exercise.ts";
 import { cosine, embed, encodeBpe, encodeWordPiece, generate, nextTokenDistribution, pca2d, search, trainBpe, trainNgram, wordPieceVocab } from "./ml.ts";
 import { courseStatus, dailyCounts, daysUntilRevision, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
@@ -74,6 +75,14 @@ test("progress rules", () => {
     assert.equal(nodeState(nodes[1], [], () => "new", nodes), "locked");
     assert.equal(nodeState(nodes[1], ["a"], () => "new", nodes), "available");
     assert.equal(nodeState(nodes[1], [], () => "completed", nodes), "done");
+});
+
+test("every lesson has a video and something to read", () => {
+    assert.deepEqual(Object.keys(REFERENCES), COURSES.flatMap((c) => c.lessons.map((l) => l.title)));
+    for (const [title, references] of Object.entries(REFERENCES)) {
+        assert.deepEqual(new Set(references.map((r) => r.kind)), new Set(["video", "read"]), title);
+        assert.ok(references.every((r) => r.url.startsWith("https://")), title);
+    }
 });
 
 test("every lesson has an exercise that its solution passes and its starter fails", () => {

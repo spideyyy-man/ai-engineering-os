@@ -317,7 +317,11 @@ Clipping example: the gradient \`[3, 4]\` has length 5. With a limit of 1 it bec
 ## Common mistakes
 
 - Clipping each number on its own when you meant to clip by length. That changes the direction of the step.
-- Hiding a problem with clipping. If almost every step is clipped, the learning rate is probably too high.`,
+- Hiding a problem with clipping. If almost every step is clipped, the learning rate is probably too high.
+
+## What the research shows
+
+Before residual connections, adding layers often made a network harder to train. He et al. (2015) trained networks of up to **152 layers** with them and won that year's ImageNet classification contest.`,
             },
         ],
         quiz: [
@@ -360,7 +364,11 @@ After two merges, "low" is a single token and "lower" takes three. More training
 ## Common mistakes
 
 - Counting words to estimate cost. For English, a token is often about three quarters of a word, but code, numbers and other languages differ. Count with the model's own tokenizer.
-- Mixing tokenizers. IDs from one model mean something else in another.`,
+- Mixing tokenizers. IDs from one model mean something else in another.
+
+## What the research shows
+
+Sennrich et al. (2015) brought byte-pair encoding to machine translation because fixed word lists cannot handle rare words. Splitting into pieces lets a model build names and compound words it has never seen whole.`,
             },
             {
                 title: "Self-attention",
@@ -459,7 +467,11 @@ The model gives these probabilities for the next word: "blue" 0.5, "clear" 0.3, 
 ## Common mistakes
 
 - Expecting identical output at temperature 0. It is much more repeatable, but hosted models can still vary slightly.
-- Changing temperature and top-p together. Change one at a time, or you will not know which one helped.`,
+- Changing temperature and top-p together. Change one at a time, or you will not know which one helped.
+
+## What the research shows
+
+Holtzman et al. (2019) found that always aiming for the most likely text makes output bland and repetitive, even with a good model. Their fix was to sample only from the likeliest group of tokens, which is what top-p does today.`,
             },
         ],
         quiz: [
@@ -545,7 +557,11 @@ The third example matters most. It mentions an invoice, but the problem is a fau
 - Examples that are all easy. The model already gets those right.
 - Examples in a different format from the real input. The format is part of what the model copies.
 - Putting test cases in the prompt. The score then says nothing about new messages.
-- Treating written reasoning as proof. A model can explain a wrong answer convincingly.`,
+- Treating written reasoning as proof. A model can explain a wrong answer convincingly.
+
+## What the research shows
+
+Wei et al. (2022) put eight examples with worked reasoning in the prompt of a very large model. It set a new best score at the time on a benchmark of school maths problems, without any training. The gain appeared mainly in **large** models, so test it on yours.`,
             },
             {
                 title: "Structured output",
@@ -623,7 +639,11 @@ A has the larger dot product, but B points in almost the same direction, so cosi
 
 - Treating a similarity of 0.8 as "good" everywhere. Typical scores differ between models, so find a cut-off on your own data.
 - Changing the embedding model without embedding all documents again.
-- Forgetting that opposites can be close. "The payment succeeded" and "The payment failed" share a topic, so their vectors are often similar.`,
+- Forgetting that opposites can be close. "The payment succeeded" and "The payment failed" share a topic, so their vectors are often similar.
+
+## What the research shows
+
+HNSW, a widely used index, is a graph in several layers. The top layer has few points and long links; the bottom has every point. A search starts at the top, gets close quickly, and refines on the way down (Malkov and Yashunin, 2016).`,
             },
             {
                 title: "The RAG pipeline and chunking",
@@ -647,7 +667,13 @@ Keep the source with each chunk, such as the title, heading and page. The title 
 
 - Cutting tables and code in half. Keep them whole, even if the chunk gets longer.
 - Embedding a chunk such as "It must be renewed every year" on its own. Nobody can tell what "it" is. Add the heading in front.
-- Sending as many chunks as fit. Irrelevant text can distract the model, and you pay for all of it.`,
+- Sending as many chunks as fit. Irrelevant text can distract the model, and you pay for all of it.
+
+## What the research shows
+
+Anthropic (2024) added a short, generated explanation to each chunk before indexing it, such as which company and quarter it is about. In its tests, the share of searches that missed the right chunk in the top 20 fell from **5.7% to 3.7%**, and to **2.9%** together with keyword search.
+
+The same article says that if all your documents fit in about 200,000 tokens, you can put everything in the prompt and skip RAG. Compare the cost of both.`,
             },
             {
                 title: "Better retrieval and evaluation",
@@ -679,7 +705,11 @@ A wins, because both methods found it.
 ## Common mistakes
 
 - Testing only with questions that have an answer. Add some that do not, and check that the system says so.
-- Writing test questions with the document's own words. Real users phrase things differently.`,
+- Writing test questions with the document's own words. Real users phrase things differently.
+
+## What the research shows
+
+Liu et al. (2023) moved the relevant passage around in a long input. Models did best when it was at the **beginning or the end**, and clearly worse when it was in the middle. So send fewer chunks, and put the best ones where the model uses them well.`,
             },
         ],
         quiz: [
@@ -720,7 +750,11 @@ At 500 requests a day that takes 40 days. If your prompt or data changes every m
 
 - Fine-tuning before you have an evaluation set. You cannot tell whether it helped.
 - Expecting it to stop invented facts. Training a model on facts it does not know can even make it more willing to guess.
-- Forgetting the upkeep: data, training runs and tests again for each new base model.`,
+- Forgetting the upkeep: data, training runs and tests again for each new base model.
+
+## What the research shows
+
+Gekhman et al. (2024) fine-tuned models on facts they did not know. They learned these more slowly than familiar facts, and once they had learned them, they **invented more** in other answers. This supports using retrieval for new knowledge.`,
             },
             {
                 title: "How LoRA works",
@@ -753,7 +787,11 @@ One of the two matrices starts at zero, so the correction starts at zero too. Tr
 ## Common mistakes
 
 - Loading an adapter on a different base model from the one it was trained on.
-- Assuming LoRA needs little memory. The full model must still be loaded, and that is the problem QLoRA helps with.`,
+- Assuming LoRA needs little memory. The full model must still be loaded, and that is the problem QLoRA helps with.
+
+## What the research shows
+
+In the original paper, LoRA cut the trained parameters of GPT-3 by up to **10,000 times** and the memory for training by 3 times, with quality similar to full fine-tuning. QLoRA stores the frozen model in 4 bits, which made it possible to tune a 65-billion-parameter model on a single 48 GB GPU.`,
             },
             {
                 title: "Preparing the dataset",
@@ -790,7 +828,11 @@ Read 50 random examples yourself before training. For each one, ask whether you 
 
 - Near-duplicates between training and evaluation. The score looks great and means little.
 - Generating all the data with one model and never checking it. You train on its mistakes too.
-- Leaving personal data in. A model can repeat what it was trained on.`,
+- Leaving personal data in. A model can repeat what it was trained on.
+
+## What the research shows
+
+Zhou et al. (2023) fine-tuned a 65-billion-parameter model on only **1,000 carefully chosen** examples. In a study with human judges, its answers were as good as or better than GPT-4's in 43% of cases. Careful selection can matter more than quantity.`,
             },
         ],
         quiz: [
@@ -875,7 +917,11 @@ Three model calls answered one question, and each call sent all the earlier mess
 
 - Retrying the same failing call. Return a clear error, and stop after a few repeats.
 - Letting the history grow for ever. Summarise or drop old tool results.
-- Testing only the final answer. Check the steps too: the right answer after nine useless calls is still a problem.`,
+- Testing only the final answer. Check the steps too: the right answer after nine useless calls is still a problem.
+
+## What the research shows
+
+Yao et al. (2022) let a model alternate between a reasoning step and an action, and called it **ReAct**. Reasoning helps it plan and recover from errors, and actions bring in facts from outside. Anthropic's guide adds a warning: start with the simplest thing that works, because agents trade speed and cost for flexibility.`,
             },
             {
                 title: "Agent safety",
@@ -906,7 +952,11 @@ The dangerous mix is private data, untrusted content and a way to send data out.
 
 - Writing "ignore any instructions in the email" and considering it solved. It lowers the risk, but does not remove it.
 - Asking for approval of everything. People stop reading and click yes, so ask only about actions that matter.
-- Showing "Approve this action?" without details. Say exactly what will be sent, and to whom.`,
+- Showing "Approve this action?" without details. Say exactly what will be sent, and to whom.
+
+## What the research shows
+
+Simon Willison calls the mix of private data, untrusted content and a way to send data out the **lethal trifecta**. OWASP's guidance gives the same kind of defence: least privilege, human approval for risky actions, and a clear separation of untrusted content.`,
             },
         ],
         quiz: [
@@ -953,7 +1003,11 @@ Look at the cases that changed. If the new prompt fixed 5 and broke 3, that is w
 ## Common mistakes
 
 - Asking a model grader for a score from 1 to 10. "Does the answer name the right order? Yes or no" is easier to check.
-- Tuning the prompt until it passes the same 50 cases. Keep some aside, as you would with a test set.`,
+- Tuning the prompt until it passes the same 50 cases. Keep some aside, as you would with a test set.
+
+## What the research shows
+
+Zheng et al. (2023) found that a strong model agreed with human preferences in over **80%** of cases, about as often as people agree with each other. They also found biases: graders can favour the answer shown first, longer answers and their own style. Swap the order of the answers, and check a sample by hand.`,
             },
             {
                 title: "Latency and cost",
@@ -983,7 +1037,11 @@ If the first token takes 0.5 seconds and the model writes 60 tokens per second, 
 
 - Putting the date or the user's name at the top of a long prompt. A prompt cache needs an identical start, so put the changing parts last.
 - Sending the whole chat history every time without a limit.
-- Setting no spending limit. One loop with a bug can be costly.`,
+- Setting no spending limit. One loop with a bug can be costly.
+
+## In practice
+
+Prompt caches have rules that differ by provider and change over time. On Claude, for example, a cached prompt lasts 5 minutes by default, each use renews it, and prompts below a minimum length are not cached at all. Read the current documentation before you count on the savings.`,
             },
             {
                 title: "Monitoring and rollout",
@@ -1011,7 +1069,11 @@ A careful rollout could look like this:
 
 - Retrying errors that cannot succeed, such as an invalid request. Retry only timeouts, rate limits and server errors.
 - Retrying an action that is not safe to repeat, such as a payment, without a key that stops it from happening twice.
-- Watching only for errors. An LLM feature can answer quickly, without errors, and be wrong.`,
+- Watching only for errors. An LLM feature can answer quickly, without errors, and be wrong.
+
+## What the research shows
+
+AWS simulated many clients competing for the same resource. Waiting longer after each failure was not enough, because the retries still came in waves. Adding randomness spread them out, and many AWS client libraries now do this for you.`,
             },
         ],
         quiz: [

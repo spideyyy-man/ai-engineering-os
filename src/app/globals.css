@@ -56,7 +56,7 @@
   --sidebar-hover: 240 6% 93%;
   --sidebar-active: 252 87% 97%;
   --sidebar-foreground: 240 10% 4%;
-  --sidebar-foreground-muted: 240 4% 46%;
+  --sidebar-foreground-muted: 240 4% 40%;
   --sidebar-border: 240 6% 90%;
   --sidebar-width: 260px;
   --sidebar-collapsed-width: 64px;
@@ -128,7 +128,7 @@
   --sidebar-hover: 240 5% 10%;
   --sidebar-active: 252 30% 12%;
   --sidebar-foreground: 0 0% 92%;
-  --sidebar-foreground-muted: 240 5% 50%;
+  --sidebar-foreground-muted: 240 5% 58%;
   --sidebar-border: 240 4% 14%;
 
   --glass-bg: hsl(240 6% 9% / 0.7);

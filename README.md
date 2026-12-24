@@ -15,7 +15,7 @@ AI Engineering OS is an open-source learning platform for developers who want to
 | Dashboard | `/` | ✅ Built |
 | Settings | `/settings` | ✅ Built |
 | Learning Roadmap | `/roadmap` | ✅ Built |
-| Courses (all / in progress / completed) | `/courses` | ✅ Built (9 courses with quizzes and a checked coding exercise in every lesson) |
+| Courses (all / in progress / completed) | `/courses` | ✅ Built (9 courses with quizzes a checked coding exercise and sources in every lesson) |
 | AI Tutor | `/ai-tutor` | ✅ Built (searches the app's content, no LLM) |
 | Labs — Code, Notebook | `/labs/*` | ✅ Built (runs JavaScript) |
 | Labs — RAG, Fine-Tuning | `/labs/rag`, `/labs/fine-tuning` | 🟡 Placeholder |
@@ -72,7 +72,7 @@ src/
 │   ├── shared/          # Cross-feature components (e.g. EmptyState)
 │   └── ui/              # Design-system primitives (button, card, badge…)
 ├── lib/                 # constants, utils, progress rules and playground algorithms
-│   └── content/         # courses, exercises, guided projects, roadmap, interview questions, papers
+│   └── content/         # courses, exercises, references, guided projects, roadmap, interview questions, papers
 └── stores/              # Zustand stores
 ```
 
