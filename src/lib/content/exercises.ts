@@ -237,6 +237,81 @@ function crossEntropy(probs, target) {
     },
 
     /* ---------- Transformers and LLMs ---------- */
+    "Expressions as graphs": {
+        task: "A node is either `{ value }` for an input, or `{ op, inputs }` with `op` equal to `\"+\"` or `\"*\"` and two input nodes. Write `forward(node)`, which returns the value of the node.",
+        starter: `function forward(node) {
+  if (!node.op) return node.value;
+  return 0;
+}`,
+        solution: `function forward(node) {
+  if (!node.op) return node.value;
+  const [a, b] = node.inputs.map(forward);
+  return node.op === "+" ? a + b : a * b;
+}`,
+        checks: [
+            ['forward({ op: "+", inputs: [{ value: 2 }, { value: 5 }] })', 7],
+            ['forward({ op: "*", inputs: [{ value: 3 }, { value: -2 }] })', -6],
+            ['forward({ op: "*", inputs: [{ op: "+", inputs: [{ op: "*", inputs: [{ value: 3 }, { value: -2 }] }, { value: 7 }] }, { value: 4 }] })', 4],
+        ],
+    },
+    "The backward pass": {
+        task: "`nodes` lists a graph in forward order, and the last node is the output. Each node has a `value`. Calculated nodes also have an `op` (`\"+\"` or `\"*\"`) and the positions `a` and `b` of their inputs. Write `backward(nodes)`, which returns the gradient of every node.",
+        starter: `function backward(nodes) {
+  const grads = nodes.map(() => 0);
+  grads[grads.length - 1] = 1;
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const { op, a, b } = nodes[i];
+    // Pass grads[i] back to a and b
+  }
+  return grads;
+}`,
+        solution: `function backward(nodes) {
+  const grads = nodes.map(() => 0);
+  grads[grads.length - 1] = 1;
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const { op, a, b } = nodes[i];
+    if (!op) continue;
+    grads[a] += grads[i] * (op === "+" ? 1 : nodes[b].value);
+    grads[b] += grads[i] * (op === "+" ? 1 : nodes[a].value);
+  }
+  return grads;
+}`,
+        checks: [
+            ['backward([{ value: 5 }, { value: 2 }, { value: 10, op: "*", a: 0, b: 1 }])', [2, 5, 1]],
+            ['backward([{ value: 3 }, { value: -2 }, { value: 7 }, { value: 4 }, { value: -6, op: "*", a: 0, b: 1 }, { value: 1, op: "+", a: 4, b: 2 }, { value: 4, op: "*", a: 5, b: 3 }])', [-8, 12, 4, 1, 4, 4, 1]],
+            ['backward([{ value: 3 }, { value: 9, op: "*", a: 0, b: 0 }, { value: 12, op: "+", a: 1, b: 0 }])', [7, 1, 1]],
+        ],
+    },
+    "From a neuron to a training loop": {
+        task: "Write `train(data, rate, steps)` for the model `w * x + b`. Start with `w = 0` and `b = 0`. `data` is a list of `[x, y]` pairs, and the loss is the sum of the squared errors. Return `[w, b]` rounded to 3 decimals.",
+        starter: `function train(data, rate, steps) {
+  let w = 0, b = 0;
+  for (let step = 0; step < steps; step++) {
+    let dw = 0, db = 0; // new gradients for each step
+    // Add up the gradients, then update w and b
+  }
+  return [w, b].map((v) => Number(v.toFixed(3)));
+}`,
+        solution: `function train(data, rate, steps) {
+  let w = 0, b = 0;
+  for (let step = 0; step < steps; step++) {
+    let dw = 0, db = 0;
+    for (const [x, y] of data) {
+      const error = w * x + b - y;
+      dw += 2 * error * x;
+      db += 2 * error;
+    }
+    w -= rate * dw;
+    b -= rate * db;
+  }
+  return [w, b].map((v) => Number(v.toFixed(3)));
+}`,
+        checks: [
+            ["train([[1, 3]], 0.1, 1)", [0.6, 0.6]],
+            ["train([[1, 3]], 0.1, 2)", [0.96, 0.96]],
+            ["train([[0, 1], [1, 3], [2, 5]], 0.05, 1000)", [2, 1]],
+        ],
+    },
     "Tokenization": {
         task: "Write `mostFrequentPair(tokens)`, the heart of BPE training. Return the neighbouring pair that appears most often, as `[left, right]`. If there is a tie, return the pair that appears first.",
         starter: `function mostFrequentPair(tokens) {
@@ -722,6 +797,60 @@ function inRollout(userId, percent) {
         ],
     },
     /* ---------- Running Models Yourself ---------- */
+    "Error analysis": {
+        task: "`traces` is a list with the failure types noted for each trace. An empty list means the trace passed. Write `topFailures(traces)`, which returns `[type, count]` pairs, the most common first. Sort equal counts by name.",
+        starter: `function topFailures(traces) {
+  const counts = {};
+  return Object.entries(counts);
+}`,
+        solution: `function topFailures(traces) {
+  const counts = {};
+  for (const type of traces.flat()) counts[type] = (counts[type] ?? 0) + 1;
+  return Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}`,
+        checks: [
+            ['topFailures([["date"], [], ["tone", "date"], ["tone"], ["date"]])', [["date", 3], ["tone", 2]]],
+            ['topFailures([["refund"], ["handoff"]])', [["handoff", 1], ["refund", 1]]],
+            ["topFailures([[], []])", []],
+        ],
+    },
+    "Judges you can trust": {
+        task: "`human` and `judge` hold `true` for pass and `false` for fail, for the same traces. Write `agreement(human, judge)`. It returns two numbers: the share of your passes that the judge passed, and the share of your fails that the judge failed.",
+        starter: `function agreement(human, judge) {
+  const share = (label) => 0;
+  return [share(true), share(false)];
+}`,
+        solution: `function agreement(human, judge) {
+  const share = (label) => {
+    const picked = judge.filter((_, i) => human[i] === label);
+    return picked.filter((v) => v === label).length / picked.length;
+  };
+  return [share(true), share(false)];
+}`,
+        checks: [
+            ["agreement([true, true, true, true, false], [true, true, true, true, true])", [1, 0]],
+            ["agreement([true, true, true, true, false, false], [true, true, true, false, false, true])", [0.75, 0.5]],
+            ["agreement([false, true], [false, true])", [1, 1]],
+        ],
+    },
+    "Small test sets and honest numbers": {
+        task: "Write `wilson(correct, total)`, which returns the low and high end of the 95% interval, rounded to 3 decimals. With `p = correct / total` and `z = 1.96`: the middle is `(p + z*z / (2*total)) / (1 + z*z / total)`, and the distance to each end is `z * sqrt(p*(1-p) / total + z*z / (4*total*total)) / (1 + z*z / total)`.",
+        starter: `function wilson(correct, total) {
+  const z = 1.96, p = correct / total;
+  return [p, p];
+}`,
+        solution: `function wilson(correct, total) {
+  const z = 1.96, p = correct / total;
+  const scale = 1 + (z * z) / total;
+  const middle = (p + (z * z) / (2 * total)) / scale;
+  const reach = (z * Math.sqrt((p * (1 - p)) / total + (z * z) / (4 * total * total))) / scale;
+  return [middle - reach, middle + reach].map((v) => Number(v.toFixed(3)));
+}`,
+        checks: [
+            ["wilson(5, 6)", [0.436, 0.97]],
+            ["wilson(83, 100)", [0.745, 0.891]],
+        ],
+    },
     "Memory for weights and cache": {
         task: "Write `maxUsers(gpuBytes, weightBytes, bytesPerToken, tokensPerUser)`: how many full conversations fit next to the weights? Return 0 if the model itself does not fit.",
         starter: `function maxUsers(gpuBytes, weightBytes, bytesPerToken, tokensPerUser) {

@@ -449,6 +449,167 @@ Before residual connections, adding layers often made a network harder to train.
         ],
     },
     {
+        slug: "autograd-from-scratch",
+        title: "Build a Tiny Autograd Engine",
+        topic: "Deep learning",
+        level: "Intermediate",
+        description: "Write the small engine behind every deep learning framework: expression graphs, backward passes and a training loop.",
+        tags: ["Autograd", "Backpropagation", "Training"],
+        lessons: [
+            {
+                title: "Expressions as graphs",
+                keywords: "autograd computation graph micrograd value node forward pass",
+                minutes: 11,
+                body: `A neural network is one large mathematical expression. It takes the data and the weights as inputs and gives a loss as its output. A framework such as PyTorch records that expression while it runs, as a **graph**.
+
+Each node in the graph stores four things:
+
+- its **value**, the number it holds
+- its **inputs**, the nodes it was made from
+- its **operation**, such as plus or times
+- its **gradient**, which starts at 0 and is filled in later
+
+Real frameworks work on whole arrays, because that is much faster. Working with single numbers shows the same idea without the shapes getting in the way.
+
+\`\`\`python
+class Value:
+    def __init__(self, data, inputs=(), op=""):
+        self.data = data
+        self.inputs = inputs
+        self.op = op
+        self.grad = 0.0
+
+    def __add__(self, other):
+        return Value(self.data + other.data, (self, other), "+")
+
+    def __mul__(self, other):
+        return Value(self.data * other.data, (self, other), "*")
+\`\`\`
+
+Now \`a * b + c\` does more than calculate. It also remembers how the answer was made.
+
+## Worked example
+
+Take \`L = (a * b + c) * f\` with \`a = 3\`, \`b = -2\`, \`c = 7\` and \`f = 4\`. The **forward pass** fills in the values from the inputs to the output:
+
+- \`e = a * b = -6\`
+- \`d = e + c = 1\`
+- \`L = d * f = 4\`
+
+The graph has four inputs and three calculated nodes. Every deep network is this picture with far more nodes.
+
+## Why the graph matters
+
+- Each operation needs to know only its own small rule. Nobody has to write the derivative of the whole network.
+- Any mix of operations works, so you can change a model without working out new formulas.
+- The recorded values are needed again on the way back. That is why training uses more memory than running a model.
+
+## Common mistakes
+
+- Thinking this works only for neural networks. It works for any expression built from operations with known derivatives.
+- Keeping results from many steps, for example adding whole loss nodes to a list for a chart. Each one holds on to its graph. Store the plain number instead.`,
+            },
+            {
+                title: "The backward pass",
+                keywords: "autograd backward topological order accumulate gradients",
+                minutes: 13,
+                body: `The **backward pass** answers one question for every node: if this value rises a little, how much does the output change? That number is the node's gradient.
+
+Start at the output, whose gradient is 1. Then walk back through the graph and apply the rule of each operation:
+
+- **Plus** passes the gradient on, unchanged, to both inputs.
+- **Times** gives each input the gradient multiplied by the value of the *other* input.
+
+That is the chain rule, one step at a time.
+
+## Worked example
+
+Use the graph from the last lesson: \`L = (a * b + c) * f\` with \`a = 3\`, \`b = -2\`, \`c = 7\`, \`f = 4\`, so \`e = -6\`, \`d = 1\` and \`L = 4\`.
+
+1. \`L\` has gradient 1.
+2. \`L = d * f\`, so \`d\` gets \`f = 4\` and \`f\` gets \`d = 1\`.
+3. \`d = e + c\`, so \`e\` and \`c\` both get 4.
+4. \`e = a * b\`, so \`a\` gets \`4 x -2 = -8\` and \`b\` gets \`4 x 3 = 12\`.
+
+Check one: raise \`a\` to 3.001. Then \`e = -6.002\`, \`d = 0.998\` and \`L = 3.992\`. The output fell by 0.008 for a rise of 0.001, which is a slope of -8.
+
+## Two rules that are easy to miss
+
+**Go in the right order.** A node can pass its gradient back only when it has received all of it. So visit each node after everything that uses it. Sorting a graph this way is called a **topological sort**.
+
+**Add, do not replace.** If a value is used twice, it gets a gradient from each use, and the two are added. Take \`y = x * x + x\` with \`x = 3\`. The product sends back 3 twice and the sum sends back 1, so the gradient is \`3 + 3 + 1 = 7\`. The formula \`2x + 1\` gives 7 as well.
+
+## Common mistakes
+
+- Writing \`grad = ...\` where the engine needs \`grad += ...\`. It works until a value is used twice, and then it is wrong without any error.
+- Starting the output's gradient at 0. Everything behind it is then 0 too.
+- Trusting a new backward rule without a check. Nudge the input and compare the slope, as in the example.`,
+            },
+            {
+                title: "From a neuron to a training loop",
+                keywords: "autograd MLP training loop zero grad learning rate step",
+                minutes: 13,
+                body: `With an engine that finds gradients, a network and its training loop need very little code.
+
+A **neuron** multiplies each input by a weight, adds a bias and applies an activation. A **layer** is a list of neurons that see the same inputs. A **multi-layer perceptron** feeds each layer into the next.
+
+Training repeats four steps:
+
+1. **Forward:** run the network and calculate the loss.
+2. **Zero:** set every gradient to 0.
+3. **Backward:** fill in the gradients, starting from the loss.
+4. **Update:** move each parameter a small step against its gradient.
+
+\`\`\`python
+for step in range(20):
+    loss = sum((net(x) - y) ** 2 for x, y in data)
+    for p in net.parameters():
+        p.grad = 0.0
+    loss.backward()
+    for p in net.parameters():
+        p.data -= 0.05 * p.grad
+\`\`\`
+
+The minus sign matters. The gradient points to where the loss **rises**, and we want it to fall.
+
+## Worked example: counting parameters
+
+A network has 3 inputs, two layers of 4 neurons and 1 output. Each neuron has one weight per input, plus a bias:
+
+- First layer: 4 x (3 + 1) = 16
+- Second layer: 4 x (4 + 1) = 20
+- Output: 1 x (4 + 1) = 5
+
+That is **41 parameters**. Large language models have billions, and the loop is the same. They differ in the loss, which is cross-entropy for the next token, and in a smarter update rule.
+
+## Worked example: the missing zero
+
+Suppose the true gradient is 2 on each of three steps. With the reset, the steps use 2, 2 and 2, which is 6 in total. Without it, gradients pile up as 2, 4 and 6, which is 12. You take steps that are far too large, and they keep growing.
+
+This bug is hard to see, because a simple problem may still train. In the lecture linked below, Andrej Karpathy makes this exact mistake on camera, gets a low loss anyway, and only then notices it.
+
+## Choosing the step size
+
+- **Too small:** the loss falls, but slowly.
+- **Too large:** the step jumps past the low point, and the loss can shoot up.
+- **What to do:** start small, raise it until the loss becomes unstable, then go back a little.
+
+## Common mistakes
+
+- Taking a falling loss as proof that the code is right. Test the gradients too.
+- Updating the inputs as well as the parameters. The data also gets gradients, but it is fixed.`,
+            },
+        ],
+        quiz: [
+            { question: "What does an autograd engine record during the forward pass?", options: ["Only the final loss", "Which nodes each value was made from, and how", "The training data", "The learning rate"], answer: 1, why: "It needs the operation, the inputs and their values to work out gradients on the way back." },
+            { question: "At a plus node, the output has gradient 4. What do its two inputs get?", options: ["2 each", "Their own values", "0", "4 each"], answer: 3, why: "Adding passes the gradient on unchanged to both inputs." },
+            { question: "e = a * b with a = 5, b = 2, and e has gradient 3. What is the gradient of a?", options: ["6", "15", "3", "10"], answer: 0, why: "It is the gradient of e times the other input: 3 x 2 = 6." },
+            { question: "Why are gradients added instead of replaced?", options: ["It is faster", "It keeps them positive", "A value can be used in more than one place", "It saves memory"], answer: 2, why: "Each use sends back its own share, and the total effect is the sum." },
+            { question: "How many parameters does one neuron with 10 inputs have?", options: ["10", "11", "20", "100"], answer: 1, why: "Ten weights and one bias." },
+            { question: "What happens if you forget to zero the gradients?", options: ["Training stops with an error", "The weights are deleted", "Steps use the sum of old and new gradients", "The loss is always 0"], answer: 2, why: "The backward pass adds to what is there, so old gradients stay and the steps grow." },
+        ],
+    },
+    {
         slug: "transformers",
         title: "Transformers and LLMs",
         topic: "Transformers",
@@ -1426,6 +1587,151 @@ AWS simulated many clients competing for the same resource. Waiting longer after
             { question: "Which error is worth retrying?", options: ["Invalid request", "Rate limit reached", "Wrong API key", "Unknown model name"], answer: 1, why: "A rate limit passes with time. The other three fail in the same way until you change something." },
             { question: "Input costs 2 dollars and output 10 dollars per million tokens. What do 1,000 input and 500 output tokens cost?", options: ["0.0070 dollars", "0.0120 dollars", "0.0015 dollars", "0.0700 dollars"], answer: 0, why: "Input is 1,000 x 2 / 1,000,000 = 0.002 and output is 500 x 10 / 1,000,000 = 0.005." },
             { question: "Why add a random delay to retries?", options: ["To save tokens", "To hide the error", "To make logs shorter", "So clients do not all retry at once"], answer: 3, why: "If everyone retries at the same moment, the service is overloaded again." },
+        ],
+    },
+    {
+        slug: "evals-in-practice",
+        title: "Evaluation in Practice",
+        topic: "Production",
+        level: "Advanced",
+        description: "Find out how your AI feature really fails, build graders you can trust, and read small test results honestly.",
+        tags: ["Evals", "Error analysis", "LLM judge"],
+        lessons: [
+            {
+                title: "Error analysis",
+                keywords: "error analysis traces failure modes labelling labeling",
+                minutes: 12,
+                body: `Public benchmarks compare general models. They are like a school exam: a good score is a good sign, but it does not tell you whether someone can do *your* job. For your product, you need tests about your own tasks.
+
+Do not start with a ready-made "hallucination score". Start with **error analysis**: read what your system really did, and write down what went wrong.
+
+1. **Collect traces.** A trace is the full record of one request: the input, each step and tool call, and the answer.
+2. **Take notes.** For each trace, decide pass or fail. For a fail, describe the first thing that went wrong.
+3. **Group the notes** into a short list of failure types. A model can help you group them, but check its groups.
+4. **Count.** Fix the most common or most harmful type first.
+
+## When to stop reading
+
+Stop when new traces no longer show new kinds of failure. Researchers who study interviews call this **saturation**. It often comes sooner than people expect. A few dozen traces already give you things to fix, and the guide below recommends reading at least 100.
+
+## Worked example
+
+You read 40 traces of a support assistant. 26 pass and 14 fail:
+
+- wrong date format: 7
+- did not offer to pass the user to a person: 4
+- invented a refund rule: 3
+
+A generic score would have told you "65% good". The list tells you what to do. The date bug is half of all failures and is a small fix in code. The invented rule is less common, but it can cost money, so it may deserve to go first.
+
+## Who should do the reading
+
+The people who know the subject. A developer may not notice that a legal or medical answer is subtly wrong. Ask two or three experts to label the same traces. If they disagree, the task is probably not defined clearly enough, and the model cannot guess what you meant.
+
+Make it easy for them. Show an email as an email and a chart as a chart, with a pass or fail button and a box for notes. A simple page like this is quick to build.
+
+## Common mistakes
+
+- Making a list of possible failures before reading any traces. The list never ends, and it misses the real ones.
+- Leaving the labels to people who do not know the subject.
+- Reading traces only once. Do it again after each large change.`,
+            },
+            {
+                title: "Judges you can trust",
+                keywords: "LLM as judge grader agreement true positive rate binary",
+                minutes: 13,
+                body: `Some failures can be checked with code. For others, such as tone, you can ask a model to be the **judge**. A judge is one more model that can be wrong, so test it before you rely on it.
+
+## Writing the judge
+
+- **One judge for each failure type.** "Is this correct?" is too much to ask at once. "Does the reply offer to pass the user to a person?" can be checked.
+- **Pass or fail, not 1 to 5.** Nobody knows exactly what a 3 means, so scores drift. In the end you must decide "good enough or not" anyway.
+- **Show examples.** Two or three real passes and fails from your own labels tell the judge where your line is.
+
+## Testing the judge
+
+Label some traces by hand, run the judge on them, and compare. Do not use only the overall agreement. Use two numbers:
+
+- Of the traces that **you passed**, how many did the judge pass?
+- Of the traces that **you failed**, how many did the judge fail?
+
+## Worked example
+
+You label 100 traces: 80 pass and 20 fail.
+
+A lazy judge that passes everything agrees with you **80%** of the time. It also finds **none** of the 20 failures, so it is useless.
+
+A better judge passes 72 of your 80 passes and fails 17 of your 20 fails:
+
+- on passes: 72 / 80 = **90%**
+- on fails: 17 / 20 = **85%**
+
+## Correcting the result
+
+This judge makes known mistakes, so you can allow for them. Say it passes 75% of new traces. The formula is:
+
+\`true rate = (judge rate + fail accuracy - 1) / (pass accuracy + fail accuracy - 1)\`
+
+Here that is \`(0.75 + 0.85 - 1) / (0.90 + 0.85 - 1) = 0.60 / 0.75 = 0.80\`. The real pass rate is nearer to 80%.
+
+This works only if the new traces are similar to the ones you labelled, and it is less exact when you have few labels.
+
+## Common mistakes
+
+- Putting the test traces into the judge's prompt as examples. The judge then looks better than it is.
+- Testing the judge once. Test it again when you change its prompt or its model.
+
+## What the research shows
+
+Shankar et al. (2024) watched people build graders and saw **criteria drift**: people need rules to grade outputs, but grading outputs is what helps them find the rules. So expect to change your definition of "good" after the first round, and then label the early examples again.`,
+            },
+            {
+                title: "Small test sets and honest numbers",
+                keywords: "confidence interval Wilson sample size leakage overfitting offline online",
+                minutes: 12,
+                body: `Classic machine learning often has thousands of labelled examples. LLM projects often have 30. If you keep 20% of those for testing, that is **6 examples**, and one more correct answer moves the score by 17 points.
+
+So write the uncertainty next to the score. A **confidence interval** gives the range of true rates that fit your result.
+
+## Worked example
+
+Two results, both "83%", with their 95% intervals from Wilson's method:
+
+- 5 of 6 correct: from **44% to 97%**
+- 83 of 100 correct: from **74% to 89%**
+
+The first one says almost nothing. The second one is useful, but it still cannot tell an 80% system from an 85% one.
+
+## Two kinds of test set
+
+**A regression set** is like unit tests. You pick the cases by hand: past failures, edge cases, things that must never break. You want it to pass almost always, and you run it on each change.
+
+**A random sample of real traffic** tells you how good the system is for users. It must be random, or the number means nothing.
+
+Do not mix them up. Passing every hand-picked case does not mean that 100% of users get good answers. And a low score on a set of hard cases does not mean your product is bad.
+
+## Leakage
+
+If a test example, or a reworded copy of it, is also in your prompt, the test is no longer fair. With small sets this happens easily, and tools that improve prompts for you can make it worse by choosing the prompt that fits those few cases. Before you believe a big gain:
+
+- Compare the prompt with the test set, and remove near copies.
+- Test on examples that nobody has looked at yet.
+- Release to a few users, and measure there.
+
+## Common mistakes
+
+- Celebrating a gain of one or two cases.
+- Reporting a percentage without the number of examples behind it.
+- Relying on offline tests alone. Users change and models change, so keep checking samples of live traffic.`,
+            },
+        ],
+        quiz: [
+            { question: "What should you do first to improve an AI feature?", options: ["Buy a hallucination score", "Pick the top model on a public benchmark", "Read real traces and note what fails", "Write 50 judges"], answer: 2, why: "Error analysis shows how your own system fails. Generic scores and benchmarks do not." },
+            { question: "When can you stop reading traces?", options: ["When new ones show no new kinds of failure", "After exactly 10", "When all of them pass", "Never"], answer: 0, why: "This is called saturation. Reading more then teaches you little until something changes." },
+            { question: "Three experts label the same traces differently. What does that usually mean?", options: ["The model is broken", "One expert is lying", "You need a larger model", "The task is not defined clearly enough"], answer: 3, why: "If experts cannot agree on what is right, the instructions leave too much open for a model as well." },
+            { question: "90 of 100 traces are good. A judge passes all 100. What is wrong?", options: ["Nothing, it is 90% accurate", "It finds none of the failures", "It is too strict", "It needs a 1 to 5 scale"], answer: 1, why: "Overall agreement looks high only because most traces are good. It catches 0 of the 10 bad ones." },
+            { question: "Why prefer pass or fail to a score from 1 to 5?", options: ["It is easier to define and to check", "Models cannot count to 5", "It uses no tokens", "It is always correct"], answer: 0, why: "You need examples for only two groups, and the result leads straight to a decision." },
+            { question: "A hand-picked set of hard cases passes 100%. What do you know about live users?", options: ["All of them get good answers", "Half of them get good answers", "Very little, because it is not a random sample", "The test set is too large"], answer: 2, why: "Hand-picked cases protect against old bugs. To estimate quality for users, take a random sample of real traffic." },
         ],
     },
     {
