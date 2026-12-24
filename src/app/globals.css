@@ -262,3 +262,33 @@ body {
 .animate-fade-in {
   animation: fade-in var(--duration-slow) var(--ease-out) forwards;
 }
+
+/* -------- Learning path (3D) -------- */
+.path-scene {
+  background: radial-gradient(60% 55% at 50% 12%, hsl(var(--accent) / 0.28), transparent);
+  perspective: 800px;
+  perspective-origin: 50% calc(100% - 120px);
+}
+
+.path-3d { transform-style: preserve-3d; }
+.path-move { transition: transform 1.1s var(--ease-default); }
+.path-fade { transition: visibility 0s 0.4s; }
+.path-tile { transition: transform 0.5s var(--ease-spring), box-shadow 0.5s var(--ease-spring); }
+.path-ring { opacity: 0; animation: path-ring 2.4s var(--ease-out) infinite; }
+.path-cube { transform: rotateX(-20deg) rotateY(35deg); animation: path-cube 7s linear infinite; }
+
+@keyframes path-ring {
+  from { opacity: 0.9; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.3); }
+}
+
+@keyframes path-cube {
+  0% { transform: translateY(0) rotateX(-20deg) rotateY(0); }
+  50% { transform: translateY(-10px) rotateX(-20deg) rotateY(180deg); }
+  100% { transform: translateY(0) rotateX(-20deg) rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path-move, .path-fade, .path-tile { transition: none; }
+  .path-ring, .path-cube { animation: none; }
+}
