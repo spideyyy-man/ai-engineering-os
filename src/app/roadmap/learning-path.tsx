@@ -25,14 +25,38 @@ export interface PathStop {
 }
 
 /* The ground is a flat plane, tilted away from the viewer. Stops stand on it, STEP pixels apart. */
-const TILT = 58;
-const STEP = 150;
-const SWAY = 100;
-const EDGE = 60;
+const TILT = 54;
+const STEP = 190;
+const SWAY = 130;
+const EDGE = 20;
+/* Only the stops near the camera are drawn, which keeps phones fast. */
+const AHEAD = 6;
 
 const stopX = (i: number) => Math.round(Math.sin(i * 1.15) * SWAY);
 const stopY = (i: number) => -i * STEP;
 const CUBE_FACES = ["", "rotateY(90deg)", "rotateY(180deg)", "rotateY(270deg)", "rotateX(90deg)", "rotateX(270deg)"];
+
+/** The piece of road from one stop to the next. */
+function Road({ from, state }: { from: number; state: NodeState }) {
+    const [x1, x2] = [stopX(from), stopX(from + 1)];
+    const d = `M${x1} 0 C${x1} ${-STEP / 2} ${x2} ${-STEP / 2} ${x2} ${-STEP}`;
+    const [width, height] = [2 * (SWAY + EDGE), STEP + 2 * EDGE];
+    return (
+        <svg
+            className="absolute max-w-none"
+            style={{ left: -width / 2, top: stopY(from) - STEP - EDGE }}
+            width={width}
+            height={height}
+            viewBox={`${-width / 2} ${-STEP - EDGE} ${width} ${height}`}
+            fill="none"
+            strokeLinecap="round"
+        >
+            <path d={d} strokeWidth={34} className="stroke-border" />
+            {state === "done" && <path d={d} strokeWidth={20} className="stroke-success" />}
+            {(state === "available" || state === "in-progress") && <path d={d} strokeWidth={8} strokeDasharray="2 18" className="stroke-accent" />}
+        </svg>
+    );
+}
 
 interface LearningPathProps {
     stops: PathStop[];
@@ -47,7 +71,6 @@ export function LearningPath({ stops, selectedId, currentId, onSelect }: Learnin
     const at = stops.findIndex((s) => s.id === selectedId);
     const here = stops.findIndex((s) => s.id === currentId);
     const selected = stops[at];
-    const length = (stops.length - 1) * STEP;
 
     const turn = (e: PointerEvent<HTMLElement>) => {
         if (e.pointerType !== "mouse") return;
@@ -60,46 +83,17 @@ export function LearningPath({ stops, selectedId, currentId, onSelect }: Learnin
             <div aria-hidden className="path-scene relative h-[360px] select-none overflow-hidden sm:h-[420px]" onPointerMove={turn}>
                 <div
                     className="path-3d path-move absolute bottom-[120px] left-1/2 h-0 w-0"
-                    style={{ transform: `rotateY(var(--turn, 0deg)) rotateX(${TILT}deg) translate3d(${-stopX(at) / 2}px, ${-stopY(at)}px, 0)` }}
+                    style={{ transform: `rotateY(var(--turn, 0deg)) rotateX(${TILT}deg) translate3d(${-stopX(at)}px, ${-stopY(at)}px, 0)` }}
                 >
-                    <svg
-                        className="absolute max-w-none"
-                        style={{ left: -SWAY - EDGE, top: -length - EDGE }}
-                        width={2 * (SWAY + EDGE)}
-                        height={length + 2 * EDGE}
-                        viewBox={`${-SWAY - EDGE} ${-length - EDGE} ${2 * (SWAY + EDGE)} ${length + 2 * EDGE}`}
-                        fill="none"
-                        strokeLinecap="round"
-                    >
-                        {stops.slice(1).map((stop, i) => {
-                            const [x1, y1, x2, y2] = [stopX(i), stopY(i), stopX(i + 1), stopY(i + 1)];
-                            const d = `M${x1} ${y1} C${x1} ${y1 - STEP / 2} ${x2} ${y2 + STEP / 2} ${x2} ${y2}`;
-                            return (
-                                <g key={stop.id}>
-                                    <path d={d} strokeWidth={30} className="stroke-border" />
-                                    {stop.state === "done" && <path d={d} strokeWidth={18} className="stroke-success" />}
-                                    {(stop.state === "available" || stop.state === "in-progress") && (
-                                        <path d={d} strokeWidth={8} strokeDasharray="2 18" className="path-flow stroke-accent" />
-                                    )}
-                                </g>
-                            );
-                        })}
-                    </svg>
-
                     {stops.map((stop, i) => {
                         const { icon: Icon, tile } = STATES[stop.state];
                         const place = `translate3d(${stopX(i)}px, ${stopY(i)}px, 0)`;
+                        if (i < at - 2 || i > at + AHEAD) return null;
                         return (
                             /* Stops behind the camera would fill the screen */
                             <div key={stop.id} className={cn("path-3d path-fade", i < at - 1 && "invisible")}>
-                                {stop.stage !== stops[i - 1]?.stage && (
-                                    <span
-                                        className="absolute w-40 text-center text-lg font-bold uppercase tracking-widest text-foreground-muted"
-                                        style={{ transform: `translate3d(${stopX(i) > 0 ? stopX(i) - 220 : stopX(i) + 60}px, ${stopY(i) - 14}px, 0)` }}
-                                    >
-                                        {stop.stage}
-                                    </span>
-                                )}
+                                {i > 0 && <Road from={i - 1} state={stop.state} />}
+                                {i === here && <span className="path-ring absolute -left-16 -top-16 h-32 w-32 rounded-full border-4 border-accent" style={{ translate: `${stopX(i)}px ${stopY(i)}px 1px` }} />}
                                 <span
                                     className="path-tile absolute -left-11 -top-11 h-[88px] w-[88px] rounded-full"
                                     style={{
@@ -112,7 +106,10 @@ export function LearningPath({ stops, selectedId, currentId, onSelect }: Learnin
                                     type="button"
                                     tabIndex={-1}
                                     onClick={() => onSelect(stop.id)}
-                                    className="absolute bottom-0 left-[-75px] flex w-[150px] origin-bottom cursor-pointer flex-col items-center gap-1"
+                                    className={cn(
+                                        "absolute bottom-0 left-[-75px] flex w-[150px] origin-bottom cursor-pointer flex-col items-center gap-1",
+                                        stop.state === "locked" ? "text-foreground" : "text-white"
+                                    )}
                                     style={{ transform: `${place} translateZ(16px) rotateX(${-TILT}deg)` }}
                                 >
                                     <span
@@ -121,13 +118,14 @@ export function LearningPath({ stops, selectedId, currentId, onSelect }: Learnin
                                             i === at ? "border-accent" : "border-border"
                                         )}
                                     >
+                                        {stop.stage !== stops[i - 1]?.stage && <span className="block text-[9px] uppercase tracking-wider text-foreground-muted">{stop.stage}</span>}
                                         {stop.title}
                                     </span>
-                                    <Icon className="h-7 w-7 text-white drop-shadow" />
+                                    <Icon className="h-7 w-7" />
                                     {stop.lessons && (
                                         <span className="flex gap-1">
                                             {Array.from({ length: stop.lessons.total }, (_, n) => (
-                                                <span key={n} className={cn("h-1.5 w-1.5 rounded-full bg-white", n >= stop.lessons!.done && "opacity-35")} />
+                                                <span key={n} className={cn("h-1.5 w-1.5 rounded-full bg-current", n >= stop.lessons!.done && "opacity-35")} />
                                             ))}
                                         </span>
                                     )}
@@ -138,8 +136,8 @@ export function LearningPath({ stops, selectedId, currentId, onSelect }: Learnin
 
                     {/* You are here */}
                     <div
-                        className={cn("path-3d path-move path-fade absolute", here < at - 1 && "invisible")}
-                        style={{ transform: `translate3d(${stopX(here)}px, ${stopY(here)}px, 125px) rotateX(${-TILT}deg)` }}
+                        className={cn("path-3d path-move path-fade absolute", (here < at - 1 || here > at + AHEAD) && "invisible")}
+                        style={{ transform: `translate3d(${stopX(here) + (stopX(here + 1) > stopX(here) ? -80 : 80)}px, ${stopY(here)}px, 35px) rotateX(${-TILT}deg)` }}
                     >
                         <div className="path-3d path-cube absolute -left-3 -top-3 h-6 w-6">
                             {CUBE_FACES.map((face) => (
@@ -157,7 +155,7 @@ export function LearningPath({ stops, selectedId, currentId, onSelect }: Learnin
                 <Button variant="outline" size="icon-sm" aria-label="Next topic" disabled={at === stops.length - 1} onClick={() => onSelect(stops[at + 1].id)}>
                     <ChevronRight className="h-4 w-4" />
                 </Button>
-                <div className="min-w-0 flex-1">
+                <div className="order-first min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-0">
                     <p className="truncate text-sm font-semibold text-foreground">{selected.title}</p>
                     <p className="text-xs text-foreground-muted">
                         Stop {at + 1} of {stops.length}
