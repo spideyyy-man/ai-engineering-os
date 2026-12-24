@@ -1,0 +1,22 @@
+import { COURSES } from "./courses";
+import { QUESTIONS } from "./interview";
+import { PAPERS } from "./papers";
+
+/** Every explanation in the app, as documents the tutor can search. */
+export const KNOWLEDGE = [
+    ...COURSES.flatMap((c) =>
+        c.lessons.map((l) => ({ title: l.title, body: l.body, source: c.title, href: `/courses/${c.slug}` }))
+    ),
+    ...QUESTIONS.map((q) => ({ title: q.question, body: q.answer, source: "Interview Center", href: "/interview" })),
+    ...PAPERS.map((p) => ({ title: p.title, body: `${p.summary}\n\n${p.takeaway}`, source: "Research Library", href: "/research" })),
+];
+
+/** Plain prose that trains the tokenizer and the small language models in the playgrounds. */
+export const CORPUS = KNOWLEDGE.map(({ body }) =>
+    body
+        .replace(/```[\s\S]*?```/g, "")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/[*`#]|^- /gm, "")
+        .replace(/\s+/g, " ")
+        .trim()
+).join(" ");

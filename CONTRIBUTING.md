@@ -4,7 +4,7 @@ Thanks for wanting to help! This guide explains how to get a change from your ma
 
 ## Ways to contribute
 
-- **Build a feature page.** Most routes (Roadmap, Courses, AI Tutor, Labs, Playground, Research, Interview, Analytics, Profile, Projects) currently render an `EmptyState` placeholder. Open an issue saying which one you'd like to take, so two people don't build the same thing.
+- **Build a feature page.** The RAG Lab and Fine-Tuning Lab still render an `EmptyState` placeholder, and the other pages are first versions that can go further. Open an issue saying which one you'd like to take, so two people don't build the same thing.
 - **Fix a bug** or improve accessibility, responsiveness or performance.
 - **Improve docs** — README, code comments, setup notes.
 - **Propose an idea** by opening a feature-request issue.
@@ -37,10 +37,11 @@ Thanks for wanting to help! This guide explains how to get a change from your ma
 
 ```bash
 npm run lint
+npm test        # needs Node.js 22.18+
 npm run build
 ```
 
-Both must pass. Then:
+All three must pass. Then:
 
 - Write a clear PR title, e.g. `feat(roadmap): add interactive learning roadmap`.
 - Describe what changed and why, and add screenshots for UI changes (light and dark mode if you can).

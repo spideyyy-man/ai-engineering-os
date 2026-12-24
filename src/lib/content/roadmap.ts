@@ -1,0 +1,27 @@
+export interface RoadmapNode {
+    id: string;
+    title: string;
+    stage: string;
+    description: string;
+    requires: string[];
+    /** Finishing this course completes the topic. Topics without one are marked by hand. */
+    course?: string;
+    link?: { label: string; href: string };
+}
+
+/** Listed so that every topic comes after the topics it requires. */
+export const ROADMAP: RoadmapNode[] = [
+    { id: "python", title: "Python & NumPy", stage: "Foundations", requires: [], course: "python-for-ai", description: "Arrays, shapes, broadcasting and reading data without filling memory." },
+    { id: "maths", title: "Maths essentials", stage: "Foundations", requires: [], link: { label: "Practise vectors in Code Lab", href: "/labs/code" }, description: "Vectors, matrix multiplication, derivatives and basic probability. You need intuition more than proofs." },
+    { id: "ml", title: "Machine learning basics", stage: "Foundations", requires: ["python", "maths"], course: "machine-learning-basics", description: "Loss functions, gradient descent, overfitting and honest evaluation." },
+    { id: "nn", title: "Neural networks", stage: "Deep learning", requires: ["ml"], course: "neural-networks", description: "Layers, activations, backpropagation and stable training." },
+    { id: "tokens", title: "Tokenization", stage: "Deep learning", requires: ["python"], link: { label: "Open the Tokenizer playground", href: "/playground/tokenizer" }, description: "How text becomes tokens, and why that affects cost and behaviour." },
+    { id: "transformers", title: "Transformers & LLMs", stage: "Deep learning", requires: ["nn", "tokens"], course: "transformers", description: "Self-attention, causal masks, sampling and the KV cache." },
+    { id: "prompting", title: "Prompting", stage: "LLM applications", requires: ["tokens"], course: "prompting", description: "Clear instructions, examples and structured output you can validate." },
+    { id: "embeddings", title: "Embeddings", stage: "LLM applications", requires: ["ml"], link: { label: "Open the Embedding playground", href: "/playground/embedding" }, description: "Text as vectors, cosine similarity and nearest-neighbour search." },
+    { id: "rag", title: "RAG", stage: "LLM applications", requires: ["prompting", "embeddings"], course: "rag", description: "Ground answers in your own documents and measure retrieval separately from generation." },
+    { id: "fine-tuning", title: "Fine-tuning", stage: "Advanced", requires: ["transformers", "prompting"], course: "fine-tuning", description: "Teach behaviour with LoRA, and know when a prompt is enough." },
+    { id: "agents", title: "Agents", stage: "Advanced", requires: ["prompting"], course: "agents", description: "Tool calling, agent loops, step limits and prompt-injection defences." },
+    { id: "production", title: "Production", stage: "Advanced", requires: ["rag"], course: "llm-production", description: "Evals, latency, cost, monitoring and safe rollouts." },
+    { id: "capstone", title: "Capstone project", stage: "Milestone", requires: ["production", "agents"], link: { label: "Plan it in Projects", href: "/projects" }, description: "Ship one real product with evals and monitoring, and write down what you learned." },
+];
