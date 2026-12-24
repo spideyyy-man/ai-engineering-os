@@ -60,6 +60,7 @@ function Quiz({ course }: { course: Course }) {
                             </label>
                         );
                     })}
+                    {score !== null && <p className="text-sm text-foreground-muted">{q.why}</p>}
                 </fieldset>
             ))}
             {score === null ? (
