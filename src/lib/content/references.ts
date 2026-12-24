@@ -91,6 +91,22 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "read", title: "How to generate text", by: "Hugging Face", url: "https://huggingface.co/blog/how-to-generate", note: "Greedy search, beam search, top-k and top-p compared." },
         { kind: "read", title: "The Curious Case of Neural Text Degeneration", by: "Holtzman et al., 2019", url: "https://arxiv.org/abs/1904.09751", note: "The paper behind top-p sampling." },
     ],
+    "From web pages to training data": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=62s", note: "From 1:02: how web pages become a training set, step by step." },
+        { kind: "read", title: "The FineWeb Datasets", by: "Penedo et al., 2024", url: "https://arxiv.org/abs/2406.17557", note: "An open dataset, with tests of each filtering step." },
+    ],
+    "From predictor to assistant": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=3661s", note: "From 1:01:01: conversations as training data. At 1:46:52: why the steps should come before the answer." },
+        { kind: "read", title: "Training language models to follow instructions with human feedback", by: "Ouyang et al., 2022", url: "https://arxiv.org/abs/2203.02155", note: "The InstructGPT paper." },
+    ],
+    "Why models make things up": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=4831s", note: "From 1:20:31: where made-up answers come from, and two ways to reduce them." },
+        { kind: "read", title: "Why Language Models Hallucinate", by: "Kalai et al., 2025", url: "https://arxiv.org/abs/2509.04664", note: "Why training and tests reward guessing." },
+    ],
+    "Learning from human feedback": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=10112s", note: "From 2:48:32: ranking answers, the reward model, and how it can be fooled." },
+        { kind: "read", title: "Scaling Laws for Reward Model Overoptimization", by: "Gao et al., 2022", url: "https://arxiv.org/abs/2210.10760", note: "What happens when you train too long against a reward model." },
+    ],
     "Prompts as specifications": [
         { kind: "video", title: "AI prompt engineering: A deep dive", by: "Anthropic", url: "https://www.youtube.com/watch?v=T9aRN5JkmL8&t=737s", note: "From 12:17: how to refine a prompt." },
         { kind: "read", title: "Prompt Engineering Guide", by: "DAIR.AI", url: "https://www.promptingguide.ai/", note: "A reference of prompting techniques with examples." },

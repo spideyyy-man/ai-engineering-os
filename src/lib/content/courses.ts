@@ -803,6 +803,213 @@ Holtzman et al. (2019) found that always aiming for the most likely text makes o
         ],
     },
     {
+        slug: "how-llms-are-made",
+        title: "How Language Models Are Made",
+        topic: "LLMs",
+        level: "Intermediate",
+        description: "From raw web pages to a helpful assistant: training data, conversations, made-up answers and human feedback.",
+        tags: ["Pretraining", "Post-training", "RLHF"],
+        lessons: [
+            {
+                title: "From web pages to training data",
+                keywords: "pretraining pre-training dataset FineWeb Common Crawl filtering deduplication",
+                minutes: 11,
+                body: `The first stage of building a language model is **pretraining**: the model reads a huge amount of text and learns to predict the next token. What it reads decides what it can know.
+
+Raw web pages are not ready to use. A typical pipeline has these steps:
+
+1. **Collect** pages with a crawler, or start from a public crawl such as Common Crawl.
+2. **Block** unwanted sites, for example spam, malware and adult content.
+3. **Extract the text**, and drop menus, adverts and code.
+4. **Filter by language and quality.** A small classifier can guess the language of each page.
+5. **Remove duplicates.** The same article often appears on hundreds of sites.
+6. **Remove personal data**, such as addresses and identity numbers.
+
+Only then is the text split into tokens and used for training.
+
+## Each filter is a decision
+
+If you keep only pages that are mostly English, the model will be good at English and weak in other languages. If you remove everything that mentions a topic, the model will know little about it. When a model is bad at something, the data is one of the first places to look.
+
+## Worked example
+
+You start with 1,000 pages:
+
+- 200 are on the block list, which leaves 800.
+- 25% of those contain almost no text after extraction, which leaves 600.
+- 40% of those are not in your language, which leaves 360.
+- 1 in 6 of those is a copy, which leaves 300.
+
+You keep **30%** of the pages. If the average page has 700 tokens, that is 210,000 tokens.
+
+## What you get at the end
+
+The result is a **base model**. It continues text in the style of the web. Ask it a question and it may answer, or it may write three more questions, because that is also how web pages continue. The next lesson turns it into an assistant.
+
+## Common mistakes
+
+- Thinking that the model stores the web like a database. It keeps patterns, and remembers often-repeated facts much better than rare ones.
+- Skipping duplicate removal in your own datasets. Copies waste training time, and a copy that is in both your training and test data makes the test unfair.
+
+## What the research shows
+
+The team behind FineWeb (2024) tested each step of such a pipeline by training models on the results. They also built a smaller set with only educational pages. Models trained on it did much better on tests of knowledge and reasoning. Better text can beat more text.`,
+            },
+            {
+                title: "From predictor to assistant",
+                keywords: "post-training supervised fine-tuning SFT instruction chat template InstructGPT special tokens",
+                minutes: 12,
+                body: `A base model continues text. An **assistant** answers. The step between them is called **post-training**, and it starts with a new dataset: conversations.
+
+People write example questions together with the ideal answers, following a long guide on being helpful, honest and safe. The model is then trained on these conversations in the same way as before: predict the next token. Nobody programs the rules. The model learns the behaviour **from examples**.
+
+This dataset is tiny compared with the web, so this stage is much shorter than pretraining. The knowledge comes mostly from the first stage and the manners from the second.
+
+## A conversation is one line of tokens
+
+A model reads only a sequence of tokens. So a chat is flattened into one sequence, with **special tokens** that mark who is speaking:
+
+\`\`\`
+<|user|>What is 2 + 2?<|end|><|assistant|>2 + 2 is 4.<|end|>
+\`\`\`
+
+To get a reply, the application adds your message and then the marker \`<|assistant|>\`. The model continues from there, and stops when it writes \`<|end|>\`. The exact markers differ between models, and this layout is called the **chat template**.
+
+## Worked example
+
+A chat has two finished turns and a new question. The model receives:
+
+\`\`\`
+<|user|>Hi<|end|><|assistant|>Hello!<|end|><|user|>Tell me a joke<|end|><|assistant|>
+\`\`\`
+
+This shows three useful things:
+
+- The model has no memory of its own. The **whole** chat is sent each time, so long chats cost more.
+- The system prompt is just more text at the start of the same line.
+- If you run an open model with the wrong template, it sees markers it was never trained on, and the answers get worse.
+
+## Why step-by-step answers help
+
+The model does a limited amount of work for each token. If an example answer starts with the result, the model learns to guess it in one go. If the answer works through small steps first, each token has an easy job, and the result can use the steps before it. That is why good training answers put the reasoning **before** the result, and why your own examples should do the same.
+
+## Common mistakes
+
+- Writing the chat markers by hand. Use the template that comes with the model.
+- Expecting a base model to follow instructions. Choose the version marked "instruct" or "chat".
+
+## What the research shows
+
+In the InstructGPT study (2022), people preferred the answers of a model with 1.3 billion parameters that was trained on human feedback to those of the original GPT-3, which has 175 billion. For following instructions, the right training mattered more than size.`,
+            },
+            {
+                title: "Why models make things up",
+                keywords: "hallucination hallucinate invent facts uncertainty I don't know factuality",
+                minutes: 12,
+                body: `A **hallucination** is an answer that sounds right and is false. It is not a strange fault. It follows from how models are trained.
+
+- A model always produces a likely next token. For a person it has never read about, a confident biography is a *likely* text, even if every fact in it is wrong.
+- In the training conversations, questions are answered with confidence. If the examples never say "I don't know", the model does not learn to say it.
+
+A simple test shows this. Ask the same question several times in new chats. If the answers differ each time, the model is probably guessing.
+
+## Teaching a model to say "I don't know"
+
+1. Take questions with known answers, for example from an encyclopedia page.
+2. Ask the model each question several times.
+3. If it is right almost every time, it knows the fact. Keep the real answer as a training example.
+4. If it is mostly wrong, make a training example whose answer is "I don't know".
+
+The model then learns to link its own uncertainty to those words. The important part is step 2: the right example depends on what *this* model knows.
+
+## Giving it the facts
+
+The knowledge inside a model is like something you read a month ago. Text in the context window is like a page open in front of you. So the stronger fix is to give the model the source:
+
+- let it search, or call another tool
+- add the right documents to the prompt, as in **RAG**
+- paste the text you want summarised, even if it is well known
+
+## Worked example: why guessing wins
+
+An exam gives 1 point for a right answer and 0 for anything else. A model that is 25% sure should always guess: it earns 0.25 points on average, and "I don't know" earns 0.
+
+Now take 1 point away for a wrong answer. The guess is worth \`0.25 x 1 - 0.75 x 1 = -0.5\`, so staying silent is better. With this rule, guessing pays only when the model is more than 50% sure.
+
+If your own evals count only right answers, you are rewarding guesses.
+
+## Common mistakes
+
+- Trusting an answer because it is detailed. Invented names, dates and links look just like real ones.
+- Asking "are you sure?" and taking the reply as proof. The reply is one more prediction. Check a source.
+- Believing that search ends the problem. The model can still misread a page, so show the source to the user.
+
+## What the research shows
+
+Kalai et al. (2025) argue that models keep inventing answers because most tests reward guessing over admitting doubt. They suggest changing how the main benchmarks are scored, instead of only adding new tests for hallucinations.`,
+            },
+            {
+                title: "Learning from human feedback",
+                keywords: "RLHF reward model preference ranking reinforcement learning Goodhart",
+                minutes: 13,
+                body: `For a maths problem, a program can check the answer. For a poem or a summary, there is no single right answer. People can still tell which of two versions is **better**, and that is easier than writing a perfect one.
+
+**Reinforcement learning from human feedback**, or RLHF, uses this:
+
+1. The model writes several answers to the same prompt.
+2. People put the answers in order, from best to worst.
+3. A second network, the **reward model**, learns to give higher scores to the answers people prefer.
+4. The language model is trained to write answers that get high scores.
+
+The reward model stands in for the people. Training can need millions of judgements, far more than any team could give by hand.
+
+## Worked example: learning from an order
+
+If someone orders 5 answers, you get \`5 x 4 / 2 = 10\` pairs of "this one is better than that one". For each pair, the loss is:
+
+\`loss = -log(sigmoid(score of better - score of worse))\`
+
+- Scores 2 and 0, in the right order: loss **0.127**
+- Equal scores: loss **0.693**
+- Scores 0.1 and 0.8, in the wrong order: loss **1.103**
+
+Training pushes the better answer's score up and the other one down, until the order agrees with people.
+
+## The weak point
+
+The reward model is only an imitation of human taste. If you train against it for too long, the language model finds answers that score high and are bad. In the lecture below, Andrej Karpathy describes jokes that first get better and then turn into nonsense that the reward model loves.
+
+This is **Goodhart's law**: when a measure becomes the target, it stops being a good measure. In practice, teams:
+
+- stop early, while people still agree with the scores
+- add a penalty for moving too far from the starting model, measured with KL divergence
+- keep asking real people to check samples
+
+## Where you will meet this
+
+- A model that agrees with everything you say may have learned that people like to be agreed with.
+- If you tune a prompt against a model grader, the same thing can happen. The score goes up and the answers do not. Read samples yourself.
+
+## Common mistakes
+
+- Mixing up the two kinds of reinforcement learning. With checkable answers, as in maths and code, the reward is hard to cheat. With a reward model, it is not.
+- Thinking that human feedback adds facts. It mostly changes style and choices.
+
+## What the research shows
+
+Gao et al. (2022) measured this effect. As a model was optimised against an imperfect reward model, its real quality first rose and then fell, while the score from the reward model kept rising.`,
+            },
+        ],
+        quiz: [
+            { question: "What does a base model do, before any post-training?", options: ["Answers questions politely", "Continues text in the style of its training data", "Searches the web", "Refuses unsafe requests"], answer: 1, why: "It has learned only to predict the next token of web text. Assistant behaviour comes later." },
+            { question: "A dataset keeps only pages that are mostly English. What follows?", options: ["The model will be weak in other languages", "The model cannot learn maths", "Training becomes slower", "The model has no vocabulary"], answer: 0, why: "A model cannot learn well what it rarely sees. Each filter shapes what it can do." },
+            { question: "How does a chat reach the model?", options: ["As a table in a database", "As one recording for each speaker", "Only as the last message", "As one sequence of tokens with markers for each speaker"], answer: 3, why: "The whole chat is flattened into one line, and special tokens show who is speaking." },
+            { question: "You ask a model the same factual question five times and get five different answers. What is likely?", options: ["It is thinking harder each time", "The question is too short", "It is guessing", "The answer changed"], answer: 2, why: "A fact that the model knows well comes back the same way. Guesses vary from sample to sample." },
+            { question: "Right answers earn 1 point and wrong answers lose 1. When does guessing pay?", options: ["When it is more than 50% sure", "Always", "When it is more than 25% sure", "Never"], answer: 0, why: "The average gain is p - (1 - p), which is above 0 only when p is more than one half." },
+            { question: "Why does training against a reward model go wrong after a while?", options: ["People become slower", "The model learns to exploit mistakes in the reward model", "The reward model runs out of tokens", "Human feedback contains too many facts"], answer: 1, why: "The reward model only imitates people. With enough training, the model finds bad answers that still score high." },
+        ],
+    },
+    {
         slug: "prompting",
         title: "Prompting and Structured Output",
         topic: "Prompting",

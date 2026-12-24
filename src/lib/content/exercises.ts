@@ -413,6 +413,69 @@ function crossEntropy(probs, target) {
     },
 
     /* ---------- Prompting and Structured Output ---------- */
+    "From web pages to training data": {
+        task: "Write `clean(pages, minWords)`. Trim each page and turn every run of spaces or line breaks into one space. Drop pages with fewer than `minWords` words, and drop copies, ignoring upper and lower case. Keep the first of each copy.",
+        starter: `function clean(pages, minWords) {
+  const seen = new Set();
+  return pages.filter((page) => true);
+}`,
+        solution: `function clean(pages, minWords) {
+  const seen = new Set();
+  return pages.map((page) => page.trim().split(/\\s+/).join(" ")).filter((page) => {
+    const key = page.toLowerCase();
+    if (page.split(" ").length < minWords || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}`,
+        checks: [
+            ['clean(["  A  long   page here ", "Menu", "a long page here"], 3)', ["A long page here"]],
+            ['clean(["one two", "three four"], 2)', ["one two", "three four"]],
+            ['clean(["Home", "Login"], 2)', []],
+        ],
+    },
+    "From predictor to assistant": {
+        task: "Write `toPrompt(messages)`. Each message has a `role` and a `text`. Write each one as `<|role|>text<|end|>`, join them, and add `<|assistant|>` at the end so that the model replies.",
+        starter: `function toPrompt(messages) {
+  return messages.map((m) => m.text).join("");
+}`,
+        solution: `function toPrompt(messages) {
+  return messages.map((m) => "<|" + m.role + "|>" + m.text + "<|end|>").join("") + "<|assistant|>";
+}`,
+        checks: [
+            ['toPrompt([{ role: "user", text: "Hi" }])', "<|user|>Hi<|end|><|assistant|>"],
+            ['toPrompt([{ role: "system", text: "Be brief." }, { role: "user", text: "Hi" }])', "<|system|>Be brief.<|end|><|user|>Hi<|end|><|assistant|>"],
+        ],
+    },
+    "Why models make things up": {
+        task: "Write `trainingAnswer(samples, correct)`. `samples` holds the answers the model gave to one question. If at least 2 out of 3 of them equal `correct`, ignoring case, return `correct`. Otherwise return `\"I don't know.\"`.",
+        starter: `function trainingAnswer(samples, correct) {
+  return correct;
+}`,
+        solution: `function trainingAnswer(samples, correct) {
+  const right = samples.filter((s) => s.toLowerCase() === correct.toLowerCase()).length;
+  return 3 * right >= 2 * samples.length ? correct : "I don't know.";
+}`,
+        checks: [
+            ['trainingAnswer(["Paris", "paris", "Lyon"], "Paris")', "Paris"],
+            ['trainingAnswer(["4", "0", "2"], "2")', "I don't know."],
+            ['trainingAnswer(["2", "2", "2"], "2")', "2"],
+        ],
+    },
+    "Learning from human feedback": {
+        task: "Write `preferenceLoss(better, worse)`: `-log(sigmoid(better - worse))`, rounded to 3 decimals. The sigmoid of `x` is `1 / (1 + exp(-x))`.",
+        starter: `function preferenceLoss(better, worse) {
+  return Number((better - worse).toFixed(3));
+}`,
+        solution: `function preferenceLoss(better, worse) {
+  return Number(Math.log(1 + Math.exp(worse - better)).toFixed(3));
+}`,
+        checks: [
+            ["preferenceLoss(2, 0)", 0.127],
+            ["preferenceLoss(1, 1)", 0.693],
+            ["preferenceLoss(0.1, 0.8)", 1.103],
+        ],
+    },
     "Prompts as specifications": {
         task: "Write `fillTemplate(template, values)`. Replace each `{{name}}` with its value. If a value is missing, throw an error instead of sending a broken prompt. Text inside a value must not be filled in again.",
         starter: `function fillTemplate(template, values) {
