@@ -22,7 +22,7 @@ export default function ResearchPage() {
     const visible = PAPERS.filter(
         (p) =>
             (tag === "All" || p.tags.includes(tag)) &&
-            `${p.title} ${p.authors} ${p.year} ${p.summary}`.toLowerCase().includes(query.trim().toLowerCase())
+            `${p.title} ${p.authors} ${p.year} ${p.keywords ?? ""} ${p.summary}`.toLowerCase().includes(query.trim().toLowerCase())
     );
     const selected = visible.find((p) => p.id === selectedId) ?? visible[0];
 

@@ -20,7 +20,7 @@ AI Engineering OS is an open-source learning platform for developers who want to
 | Labs — Code, Notebook | `/labs/*` | ✅ Built (runs JavaScript) |
 | Labs — RAG, Fine-Tuning | `/labs/rag`, `/labs/fine-tuning` | 🟡 Placeholder |
 | Playground — Model, Embedding, Tokenizer | `/playground/*` | ✅ Built (small in-browser models) |
-| Projects | `/projects` | ✅ Built (5 guided projects, or add your own) |
+| Projects | `/projects` | ✅ Built (8 guided projects, or add your own) |
 | Research | `/research` | ✅ Built |
 | Interview Prep | `/interview` | ✅ Built |
 | Analytics | `/analytics` | ✅ Built |
