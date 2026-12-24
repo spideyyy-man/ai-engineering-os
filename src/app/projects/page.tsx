@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, FolderKanban, Plus, Trash2 } from "lucide-react";
+import { Clock, ExternalLink, FolderKanban, ListChecks, Plus, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { GUIDES, type Guide } from "@/lib/content/guides";
 import { useLearnerStore } from "@/stores/learner-store";
 import { PROJECT_STATUSES, PROJECT_TYPES, useWorkspaceStore, type Project } from "@/stores/workspace-store";
 
@@ -68,11 +70,51 @@ function NewProjectForm({ onSaved }: { onSaved: () => void }) {
     );
 }
 
+/** The steps of a guided project, as a checklist. */
+function GuideDialog({ guide, project }: { guide: Guide; project: Project }) {
+    const updateProject = useWorkspaceStore((s) => s.updateProject);
+    const steps = project.steps ?? [];
+
+    const toggle = (index: number) =>
+        updateProject(project.id, {
+            steps: steps.includes(index) ? steps.filter((s) => s !== index) : [...steps, index],
+            status: project.status === "Idea" ? "Building" : project.status,
+        });
+
+    return (
+        <Dialog>
+            <div className="space-y-2">
+                <Progress value={(100 * steps.length) / guide.steps.length} aria-label={`Steps finished in ${project.title}`} />
+                <DialogTrigger asChild>
+                    <Button size="sm" variant="outline"><ListChecks className="h-3.5 w-3.5" /> Steps · {steps.length} of {guide.steps.length}</Button>
+                </DialogTrigger>
+            </div>
+            <DialogContent title={guide.title} description={`You need: ${guide.needs}`} className="max-w-2xl">
+                <ol className="space-y-3">
+                    {guide.steps.map((step, i) => (
+                        <li key={step.title}>
+                            <label className="flex cursor-pointer gap-3 rounded-[var(--radius-md)] border border-border p-3">
+                                <input type="checkbox" checked={steps.includes(i)} onChange={() => toggle(i)} className="mt-0.5 h-4 w-4 shrink-0 accent-accent" />
+                                <span className="space-y-1 text-sm text-foreground-muted">
+                                    <span className="block font-medium text-foreground">{i + 1}. {step.title}</span>
+                                    <span className="block">{step.detail}</span>
+                                    <span className="block"><strong className="font-medium text-foreground">Done when:</strong> {step.done}</span>
+                                </span>
+                            </label>
+                        </li>
+                    ))}
+                </ol>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 export default function ProjectsPage() {
-    const { projects, updateProject, removeProject } = useWorkspaceStore();
+    const { projects, addProject, updateProject, removeProject } = useWorkspaceStore();
     const log = useLearnerStore((s) => s.log);
     const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
     const [open, setOpen] = useState(false);
+    const guides = GUIDES.filter((g) => !projects.some((p) => p.guide === g.id) && (filter === "All" || g.type === filter));
     const visible = projects.filter((p) => filter === "All" || p.type === filter);
 
     const setStatus = (project: Project, status: Project["status"]) => {
@@ -92,47 +134,85 @@ export default function ProjectsPage() {
             </PageHeader>
             <FilterChips label="Project type" options={FILTERS} value={filter} onChange={setFilter} />
             {visible.length === 0 ? (
-                <EmptyState icon={FolderKanban} title="No projects here" description="Add one with New project, or choose another type." />
+                <EmptyState icon={FolderKanban} title="No projects here" description="Start a guided project below, or add your own with New project." />
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {visible.map((project) => (
-                        <Card key={project.id}>
-                            <CardContent className="flex h-full flex-col gap-3">
-                                <div className="flex items-center justify-between gap-2">
-                                    <Badge variant="secondary">{project.type}</Badge>
-                                    <Button
-                                        size="icon-sm"
-                                        variant="ghost"
-                                        aria-label={`Delete ${project.title}`}
-                                        onClick={() => {
-                                            if (window.confirm(`Delete "${project.title}"? This cannot be undone.`)) removeProject(project.id);
-                                        }}
-                                    >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                    </Button>
-                                </div>
-                                <CardTitle className="text-base leading-snug">{project.title}</CardTitle>
-                                <p className="break-words text-sm text-foreground-muted">{project.description}</p>
-                                <div className="flex flex-wrap gap-1.5">{project.tags.map((t) => <Badge key={t} variant="outline">{t}</Badge>)}</div>
-                                <div className="mt-auto flex items-center gap-3 pt-1">
-                                    <Select
-                                        aria-label={`Status of ${project.title}`}
-                                        value={project.status}
-                                        onChange={(e) => setStatus(project, e.target.value as Project["status"])}
-                                        className="w-32"
-                                    >
-                                        {PROJECT_STATUSES.map((s) => <option key={s}>{s}</option>)}
-                                    </Select>
-                                    {project.link && (
-                                        <a href={project.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-accent hover:underline">
-                                            Open <ExternalLink className="h-3.5 w-3.5" />
-                                        </a>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
+                    {visible.map((project) => {
+                        const guide = GUIDES.find((g) => g.id === project.guide);
+                        return (
+                            <Card key={project.id}>
+                                <CardContent className="flex h-full flex-col gap-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <Badge variant="secondary">{project.type}</Badge>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            aria-label={`Delete ${project.title}`}
+                                            onClick={() => {
+                                                if (window.confirm(`Delete "${project.title}"? This cannot be undone.`)) removeProject(project.id);
+                                            }}
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                        </Button>
+                                    </div>
+                                    <CardTitle className="text-base leading-snug">{project.title}</CardTitle>
+                                    <p className="break-words text-sm text-foreground-muted">{project.description}</p>
+                                    <div className="flex flex-wrap gap-1.5">{project.tags.map((t) => <Badge key={t} variant="outline">{t}</Badge>)}</div>
+                                    {guide && <GuideDialog guide={guide} project={project} />}
+                                    <div className="mt-auto flex items-center gap-3 pt-1">
+                                        <Select
+                                            aria-label={`Status of ${project.title}`}
+                                            value={project.status}
+                                            onChange={(e) => setStatus(project, e.target.value as Project["status"])}
+                                            className="w-32"
+                                        >
+                                            {PROJECT_STATUSES.map((s) => <option key={s}>{s}</option>)}
+                                        </Select>
+                                        {project.link && (
+                                            <a href={project.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-accent hover:underline">
+                                                Open <ExternalLink className="h-3.5 w-3.5" />
+                                            </a>
+                                        )}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        );
+                    })}
                 </div>
+            )}
+
+            {guides.length > 0 && (
+                <section aria-labelledby="guided-projects" className="space-y-4">
+                    <div>
+                        <h2 id="guided-projects" className="text-base font-semibold text-foreground">Guided projects</h2>
+                        <p className="text-sm text-foreground-muted">Build something real, step by step. Each step says how to tell when it is done.</p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {guides.map((g) => (
+                            <Card key={g.id}>
+                                <CardContent className="flex h-full flex-col gap-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <Badge variant="secondary">{g.type}</Badge>
+                                        <span className="flex items-center gap-1 text-xs text-foreground-muted"><Clock className="h-3 w-3" /> {g.hours}</span>
+                                    </div>
+                                    <CardTitle className="text-base leading-snug">{g.title}</CardTitle>
+                                    <p className="text-sm text-foreground-muted">{g.description}</p>
+                                    <div className="flex flex-wrap gap-1.5">{g.tags.map((t) => <Badge key={t} variant="outline">{t}</Badge>)}</div>
+                                    <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+                                        <Button
+                                            size="sm"
+                                            aria-label={`Start ${g.title}`}
+                                            onClick={() => addProject({ title: g.title, description: g.description, type: g.type, status: "Idea", tags: g.tags, link: "", guide: g.id, steps: [] })}
+                                        >
+                                            Start project
+                                        </Button>
+                                        <span className="text-xs text-foreground-muted">{g.steps.length} steps</span>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                </section>
             )}
         </div>
     );

@@ -13,6 +13,9 @@ export interface Project {
     status: (typeof PROJECT_STATUSES)[number];
     tags: string[];
     link: string;
+    /** ID of the guided project this came from, and the steps finished so far. */
+    guide?: string;
+    steps?: number[];
 }
 
 export interface CodeFile {
@@ -47,12 +50,6 @@ interface WorkspaceState {
     moveCell: (id: string, by: 1 | -1) => void;
     removeCell: (id: string) => void;
 }
-
-const STARTER_PROJECTS: Project[] = [
-    { id: "starter-search", title: "Semantic search over your notes", description: "Embed your own notes and build a search box that finds them by meaning.", type: "Mini project", status: "Idea", tags: ["Embeddings"], link: "" },
-    { id: "starter-rag", title: "Support bot with citations", description: "Answer questions from a product manual, cite the source and measure recall@k.", type: "Production", status: "Idea", tags: ["RAG", "Evals"], link: "" },
-    { id: "starter-lora", title: "LoRA from scratch", description: "Add low-rank adapters to a small transformer and compare them with full fine-tuning.", type: "Research", status: "Idea", tags: ["LoRA"], link: "" },
-];
 
 const STARTER_FILES: CodeFile[] = [
     {
@@ -104,7 +101,7 @@ const STARTER_CELLS: Cell[] = [
 export const useWorkspaceStore = create<WorkspaceState>()(
     persist(
         (set) => ({
-            projects: STARTER_PROJECTS,
+            projects: [],
             addProject: (project) => set((s) => ({ projects: [{ ...project, id: crypto.randomUUID() }, ...s.projects] })),
             updateProject: (id, patch) =>
                 set((s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
