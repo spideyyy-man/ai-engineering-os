@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useSidebarStore, useCommandPaletteStore } from "@/stores/ui-store";
 import { useMounted } from "@/hooks/use-mounted";
 
-const ACRONYMS = ["ai", "llm", "rag"];
+const ACRONYMS = ["ai", "llm", "mcp", "rag"];
 
 /* ------- Breadcrumbs from pathname ------- */
 function Breadcrumbs() {

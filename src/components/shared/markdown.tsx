@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:\/|https?:\/\/)[^)\s]*\))/g;
 
+const LISTS = [["ul", /^[-*] /, "list-disc"], ["ol", /^\d+\. /, "list-decimal"]] as const;
+
 function inline(text: string) {
     return text.split(INLINE).map((part, i) => {
         if (part.startsWith("**") && part.length > 4) return <strong key={i} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>;
@@ -17,7 +19,7 @@ function inline(text: string) {
 
 /**
  * Renders headings, lists, paragraphs, code blocks, bold, inline code and links.
- * shortcut: no tables, nesting or numbered lists; use a Markdown library when content needs them.
+ * shortcut: no tables or nesting; use a Markdown library when content needs them.
  */
 export function Markdown({ children, className }: { children: string; className?: string }) {
     const blocks = children.split(/(```[\s\S]*?(?:```|$))/g).flatMap((part) =>
@@ -34,11 +36,13 @@ export function Markdown({ children, className }: { children: string; className?
                     );
                 }
                 const lines = block.trim().split("\n");
-                if (lines.every((line) => /^[-*] /.test(line))) {
+                const list = LISTS.find(([, marker]) => lines.every((line) => marker.test(line)));
+                if (list) {
+                    const [Tag, marker, style] = list;
                     return (
-                        <ul key={i} className="list-disc space-y-1 pl-5">
-                            {lines.map((line, j) => <li key={j}>{inline(line.slice(2))}</li>)}
-                        </ul>
+                        <Tag key={i} className={cn("space-y-1 pl-5", style)}>
+                            {lines.map((line, j) => <li key={j}>{inline(line.replace(marker, ""))}</li>)}
+                        </Tag>
                     );
                 }
                 const heading = lines[0].match(/^#{1,6} (.*)/);

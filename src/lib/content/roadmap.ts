@@ -20,6 +20,7 @@ export const ROADMAP: RoadmapNode[] = [
     { id: "prompting", title: "Prompting", stage: "LLM applications", requires: ["tokens"], course: "prompting", description: "Clear instructions, examples and structured output you can validate." },
     { id: "embeddings", title: "Embeddings", stage: "LLM applications", requires: ["ml"], link: { label: "Open the Embedding playground", href: "/playground/embedding" }, description: "Text as vectors, cosine similarity and nearest-neighbour search." },
     { id: "rag", title: "RAG", stage: "LLM applications", requires: ["prompting", "embeddings"], course: "rag", description: "Ground answers in your own documents and measure retrieval separately from generation." },
+    { id: "reasoning", title: "Reasoning & vision", stage: "LLM applications", requires: ["transformers", "prompting"], course: "reasoning-and-vision", description: "Models that think first, models that see, and how to choose one." },
     { id: "fine-tuning", title: "Fine-tuning", stage: "Advanced", requires: ["transformers", "prompting"], course: "fine-tuning", description: "Teach behaviour with LoRA, and know when a prompt is enough." },
     { id: "agents", title: "Agents", stage: "Advanced", requires: ["prompting"], course: "agents", description: "Tool calling, agent loops, step limits and prompt-injection defences." },
     { id: "context", title: "Context & MCP", stage: "Advanced", requires: ["rag", "agents"], course: "context-and-mcp", description: "What the model sees, memory between sessions, and the Model Context Protocol." },

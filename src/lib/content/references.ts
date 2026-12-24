@@ -101,6 +101,23 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "video", title: "Learn RAG From Scratch", by: "freeCodeCamp.org", url: "https://www.youtube.com/watch?v=sVcwVQRHIc8&t=1700s", note: "From 28:20: RAG Fusion, which merges several rankings." },
         { kind: "read", title: "Lost in the Middle", by: "Liu et al., 2023", url: "https://arxiv.org/abs/2307.03172", note: "How the position of a fact affects the answer." },
     ],
+    "Reasoning models": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=8082s", note: "From 2:14:42: reinforcement learning, then DeepSeek-R1 at 2:27:47." },
+        { kind: "read", title: "Understanding Reasoning LLMs", by: "Sebastian Raschka", url: "https://magazine.sebastianraschka.com/p/understanding-reasoning-llms", note: "Four ways to build a reasoning model." },
+        { kind: "read", title: "DeepSeek-R1", by: "DeepSeek-AI, 2025", url: "https://arxiv.org/abs/2501.12948", note: "Reasoning learned from rewards." },
+        { kind: "read", title: "Reasoning Models Don't Always Say What They Think", by: "Chen et al., 2025", url: "https://arxiv.org/abs/2505.05410", note: "The study with the hints." },
+    ],
+    "How models read images": [
+        { kind: "video", title: "An image is worth 16x16 words: ViT", by: "AI Coffee Break with Letitia", url: "https://www.youtube.com/watch?v=DVoHvmww2lQ&t=77s", note: "A 5-minute explanation of vision transformers." },
+        { kind: "video", title: "But how do AI images and videos actually work?", by: "Welch Labs, on 3Blue1Brown", url: "https://www.youtube.com/watch?v=iv-5mZ_9CPY&t=217s", note: "From 3:37: CLIP and the shared space. The rest is about creating images." },
+        { kind: "read", title: "Vision Language Models Explained", by: "Hugging Face", url: "https://huggingface.co/blog/vlms", note: "Encoder, projector and language model, with open models to try." },
+        { kind: "read", title: "An Image is Worth 16x16 Words", by: "Dosovitskiy et al., 2020", url: "https://arxiv.org/abs/2010.11929", note: "The vision transformer paper." },
+        { kind: "read", title: "Vision", by: "Claude documentation", url: "https://platform.claude.com/docs/en/build-with-claude/vision", note: "How one provider counts image tokens, and its limits." },
+    ],
+    "Choosing a model": [
+        { kind: "video", title: "How to Choose the Right LLM for Your Project", by: "Marina Wyss", url: "https://www.youtube.com/watch?v=n4NokjyAklg&t=919s", note: "From 15:19: a decision matrix. The models named change quickly." },
+        { kind: "read", title: "Your AI Product Needs Evals", by: "Hamel Husain", url: "https://hamel.dev/blog/posts/evals/", note: "How to build the test set you need for a fair comparison." },
+    ],
     "When to fine-tune": [
         { kind: "video", title: "Prompt Engineering, RAG, and Fine-tuning", by: "Mark Hennings", url: "https://www.youtube.com/watch?v=YVWxbHJakgg&t=383s", note: "From 6:23: what fine-tuning does, and common misconceptions." },
         { kind: "read", title: "Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?", by: "Gekhman et al., 2024", url: "https://arxiv.org/abs/2405.05904", note: "A controlled test of teaching new facts." },

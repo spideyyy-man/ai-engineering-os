@@ -837,6 +837,120 @@ Liu et al. (2023) moved the relevant passage around in a long input. Models did 
         ],
     },
     {
+        slug: "reasoning-and-vision",
+        title: "Reasoning and Vision Models",
+        topic: "Reasoning & vision",
+        level: "Intermediate",
+        description: "Know when thinking pays off, how a model reads an image, and how to choose between models.",
+        tags: ["Reasoning", "Images", "Model choice"],
+        lessons: [
+            {
+                title: "Reasoning models",
+                minutes: 10,
+                keywords: "thinking tokens test-time compute o1 R1 self-consistency",
+                body: `A **reasoning model** writes intermediate steps before it answers. Each step becomes part of the context for the next one, so a hard problem is spread over many small predictions instead of one big jump.
+
+There are two ways to get this:
+
+- **At training time**: reinforcement learning rewards the model when its final answer is right. This works best where answers can be checked, as in maths and code.
+- **At run time**: spend more computing on one question. The simplest way is to ask several times and take the most frequent answer.
+
+You pay for the thinking tokens and you wait for them. Many models let you set how much they think.
+
+## Worked example
+
+A model gets a kind of problem right in 60% of tries. Ask it 5 times and take the majority:
+
+- The majority is right if at least 3 of the 5 answers are right.
+- If the tries are independent, that happens in about **68%** of cases.
+- You pay for 5 calls to gain 8 points.
+
+Real tries are not independent, because a model tends to repeat the same mistake. Measure the gain on your own tasks.
+
+## Common mistakes
+
+- Using a reasoning model for everything. For a short lookup you only pay more and wait longer.
+- Giving no room for the answer. Thinking tokens often count towards the output limit, and the answer is then cut off.
+- Treating the written steps as proof. Check the result itself, with code or a source.
+
+## What the research shows
+
+DeepSeek-R1 (2025) learned to check and correct its own steps through reinforcement learning, without people writing the reasoning for it. A study by Anthropic (2025) gave reasoning models hints and looked at whether they admitted using them. In most settings they did so in **fewer than 20%** of the cases where the hint had been used, so the steps do not show everything that led to the answer.`,
+            },
+            {
+                title: "How models read images",
+                minutes: 10,
+                keywords: "vision transformer ViT CLIP multimodal image tokens patches",
+                body: `A transformer works on a list of vectors, and an image can be turned into one:
+
+1. Cut the image into small squares, called **patches**.
+2. Turn each patch into a vector, and add its position.
+3. An **image encoder** lets the patches attend to each other.
+4. A small **projector** translates the results into the space the language model uses.
+
+From then on, the model treats them much like words. The question and the image are in one sequence, and attention connects them.
+
+**CLIP** trained an image encoder and a text encoder together, so that a picture and its caption get similar vectors. That also lets you search pictures with words.
+
+## Worked example
+
+- An image of 224 x 224 pixels with patches of 16 x 16 gives \`14 x 14\` = **196 patches**.
+- Claude's documentation gives patches of 28 x 28 pixels, one token each. A picture of 1120 x 840 then costs \`40 x 30\` = **1,200 tokens**.
+- Half the width and half the height give a quarter of the tokens: 300.
+
+So shrink a photo if you only need its subject, and keep the full size if small print matters.
+
+## Common mistakes
+
+- Sending a huge scan and expecting every word to be read. Many services shrink large images first. Cut out the relevant part instead.
+- Trusting exact counts, distances or readings from a chart without a check. These are known weak spots.
+- Forgetting that text inside a picture can be an injected instruction, just like text on a web page.
+
+## What the research shows
+
+Dosovitskiy et al. (2020) used a plain transformer on image patches. With enough training data, it matched the best specialised image networks. LLaVA (2023) then joined an image encoder to a language model and trained it on questions and answers about pictures, which another model had written.`,
+            },
+            {
+                title: "Choosing a model",
+                minutes: 9,
+                keywords: "model selection compare benchmark leaderboard cost routing",
+                body: `There is no best model, only the best one for a task, a budget and a time limit. Choose in this order:
+
+1. **Rule out**: what must be true? Languages, images, context length, where the data may be processed, and the licence for open models.
+2. **Test**: run the remaining models on 50 to 100 examples of **your** task.
+3. **Compare**: put quality, delay and cost next to each other.
+4. **Take the cheapest that is good enough**, and write down why.
+
+Public benchmarks help with the first selection. They cannot tell you how a model does on your documents, and some test questions may have been in its training data.
+
+## Worked example
+
+A wrong answer costs you 0.50 in manual work:
+
+- **Small model**: 0.002 per call, 80% correct. Real cost: 0.002 + 0.20 x 0.50 = **0.102**.
+- **Large model**: 0.020 per call, 95% correct. Real cost: 0.020 + 0.05 x 0.50 = **0.045**.
+
+The large model costs ten times as much per call and is still less than half as expensive overall. If a mistake cost only 0.01, the small one would win: 0.004 against 0.0205.
+
+You can also **route**: the small model answers first, and only failures caught by a check go to the large one.
+
+## Common mistakes
+
+- Choosing by the top of a leaderboard. Its tasks are not yours.
+- Tuning the prompt for one model and then comparing it with others. Give each a fair try.
+- Using a name that always points to the newest version. Fix the exact version, and test before you change it.`,
+            },
+        ],
+        quiz: [
+            { question: "When does a reasoning model help most?", options: ["Looking up a phone number", "A problem with several dependent steps", "Autocomplete", "Translating one word"], answer: 1, why: "Each step builds on the last one. Short lookups gain nothing and only get slower and more expensive." },
+            { question: "Where does reinforcement learning for reasoning work best?", options: ["Where answers can be checked", "Where answers are a matter of taste", "Where no data exists", "Where answers are short"], answer: 0, why: "The reward needs a reliable signal, such as a correct result or a passing test." },
+            { question: "What does the written reasoning of a model prove?", options: ["That the answer is right", "How the model really decided", "Nothing by itself", "That no hint was used"], answer: 2, why: "The steps can leave out what influenced the answer, so check the result itself." },
+            { question: "An image is 320 x 160 pixels and each patch is 16 x 16. How many patches are there?", options: ["30", "100", "160", "200"], answer: 3, why: "320 / 16 = 20 and 160 / 16 = 10, and 20 x 10 = 200." },
+            { question: "What does the projector do in a vision language model?", options: ["It shows the image on screen", "It turns image vectors into the language model's space", "It removes noise", "It writes the caption"], answer: 1, why: "The language model can only use vectors in its own space, so a small network translates them." },
+            { question: "What should decide between two models that meet your requirements?", options: ["The number of parameters", "The release date", "Results on examples of your task", "The size of the company"], answer: 2, why: "Only your own examples show how a model does on your work. Then compare delay and cost." },
+        ],
+    },
+    {
         slug: "fine-tuning",
         title: "Fine-Tuning with LoRA",
         topic: "Fine-tuning",

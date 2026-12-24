@@ -437,6 +437,54 @@ function crossEntropy(probs, target) {
             ['recallAtK(["a", "b"], ["z"], 2)', 0],
         ],
     },
+    /* ---------- Reasoning and Vision Models ---------- */
+    "Reasoning models": {
+        task: "Write `vote(answers)`: return the most frequent answer. If two are equally frequent, return the one that came first.",
+        starter: `function vote(answers) {
+  // Count each answer, then pick the best
+}`,
+        solution: `function vote(answers) {
+  const counts = new Map();
+  for (const a of answers) counts.set(a, (counts.get(a) ?? 0) + 1);
+  return [...counts].reduce((best, next) => (next[1] > best[1] ? next : best))[0];
+}`,
+        checks: [
+            ["vote([\"12\", \"15\", \"12\"])", "12"],
+            ["vote([\"a\", \"b\", \"b\", \"a\"])", "a"],
+            ["vote([7])", 7],
+            ["vote([\"x\", \"y\", \"z\", \"z\"])", "z"],
+        ],
+    },
+    "How models read images": {
+        task: "Write `imageTokens(width, height, patch)`. Each patch costs one token, and a patch that is only partly filled still counts.",
+        starter: `function imageTokens(width, height, patch) {
+}`,
+        solution: `function imageTokens(width, height, patch) {
+  return Math.ceil(width / patch) * Math.ceil(height / patch);
+}`,
+        checks: [
+            ["imageTokens(224, 224, 16)", 196],
+            ["imageTokens(1120, 840, 28)", 1200],
+            ["imageTokens(560, 420, 28)", 300],
+            ["imageTokens(29, 28, 28)", 2],
+            ["imageTokens(1, 1, 16)", 1],
+        ],
+    },
+    "Choosing a model": {
+        task: "Write `bestModel(models, errorCost)`. Each model has a `name`, a `price` per call and an `accuracy` from 0 to 1. Return the name with the lowest real cost: the price plus the expected cost of errors.",
+        starter: `function bestModel(models, errorCost) {
+}`,
+        solution: `function bestModel(models, errorCost) {
+  const cost = (m) => m.price + (1 - m.accuracy) * errorCost;
+  return models.reduce((best, m) => (cost(m) < cost(best) ? m : best)).name;
+}`,
+        checks: [
+            ["bestModel([{ name: \"small\", price: 0.002, accuracy: 0.8 }, { name: \"large\", price: 0.02, accuracy: 0.95 }], 0.5)", "large"],
+            ["bestModel([{ name: \"small\", price: 0.002, accuracy: 0.8 }, { name: \"large\", price: 0.02, accuracy: 0.95 }], 0.01)", "small"],
+            ["bestModel([{ name: \"large\", price: 0.02, accuracy: 0.95 }, { name: \"small\", price: 0.002, accuracy: 0.8 }], 0)", "small"],
+            ["bestModel([{ name: \"only\", price: 9, accuracy: 0 }], 9)", "only"],
+        ],
+    },
 
     /* ---------- Fine-Tuning with LoRA ---------- */
     "When to fine-tune": {
