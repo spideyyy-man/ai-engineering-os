@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import { motion, AnimatePresence } from "framer-motion";
@@ -11,6 +11,7 @@ import { COMMAND_ACTIONS } from "@/lib/constants";
 export function CommandPalette() {
     const { isOpen, setOpen } = useCommandPaletteStore();
     const router = useRouter();
+    const lastG = useRef(0);
 
     /* Keyboard shortcut: Cmd/Ctrl + K */
     const handleKeyDown = useCallback(
@@ -22,8 +23,16 @@ export function CommandPalette() {
             if (e.key === "Escape") {
                 setOpen(false);
             }
+
+            /* "G D"-style shortcuts: G, then the letter within a second, outside text fields */
+            const typing = (e.target as Element).closest?.("input, textarea, select, [contenteditable]");
+            if (isOpen || typing || e.metaKey || e.ctrlKey || e.altKey) return;
+            const key = e.key.toUpperCase();
+            const action = COMMAND_ACTIONS.find((a) => a.shortcut === `G ${key}`);
+            if (action?.href && Date.now() - lastG.current < 1000) router.push(action.href);
+            lastG.current = key === "G" ? Date.now() : 0;
         },
-        [isOpen, setOpen]
+        [isOpen, setOpen, router]
     );
 
     useEffect(() => {
@@ -69,6 +78,7 @@ export function CommandPalette() {
                             <div className="flex items-center gap-3 border-b border-border px-4">
                                 <Search className="h-4 w-4 shrink-0 text-foreground-muted" />
                                 <Command.Input
+                                    autoFocus
                                     placeholder="Type a command or search..."
                                     className="flex h-12 w-full bg-transparent text-sm text-foreground placeholder:text-foreground-subtle outline-none"
                                 />

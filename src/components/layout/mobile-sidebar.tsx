@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { useSidebarStore } from "@/stores/ui-store";
@@ -10,6 +12,10 @@ import { Sidebar } from "./sidebar";
  */
 export function MobileSidebar() {
     const { isOpen, setOpen } = useSidebarStore();
+    const pathname = usePathname();
+
+    /* Any navigation (link, search, browser back) closes the drawer */
+    useEffect(() => setOpen(false), [pathname, setOpen]);
 
     return (
         <AnimatePresence>
@@ -31,11 +37,14 @@ export function MobileSidebar() {
                         exit={{ x: "-100%" }}
                         transition={{ type: "spring", damping: 25, stiffness: 300 }}
                         className="fixed left-0 top-0 z-50 h-full w-[280px] lg:hidden"
+                        // A link to the current page does not change the pathname
+                        onClick={(e) => (e.target as Element).closest("a") && setOpen(false)}
                     >
                         <Sidebar />
                         <button
                             onClick={() => setOpen(false)}
-                            className="absolute right-3 top-4 rounded-[var(--radius-md)] p-1.5 text-foreground-muted hover:bg-surface-hover cursor-pointer"
+                            aria-label="Close menu"
+                            className="absolute right-3 top-4 z-50 rounded-[var(--radius-md)] p-1.5 text-foreground-muted hover:bg-surface-hover cursor-pointer"
                         >
                             <X className="h-4 w-4" />
                         </button>

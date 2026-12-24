@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores/ui-store";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -27,16 +28,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {/* Mobile sidebar drawer */}
                 <MobileSidebar />
 
-                {/* Main content area */}
-                <motion.div
-                    initial={false}
-                    animate={{
-                        marginLeft: isCollapsed
-                            ? "var(--sidebar-collapsed-width)"
-                            : "var(--sidebar-width)",
-                    }}
-                    transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                    className="hidden lg:flex flex-1 flex-col overflow-hidden"
+                {/* Main content area: one tree for every width, so page state survives a resize */}
+                <div
+                    className={cn(
+                        "flex min-w-0 flex-1 flex-col overflow-hidden transition-[margin] duration-200",
+                        isCollapsed
+                            ? "lg:ml-[var(--sidebar-collapsed-width)]"
+                            : "lg:ml-[var(--sidebar-width)]"
+                    )}
                 >
                     <Topbar />
                     <main className="flex-1 overflow-y-auto">
@@ -44,22 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.3, delay: 0.05 }}
-                            className="mx-auto w-full max-w-7xl px-6 py-6"
-                        >
-                            {children}
-                        </motion.div>
-                    </main>
-                </motion.div>
-
-                {/* Mobile content (no left margin) */}
-                <div className="flex flex-1 flex-col overflow-hidden lg:hidden">
-                    <Topbar />
-                    <main className="flex-1 overflow-y-auto">
-                        <motion.div
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.3, delay: 0.05 }}
-                            className="mx-auto w-full max-w-7xl px-4 py-4"
+                            className="mx-auto w-full max-w-7xl p-4 lg:p-6"
                         >
                             {children}
                         </motion.div>

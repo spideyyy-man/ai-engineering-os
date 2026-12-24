@@ -7,7 +7,7 @@ export default function ResearchPage() {
     return (
         <div className="space-y-6">
             <PageHeader title="Research" description="Read, annotate, and track research papers.">
-                <Button variant="secondary">Add Paper</Button>
+                <Button variant="secondary" disabled title="Coming soon">Add Paper</Button>
             </PageHeader>
             <EmptyState icon={FileText} title="Research Library" description="A dedicated research environment with paper viewer, AI summaries, model timelines, comparison tables, and state-of-the-art tracking." />
         </div>

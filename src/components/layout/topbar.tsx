@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { motion } from "framer-motion";
@@ -121,20 +122,22 @@ export function Topbar() {
                 </Button>
 
                 {/* Notifications */}
-                <Button variant="ghost" size="icon-sm" aria-label="Notifications" className="relative">
-                    <Bell className="h-4 w-4" />
-                    <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" />
+                <Button variant="ghost" size="icon-sm" asChild>
+                    <Link href="/settings" aria-label="Notification settings">
+                        <Bell className="h-4 w-4" />
+                    </Link>
                 </Button>
 
                 <ThemeSwitcher />
 
                 {/* Profile avatar */}
-                <button
+                <Link
+                    href="/profile"
                     aria-label="Profile"
                     className="ml-2 flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-accent transition-colors hover:bg-accent/25 cursor-pointer"
                 >
                     <User className="h-4 w-4" />
-                </button>
+                </Link>
             </div>
         </motion.header>
     );

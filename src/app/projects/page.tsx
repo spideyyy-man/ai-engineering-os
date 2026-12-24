@@ -7,7 +7,7 @@ export default function ProjectsPage() {
     return (
         <div className="space-y-6">
             <PageHeader title="Projects" description="Build real-world AI projects to solidify your knowledge.">
-                <Button>New Project</Button>
+                <Button disabled title="Coming soon">New Project</Button>
             </PageHeader>
             <EmptyState icon={FolderKanban} title="No Projects Yet" description="Mini projects, production projects, research implementations, and open-source contributions — all tracked here." />
         </div>

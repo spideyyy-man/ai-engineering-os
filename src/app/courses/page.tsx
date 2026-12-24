@@ -10,7 +10,7 @@ export default function CoursesPage() {
                 title="Courses"
                 description="Structured learning modules across every AI Engineering domain."
             >
-                <Button>Browse Catalog</Button>
+                <Button disabled title="Coming soon">Browse Catalog</Button>
             </PageHeader>
             <EmptyState
                 icon={BookOpen}

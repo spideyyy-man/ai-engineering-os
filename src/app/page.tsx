@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Flame,
@@ -113,10 +114,10 @@ function ContinueLearning() {
 /* ------- Quick Actions ------- */
 function QuickActions() {
   const actions = [
-    { icon: Brain, label: "Ask AI Tutor", color: "bg-purple-500" },
-    { icon: Code2, label: "Code Lab", color: "bg-blue-500" },
-    { icon: FlaskConical, label: "Playground", color: "bg-emerald-500" },
-    { icon: Target, label: "Daily Quiz", color: "bg-orange-500" },
+    { icon: Brain, label: "Ask AI Tutor", href: "/ai-tutor", color: "bg-purple-500" },
+    { icon: Code2, label: "Code Lab", href: "/labs/code", color: "bg-blue-500" },
+    { icon: FlaskConical, label: "Playground", href: "/playground", color: "bg-emerald-500" },
+    { icon: Target, label: "Daily Quiz", href: "/interview", color: "bg-orange-500" },
   ];
 
   return (
@@ -131,15 +132,16 @@ function QuickActions() {
         <CardContent>
           <div className="grid grid-cols-2 gap-2">
             {actions.map((action) => (
-              <button
+              <Link
                 key={action.label}
+                href={action.href}
                 className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-border p-3 text-sm font-medium text-foreground transition-all hover:bg-surface-hover hover:border-border-hover cursor-pointer"
               >
                 <div className={`flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] ${action.color}`}>
                   <action.icon className="h-3.5 w-3.5 text-white" />
                 </div>
                 {action.label}
-              </button>
+              </Link>
             ))}
           </div>
         </CardContent>
@@ -284,9 +286,11 @@ export default function DashboardPage() {
         title="Welcome back 👋"
         description="Here's your AI Engineering progress for today."
       >
-        <Button>
-          <Sparkles className="h-4 w-4" />
-          Daily Plan
+        <Button asChild>
+          <Link href="/roadmap">
+            <Sparkles className="h-4 w-4" />
+            Daily Plan
+          </Link>
         </Button>
       </PageHeader>
 
