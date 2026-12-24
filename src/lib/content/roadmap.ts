@@ -15,6 +15,7 @@ export const ROADMAP: RoadmapNode[] = [
     { id: "maths", title: "Maths essentials", stage: "Foundations", requires: [], course: "maths-for-ai", description: "Vectors, matrix multiplication, derivatives and basic probability. You need intuition more than proofs." },
     { id: "ml", title: "Machine learning basics", stage: "Foundations", requires: ["python", "maths"], course: "machine-learning-basics", description: "Loss functions, gradient descent, overfitting and honest evaluation." },
     { id: "nn", title: "Neural networks", stage: "Deep learning", requires: ["ml"], course: "neural-networks", description: "Layers, activations, backpropagation and stable training." },
+    { id: "autograd", title: "Autograd engine", stage: "Deep learning", requires: ["nn"], course: "autograd-from-scratch", description: "Build the small engine behind deep learning frameworks, from expression graphs to a training loop." },
     { id: "tokens", title: "Tokenization", stage: "Deep learning", requires: ["python"], link: { label: "Open the Tokenizer playground", href: "/playground/tokenizer" }, description: "How text becomes tokens, and why that affects cost and behaviour." },
     { id: "transformers", title: "Transformers & LLMs", stage: "Deep learning", requires: ["nn", "tokens"], course: "transformers", description: "Self-attention, causal masks, sampling and the KV cache." },
     { id: "prompting", title: "Prompting", stage: "LLM applications", requires: ["tokens"], course: "prompting", description: "Clear instructions, examples and structured output you can validate." },
@@ -25,6 +26,7 @@ export const ROADMAP: RoadmapNode[] = [
     { id: "agents", title: "Agents", stage: "Advanced", requires: ["prompting"], course: "agents", description: "Tool calling, agent loops, step limits and prompt-injection defences." },
     { id: "context", title: "Context & MCP", stage: "Advanced", requires: ["rag", "agents"], course: "context-and-mcp", description: "What the model sees, memory between sessions, and the Model Context Protocol." },
     { id: "production", title: "Production", stage: "Advanced", requires: ["rag"], course: "llm-production", description: "Evals, latency, cost, monitoring and safe rollouts." },
+    { id: "evals", title: "Evaluation", stage: "Advanced", requires: ["production"], course: "evals-in-practice", description: "Error analysis, judges you can trust and honest numbers from small test sets." },
     { id: "inference", title: "Running models", stage: "Advanced", requires: ["transformers", "production"], course: "running-models", description: "Memory needs, batching, quantisation and speculative decoding." },
     { id: "capstone", title: "Capstone project", stage: "Milestone", requires: ["production", "agents"], link: { label: "Plan it in Projects", href: "/projects" }, description: "Ship one real product with evals and monitoring, and write down what you learned." },
 ];

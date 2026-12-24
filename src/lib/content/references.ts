@@ -59,6 +59,18 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "video", title: "Building makemore Part 3: Activations & Gradients, BatchNorm", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=P6sfmUTpUmc&t=259s", note: "From 4:19: fixing the starting loss, saturated units and the scale of the weights." },
         { kind: "read", title: "Deep Residual Learning for Image Recognition", by: "He et al., 2015", url: "https://arxiv.org/abs/1512.03385", note: "The paper that introduced residual networks." },
     ],
+    "Expressions as graphs": [
+        { kind: "video", title: "Building micrograd", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=VMj-3S1tku0&t=300s", note: "From 5:00: networks as expressions, and why he works with single numbers." },
+        { kind: "read", title: "Automatic differentiation in machine learning: a survey", by: "Baydin et al., 2015", url: "https://arxiv.org/abs/1502.05767", note: "What automatic differentiation is, and how it differs from symbolic methods." },
+    ],
+    "The backward pass": [
+        { kind: "video", title: "Building micrograd", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=VMj-3S1tku0&t=4948s", note: "From 1:22:28: the bug of a value used in two places, and the fix." },
+        { kind: "read", title: "Autograd mechanics", by: "PyTorch documentation", url: "https://docs.pytorch.org/docs/stable/notes/autograd.html", note: "How PyTorch records operations and runs them backward." },
+    ],
+    "From a neuron to a training loop": [
+        { kind: "video", title: "Building micrograd", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=VMj-3S1tku0&t=6660s", note: "From 1:51:00: the loss, the parameters and the training loop. The zero-grad bug is at 2:10:28." },
+        { kind: "read", title: "micrograd", by: "Andrej Karpathy", url: "https://github.com/karpathy/micrograd", note: "The finished engine, short enough to read in one sitting." },
+    ],
     "Tokenization": [
         { kind: "video", title: "Let's build the GPT Tokenizer", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=zduSFxRajkE&t=1430s", note: "From 23:50: byte-pair encoding, then written in code." },
         { kind: "read", title: "Byte-Pair Encoding tokenization", by: "Hugging Face LLM Course", url: "https://huggingface.co/learn/llm-course/chapter6/5", note: "The training algorithm in Python." },
@@ -173,6 +185,18 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=1540s", note: "From 25:40: why you still need online tests." },
         { kind: "read", title: "Exponential Backoff and Jitter", by: "AWS Architecture Blog", url: "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/", note: "Simulations that show why retries need randomness." },
         { kind: "read", title: "Monitoring Distributed Systems", by: "Google SRE Book", url: "https://sre.google/sre-book/monitoring-distributed-systems/", note: "What to measure, and what deserves an alert." },
+    ],
+    "Error analysis": [
+        { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=1060s", note: "From 17:40: why reading traces pays off, and when to stop." },
+        { kind: "read", title: "AI Evals: Everything You Need to Know", by: "Hamel Husain and Shreya Shankar", url: "https://hamel.dev/blog/posts/evals-faq/", note: "Answers to common questions, with advice on how many traces to read." },
+    ],
+    "Judges you can trust": [
+        { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=734s", note: "From 12:14: one judge for each failure, and pass or fail instead of a scale." },
+        { kind: "read", title: "Who Validates the Validators?", by: "Shankar et al., 2024", url: "https://arxiv.org/abs/2404.12272", note: "A study of people building graders, and of how their criteria change." },
+    ],
+    "Small test sets and honest numbers": [
+        { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=1286s", note: "From 21:26: test sets with six examples, leakage and online checks." },
+        { kind: "read", title: "Confidence intervals for proportions", by: "NIST Engineering Statistics Handbook", url: "https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm", note: "The formula used in the exercise." },
     ],
     "Memory for weights and cache": [
         { kind: "video", title: "The KV Cache: Memory Usage in Transformers", by: "Efficient NLP", url: "https://www.youtube.com/watch?v=80bIUggRJf4", note: "How the cache works. The memory example starts at 5:55." },
