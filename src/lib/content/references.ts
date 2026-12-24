@@ -20,6 +20,21 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "video", title: "Python Tutorial: Generators", by: "Corey Schafer", url: "https://www.youtube.com/watch?v=bD05uGo_sVI", note: "What a generator is, and why it saves memory." },
         { kind: "read", title: "Functional programming guide", by: "Python documentation", url: "https://docs.python.org/3/howto/functional.html", note: "Iterators, generators and the itertools module." },
     ],
+    "Vectors and matrices": [
+        { kind: "video", title: "Linear transformations and matrices", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=kYB8IZa5AuE", note: "What a matrix does to space, as an animation." },
+        { kind: "read", title: "A Programmer's Intuition for Matrix Multiplication", by: "BetterExplained", url: "https://betterexplained.com/articles/matrix-multiplication/", note: "Three ways to think about it." },
+        { kind: "read", title: "Mathematics for Machine Learning", by: "Deisenroth, Faisal and Ong", url: "https://mml-book.github.io/", note: "A free textbook, if you want the full theory." },
+    ],
+    "Derivatives and the chain rule": [
+        { kind: "video", title: "The paradox of the derivative", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=9vKqVkMQHKk", note: "What a rate of change at one moment means." },
+        { kind: "video", title: "Visualizing the chain rule and product rule", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=YG15m2VwSjA&t=521s", note: "From 8:41: the chain rule." },
+        { kind: "read", title: "Mathematics for Machine Learning", by: "Deisenroth, Faisal and Ong", url: "https://mml-book.github.io/", note: "A free textbook, with a chapter on vector calculus." },
+    ],
+    "Probability and logarithms": [
+        { kind: "video", title: "Bayes theorem, the geometry of changing beliefs", by: "3Blue1Brown", url: "https://www.youtube.com/watch?v=HZGCoVF3YvM", note: "The filter example, as a picture." },
+        { kind: "video", title: "A Short Introduction to Entropy, Cross-Entropy and KL-Divergence", by: "Aurélien Géron", url: "https://www.youtube.com/watch?v=ErfnhcEV1O8", note: "From probabilities to the loss. The description corrects two slips." },
+        { kind: "read", title: "Mathematics for Machine Learning", by: "Deisenroth, Faisal and Ong", url: "https://mml-book.github.io/", note: "A free textbook, with a chapter on probability." },
+    ],
     "Loss functions": [
         { kind: "video", title: "Neural Networks Part 6: Cross Entropy", by: "StatQuest", url: "https://www.youtube.com/watch?v=6ArSys5qHAU&t=341s", note: "From 5:41: why cross-entropy and not squared error." },
         { kind: "read", title: "CrossEntropyLoss", by: "PyTorch documentation", url: "https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html", note: "What the loss expects as input, and its options." },
@@ -86,6 +101,23 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "video", title: "Learn RAG From Scratch", by: "freeCodeCamp.org", url: "https://www.youtube.com/watch?v=sVcwVQRHIc8&t=1700s", note: "From 28:20: RAG Fusion, which merges several rankings." },
         { kind: "read", title: "Lost in the Middle", by: "Liu et al., 2023", url: "https://arxiv.org/abs/2307.03172", note: "How the position of a fact affects the answer." },
     ],
+    "Reasoning models": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=8082s", note: "From 2:14:42: reinforcement learning, then DeepSeek-R1 at 2:27:47." },
+        { kind: "read", title: "Understanding Reasoning LLMs", by: "Sebastian Raschka", url: "https://magazine.sebastianraschka.com/p/understanding-reasoning-llms", note: "Four ways to build a reasoning model." },
+        { kind: "read", title: "DeepSeek-R1", by: "DeepSeek-AI, 2025", url: "https://arxiv.org/abs/2501.12948", note: "Reasoning learned from rewards." },
+        { kind: "read", title: "Reasoning Models Don't Always Say What They Think", by: "Chen et al., 2025", url: "https://arxiv.org/abs/2505.05410", note: "The study with the hints." },
+    ],
+    "How models read images": [
+        { kind: "video", title: "An image is worth 16x16 words: ViT", by: "AI Coffee Break with Letitia", url: "https://www.youtube.com/watch?v=DVoHvmww2lQ&t=77s", note: "A 5-minute explanation of vision transformers." },
+        { kind: "video", title: "But how do AI images and videos actually work?", by: "Welch Labs, on 3Blue1Brown", url: "https://www.youtube.com/watch?v=iv-5mZ_9CPY&t=217s", note: "From 3:37: CLIP and the shared space. The rest is about creating images." },
+        { kind: "read", title: "Vision Language Models Explained", by: "Hugging Face", url: "https://huggingface.co/blog/vlms", note: "Encoder, projector and language model, with open models to try." },
+        { kind: "read", title: "An Image is Worth 16x16 Words", by: "Dosovitskiy et al., 2020", url: "https://arxiv.org/abs/2010.11929", note: "The vision transformer paper." },
+        { kind: "read", title: "Vision", by: "Claude documentation", url: "https://platform.claude.com/docs/en/build-with-claude/vision", note: "How one provider counts image tokens, and its limits." },
+    ],
+    "Choosing a model": [
+        { kind: "video", title: "How to Choose the Right LLM for Your Project", by: "Marina Wyss", url: "https://www.youtube.com/watch?v=n4NokjyAklg&t=919s", note: "From 15:19: a decision matrix. The models named change quickly." },
+        { kind: "read", title: "Your AI Product Needs Evals", by: "Hamel Husain", url: "https://hamel.dev/blog/posts/evals/", note: "How to build the test set you need for a fair comparison." },
+    ],
     "When to fine-tune": [
         { kind: "video", title: "Prompt Engineering, RAG, and Fine-tuning", by: "Mark Hennings", url: "https://www.youtube.com/watch?v=YVWxbHJakgg&t=383s", note: "From 6:23: what fine-tuning does, and common misconceptions." },
         { kind: "read", title: "Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?", by: "Gekhman et al., 2024", url: "https://arxiv.org/abs/2405.05904", note: "A controlled test of teaching new facts." },
@@ -113,6 +145,21 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "read", title: "The lethal trifecta for AI agents", by: "Simon Willison", url: "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/", note: "Why three abilities together are dangerous." },
         { kind: "read", title: "LLM01: Prompt Injection", by: "OWASP", url: "https://genai.owasp.org/llmrisk/llm01-prompt-injection/", note: "A checklist of ways to reduce the risk." },
     ],
+    "Managing the context window": [
+        { kind: "video", title: "Build Hour: Agent Memory Patterns", by: "OpenAI", url: "https://www.youtube.com/watch?v=WsGVXiWzTpI&t=1213s", note: "From 20:13: context engineering techniques, with a demo." },
+        { kind: "read", title: "Effective context engineering for AI agents", by: "Anthropic", url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", note: "Compaction, notes and sub-agents in detail." },
+        { kind: "read", title: "Context Rot", by: "Chroma", url: "https://research.trychroma.com/context-rot", note: "The tests on 18 models." },
+        { kind: "read", title: "RULER: What's the Real Context Size of Your Long-Context Language Models?", by: "Hsieh et al., 2024", url: "https://arxiv.org/abs/2404.06654", note: "A harder test than finding one sentence." },
+    ],
+    "Memory between sessions": [
+        { kind: "video", title: "Build Hour: Agent Memory Patterns", by: "OpenAI", url: "https://www.youtube.com/watch?v=WsGVXiWzTpI", note: "Short-term and long-term memory, with demos and questions." },
+        { kind: "read", title: "Effective context engineering for AI agents", by: "Anthropic", url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", note: "The part on structured notes fits this lesson." },
+    ],
+    "Model Context Protocol": [
+        { kind: "video", title: "Building Agents with Model Context Protocol", by: "AI Engineer", url: "https://www.youtube.com/watch?v=kQmXtrmQ5Zg", note: "A full workshop. The ideas still hold, but the protocol has changed since." },
+        { kind: "read", title: "Architecture overview", by: "Model Context Protocol", url: "https://modelcontextprotocol.io/docs/learn/architecture", note: "The current design, with example messages." },
+        { kind: "read", title: "Security Best Practices", by: "Model Context Protocol", url: "https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices", note: "Read this before you run or publish a server." },
+    ],
     "Evaluations": [
         { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=925s", note: "From 15:25: use binary labels, and look at your data." },
         { kind: "read", title: "Your AI Product Needs Evals", by: "Hamel Husain", url: "https://hamel.dev/blog/posts/evals/", note: "A case study with three levels of evaluation." },
@@ -126,5 +173,19 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=1540s", note: "From 25:40: why you still need online tests." },
         { kind: "read", title: "Exponential Backoff and Jitter", by: "AWS Architecture Blog", url: "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/", note: "Simulations that show why retries need randomness." },
         { kind: "read", title: "Monitoring Distributed Systems", by: "Google SRE Book", url: "https://sre.google/sre-book/monitoring-distributed-systems/", note: "What to measure, and what deserves an alert." },
+    ],
+    "Memory for weights and cache": [
+        { kind: "video", title: "The KV Cache: Memory Usage in Transformers", by: "Efficient NLP", url: "https://www.youtube.com/watch?v=80bIUggRJf4", note: "How the cache works. The memory example starts at 5:55." },
+        { kind: "read", title: "Transformer Inference Arithmetic", by: "kipply", url: "https://kipp.ly/transformer-inference-arithmetic/", note: "Estimate memory and speed with simple formulas." },
+    ],
+    "Batching and throughput": [
+        { kind: "video", title: "Continuous Batching", by: "Ready Tensor", url: "https://www.youtube.com/watch?v=iiyu86UZwGg", note: "A step-by-step simulation in 8 minutes." },
+        { kind: "read", title: "Continuous batching from first principles", by: "Hugging Face", url: "https://huggingface.co/blog/continuous_batching", note: "From attention to batching, with diagrams." },
+        { kind: "read", title: "Efficient Memory Management for LLM Serving with PagedAttention", by: "Kwon et al., 2023", url: "https://arxiv.org/abs/2309.06180", note: "The paper behind vLLM." },
+    ],
+    "Quantisation and speculative decoding": [
+        { kind: "video", title: "Deep Dive: Optimizing LLM inference", by: "Julien Simon", url: "https://www.youtube.com/watch?v=hMs8VNRy5Ys&t=977s", note: "From 16:17: speculative decoding and its variants." },
+        { kind: "read", title: "GPTQ: Accurate Post-Training Quantization", by: "Frantar et al., 2022", url: "https://arxiv.org/abs/2210.17323", note: "Large models in 3 or 4 bits." },
+        { kind: "read", title: "Fast Inference from Transformers via Speculative Decoding", by: "Leviathan et al., 2022", url: "https://arxiv.org/abs/2211.17192", note: "The original paper." },
     ],
 };
