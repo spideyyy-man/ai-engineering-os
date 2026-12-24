@@ -308,6 +308,7 @@ The plan was perfect, but the world changed.
         lessons: [
             {
                 title: "Loss functions",
+                keywords: "cross-entropy loss MSE cost",
                 minutes: 9,
                 body: `A **loss function** turns "how wrong is the model?" into one number that training can lower.
 
@@ -332,6 +333,7 @@ Model B is surer on two items, but one confident mistake makes its loss twice as
             },
             {
                 title: "Gradient descent",
+                keywords: "learning rate step size SGD",
                 minutes: 10,
                 body: `The **gradient** says how the loss changes as each weight changes. Gradient descent steps the other way:
 
@@ -590,7 +592,7 @@ Check one: raise \`a\` to 3.001. Then \`e = -6.002\`, \`d = 0.998\` and \`L = 3.
             },
             {
                 title: "From a neuron to a training loop",
-                keywords: "autograd MLP training loop zero grad learning rate step",
+                keywords: "autograd MLP training loop zero grad",
                 minutes: 13,
                 body: `With an engine that finds gradients, a network and its training loop need very little code.
 
@@ -857,7 +859,7 @@ The team behind FineWeb (2024) tested each step of such a pipeline by training m
             },
             {
                 title: "From predictor to assistant",
-                keywords: "post-training supervised fine-tuning SFT instruction chat template InstructGPT special tokens",
+                keywords: "post-training supervised fine-tuning SFT instruction chat template InstructGPT special tokens how ChatGPT is trained",
                 minutes: 12,
                 body: `A base model continues text. An **assistant** answers. The step between them is called **post-training**, and it starts with a new dataset: conversations.
 
