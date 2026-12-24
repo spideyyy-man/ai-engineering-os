@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cosine, embed, encodeBpe, encodeWordPiece, generate, nextTokenDistribution, pca2d, search, trainBpe, trainNgram, wordPieceVocab } from "./ml.ts";
-import { courseStatus, dailyCounts, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
+import { courseStatus, dailyCounts, daysUntilRevision, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
 
 const corpus = "the token model reads the token. the model writes the next token. tokens make the model work.";
 
@@ -43,6 +43,7 @@ test("embeddings, PCA and search", () => {
     const docs = [{ title: "Self-attention", body: "queries and keys" }, { title: "Cakes", body: "attention to detail" }];
     assert.equal(search("Explain attention", docs)[0].title, "Self-attention");
     assert.deepEqual(search("zebra", docs), []);
+    assert.deepEqual(search("zebra crossing attention", docs), []);
 });
 
 test("progress rules", () => {
@@ -55,6 +56,8 @@ test("progress rules", () => {
     assert.equal(days.length, 11);
     assert.deepEqual(days.at(-2), { day: "2026-03-10", count: 1 });
     assert.deepEqual(weeklyMinutes([at(7), at(8), at(10)], now, 2).map((w) => w.minutes), [10, 20]);
+    assert.equal(daysUntilRevision(at(10).at, now), 6);
+    assert.equal(daysUntilRevision(at(1).at, now), -3);
     assert.equal(totalXp([at(1), at(1)]), 20);
     assert.deepEqual(levelFor(50), { level: 2, next: 200, percent: 0 });
 

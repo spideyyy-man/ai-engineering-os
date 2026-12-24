@@ -21,26 +21,34 @@ function applyMerge(symbols: string[], [left, right]: Merge) {
 }
 
 export function trainBpe(corpus: string, mergeCount: number): Merge[] {
-    const counts = new Map<string, number>();
-    for (const word of splitWords(corpus)) counts.set(word, (counts.get(word) ?? 0) + 1);
-    const words = [...counts].map(([word, count]) => ({ symbols: Array.from(word), count }));
+    const wordCounts = new Map<string, number>();
+    for (const word of splitWords(corpus)) wordCounts.set(word, (wordCounts.get(word) ?? 0) + 1);
+    const words = [...wordCounts].map(([word, count]) => ({ symbols: Array.from(word), count }));
+
+    const pairs = new Map<string, { pair: Merge; count: number }>();
+    const countPairs = ({ symbols, count }: (typeof words)[number], sign: 1 | -1) => {
+        for (let i = 0; i < symbols.length - 1; i++) {
+            const key = `${symbols[i]}\u0000${symbols[i + 1]}`;
+            const entry = pairs.get(key) ?? { pair: [symbols[i], symbols[i + 1]] as Merge, count: 0 };
+            entry.count += sign * count;
+            pairs.set(key, entry);
+        }
+    };
+    words.forEach((word) => countPairs(word, 1));
 
     const merges: Merge[] = [];
     while (merges.length < mergeCount) {
-        const pairs = new Map<string, { pair: Merge; count: number }>();
-        for (const { symbols, count } of words) {
-            for (let i = 0; i < symbols.length - 1; i++) {
-                const key = `${symbols[i]}\u0000${symbols[i + 1]}`;
-                const entry = pairs.get(key);
-                if (entry) entry.count += count;
-                else pairs.set(key, { pair: [symbols[i], symbols[i + 1]], count });
-            }
-        }
         let best: { pair: Merge; count: number } | undefined;
         for (const entry of pairs.values()) if (!best || entry.count > best.count) best = entry;
         if (!best || best.count < 2) break;
-        merges.push(best.pair);
-        for (const word of words) word.symbols = applyMerge(word.symbols, best.pair);
+        const { pair } = best;
+        merges.push(pair);
+        for (const word of words) {
+            if (!word.symbols.some((symbol, i) => symbol === pair[0] && word.symbols[i + 1] === pair[1])) continue;
+            countPairs(word, -1);
+            word.symbols = applyMerge(word.symbols, pair);
+            countPairs(word, 1);
+        }
     }
     return merges;
 }
@@ -145,7 +153,7 @@ export function generate(model: NgramModel, prompt: string, options: SamplingOpt
 /* ---------- Embeddings ---------- */
 
 const STOPWORDS = new Set(
-    "a an and are as at be by can do does for from how i in is it me my of on or that the this to was what when which why with you your explain tell about".split(" ")
+    "a an and are as at be by can do does for from how i in is it me my of on or that the this to was what when which why with you your explain tell about who write mean between vs versus please".split(" ")
 );
 
 export const contentWords = (text: string) =>
@@ -200,22 +208,33 @@ export function pca2d(vectors: number[][]): [number, number][] {
 
 export interface SearchDoc {
     title: string;
+    /** Other words people use for this topic; they count like title words. */
+    keywords?: string;
     body: string;
 }
 
-/** Ranks documents by TF-IDF style overlap with the query; title words count three times. */
+/**
+ * Ranks documents by TF-IDF style overlap with the query; title words count three times.
+ * A document must cover most of the query by weight, so one shared word is not enough.
+ */
 export function search<T extends SearchDoc>(query: string, docs: T[]): T[] {
     const terms = [...new Set(contentWords(query))];
-    const indexed = docs.map((doc) => ({ doc, title: contentWords(doc.title), body: contentWords(doc.body) }));
+    const indexed = docs.map((doc) => ({ doc, title: contentWords(`${doc.title} ${doc.keywords ?? ""}`), body: contentWords(doc.body) }));
     const count = (words: string[], term: string) => words.filter((word) => word === term).length;
     const scores = indexed.map(() => 0);
+    const covered = indexed.map(() => 0);
+    let total = 0;
     for (const term of terms) {
         const tf = indexed.map(({ title, body }) => 3 * count(title, term) + count(body, term));
         const idf = Math.log(1 + docs.length / (1 + tf.filter(Boolean).length));
-        tf.forEach((f, i) => (scores[i] += (idf * f) / (f + 1.5)));
+        total += idf;
+        tf.forEach((f, i) => {
+            scores[i] += (idf * f) / (f + 1.5);
+            if (f) covered[i] += idf;
+        });
     }
     return indexed
-        .map(({ doc }, i) => ({ doc, score: scores[i] }))
+        .map(({ doc }, i) => ({ doc, score: covered[i] > total / 2 ? scores[i] : 0 }))
         .filter(({ score }) => score > 0)
         .sort((a, b) => b.score - a.score)
         .map(({ doc }) => doc);

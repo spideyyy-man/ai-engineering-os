@@ -1,6 +1,6 @@
 import { COURSES, type QuizQuestion } from "./content/courses";
 import { KNOWLEDGE } from "./content/corpus";
-import { search } from "./ml";
+import { contentWords, search } from "./ml";
 import { mastery, type CourseProgress } from "./progress";
 
 export interface TutorReply {
@@ -51,7 +51,11 @@ export function tutorReply(
     if (/\b(weak|study next|learn next|what next)\b/i.test(message)) return weakest(progress);
     if (/\b(quiz|test) me\b/i.test(message)) {
         const topic = message.replace(/\b(quiz|test) me\b/i, "");
-        const course = search(topic, COURSE_DOCS)[0]?.course ?? COURSES[Math.floor(random() * COURSES.length)];
+        const found = search(topic, COURSE_DOCS)[0]?.course;
+        if (!found && contentWords(topic).length) {
+            return { text: `I don't have a quiz on that. I can quiz you on: ${COURSES.map((c) => c.topic).join(", ")}.` };
+        }
+        const course = found ?? COURSES[Math.floor(random() * COURSES.length)];
         const quiz = course.quiz[Math.floor(random() * course.quiz.length)];
         return {
             text: `**${course.topic}**: ${quiz.question}\n\n${quiz.options.map((o, i) => `- **${LETTERS[i]}.** ${o}`).join("\n")}\n\nReply with a letter.`,

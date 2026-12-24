@@ -18,7 +18,16 @@ export interface CourseProgress {
 export type CourseStatus = "new" | "started" | "completed";
 export type NodeState = "locked" | "available" | "in-progress" | "done";
 
+export const ACTIVITY_LABELS: Record<ActivityKind, string> = {
+    lesson: "Finished lesson",
+    quiz: "Took",
+    interview: "Practised",
+    lab: "Used",
+    project: "Shipped",
+};
+
 export const PASS_SCORE = 60;
+const REVISE_AFTER_DAYS = 7;
 
 const XP: Record<ActivityKind, number> = { lesson: 20, quiz: 30, interview: 5, lab: 10, project: 50 };
 
@@ -92,6 +101,18 @@ export function weeklyMinutes(activities: Activity[], now: number, weeks: number
         return { week: `${from.getMonth() + 1}/${from.getDate()}`, minutes };
     });
 }
+
+/** Average mastery of all courses. */
+export const overallMastery = (courses: { slug: string; lessons: unknown[] }[], progress: Record<string, CourseProgress>) =>
+    Math.round(courses.reduce((sum, c) => sum + mastery(c.lessons.length, progress[c.slug]), 0) / courses.length);
+
+/** Half overall mastery, half interview questions practised. */
+export const interviewReadiness = (overall: number, practiced: number, questions: number) =>
+    Math.round((overall + (100 * practiced) / questions) / 2);
+
+/** Calendar days until a course should be revised, a week after it was last studied. Zero or less means due. */
+export const daysUntilRevision = (lastAt: number, now: number) =>
+    REVISE_AFTER_DAYS - Math.round((daysBefore(now, 0).getTime() - daysBefore(lastAt, 0).getTime()) / 86_400_000);
 
 /** Repeating the same thing earns XP once. */
 export function totalXp(activities: Activity[]) {

@@ -12,7 +12,7 @@ AI Engineering OS is an open-source learning platform for developers who want to
 
 | Area | Route | Status |
 |---|---|---|
-| Dashboard | `/` | ✅ Built (mock data) |
+| Dashboard | `/` | ✅ Built |
 | Settings | `/settings` | ✅ Built |
 | Learning Roadmap | `/roadmap` | ✅ Built |
 | Courses (all / in progress / completed) | `/courses` | ✅ Built (9 courses with quizzes) |

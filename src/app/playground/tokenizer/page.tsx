@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 const TOKENIZERS = {
     BPE: "Starts from characters and merges the most frequent neighbouring pairs. Common words become one token.",
-    WordPiece: "Lowercases, then takes the longest known piece each time. ## marks a piece that continues a word, and [UNK] a word it cannot build.",
+    WordPiece: "Lowercases, then takes the longest known piece each time. ## marks a piece that continues a word, and [UNK] a word it cannot build. Real WordPiece also picks its pieces with a different score; here they come from the BPE merges.",
     Words: "Splits on spaces. Simple, but every new word needs its own entry in the vocabulary.",
     Characters: "One token per character. The vocabulary is tiny, and sequences get long.",
     Bytes: "One token per UTF-8 byte, shown in hexadecimal. It can represent any text; emoji and many scripts need several bytes per character.",
@@ -27,7 +27,7 @@ const COLORS = ["bg-accent/20", "bg-success/20", "bg-warning/20", "bg-info/20", 
 
 export default function TokenizerPage() {
     const mounted = useMounted();
-    const [text, setText] = useState("Tokenizers split text into pieces. Unbelievable, but transformers never see letters! 🙂");
+    const [text, setText] = useState("Tokenizers split text into pieces. Unbelievable, but most models never read letters! 🙂");
     const [name, setName] = useState<Name>("BPE");
     const [mergeCount, setMergeCount] = useState(300);
 

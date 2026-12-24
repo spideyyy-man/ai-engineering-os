@@ -3,6 +3,8 @@ export type Level = "Beginner" | "Intermediate" | "Advanced";
 export interface Lesson {
     title: string;
     minutes: number;
+    /** Other words people use for this topic, for the tutor's search. */
+    keywords?: string;
     /** Markdown, rendered by components/shared/markdown.tsx */
     body: string;
 }
@@ -191,8 +193,9 @@ When the loss turns into \`NaN\`, lower the learning rate first, then check the 
         lessons: [
             {
                 title: "Tokenization",
+                keywords: "tokenizer token BPE byte-pair encoding",
                 minutes: 8,
-                body: `A language model never sees letters. A **tokenizer** first cuts text into pieces and gives each an ID.
+                body: `Most language models do not read text letter by letter. A **tokenizer** first cuts it into pieces, called tokens, and gives each an ID.
 
 **Byte-pair encoding (BPE)** starts from single characters or bytes and keeps merging the most frequent neighbouring pair. Common words become one token, and rare words split into several.
 
@@ -216,7 +219,28 @@ output = weights @ V
 Dividing by \`sqrt(d_k)\` stops the scores growing with vector size, which would push softmax into a region with tiny gradients. A decoder also applies a **causal mask**, so a token cannot look at later ones. **Multi-head** attention runs several smaller attentions side by side so each can learn a different relation.`,
             },
             {
+                title: "The transformer block",
+                minutes: 11,
+                keywords: "transformer architecture LLM large language model decoder encoder feed-forward",
+                body: `A **transformer** is a stack of identical blocks. Each block has two parts:
+
+- **Self-attention** moves information between tokens.
+- A **feed-forward network** then processes each token on its own.
+
+Both parts use normalisation and a residual connection:
+
+\`\`\`python
+x = x + attention(norm(x))
+x = x + feed_forward(norm(x))
+\`\`\`
+
+Attention alone does not know word order, so the model also needs **position information**. The original transformer added position vectors to the inputs; many newer models rotate the queries and keys instead (RoPE).
+
+An **encoder** such as BERT sees the whole text at once. A **decoder** such as GPT sees only earlier tokens, which lets it generate text. A **large language model (LLM)** is usually a decoder trained on a lot of text to predict the next token.`,
+            },
+            {
                 title: "Generating text",
+                keywords: "temperature top-p sampling KV cache decoding inference",
                 minutes: 10,
                 body: `The model outputs a probability for every token in its vocabulary. We pick one, append it and repeat.
 
@@ -292,8 +316,9 @@ Allow "unknown" in the schema. Without it, the model has to invent something for
         lessons: [
             {
                 title: "Embeddings and vector search",
+                keywords: "vector database cosine similarity HNSW semantic search",
                 minutes: 10,
-                body: `An **embedding** is a list of numbers that represents text so that similar meanings end up close together. **Cosine similarity** compares the direction of two vectors: 1 means the same direction, 0 means unrelated.
+                body: `An **embedding** is a list of numbers that represents text so that similar meanings end up close together. **Cosine similarity** compares the direction of two vectors: 1 means the same direction, 0 means at right angles (nothing in common) and −1 means opposite.
 
 To search, embed every document once, embed the query, and return the nearest vectors. With millions of vectors, an **approximate** index such as HNSW trades a little accuracy for a lot of speed.
 
@@ -337,6 +362,7 @@ If retrieval missed the chunk, no prompt change can fix the answer. Write 30 to 
         lessons: [
             {
                 title: "When to fine-tune",
+                keywords: "fine-tuning finetuning",
                 minutes: 8,
                 body: `Try prompting first, then retrieval, then **fine-tuning**. Each step costs more to build and maintain.
 
@@ -409,6 +435,7 @@ The step limit matters: without one, a confused agent can loop and spend money. 
             },
             {
                 title: "Agent safety",
+                keywords: "prompt injection security guardrail",
                 minutes: 11,
                 body: `Text an agent reads can contain instructions. This is **prompt injection**, and no prompt fully prevents it. Limit what a tricked agent could do:
 
@@ -436,6 +463,7 @@ Log each step, so you can see why it did what it did.`,
         lessons: [
             {
                 title: "Evaluations",
+                keywords: "evals evaluate evaluating evaluation LLM grader benchmark",
                 minutes: 11,
                 body: `Without **evals**, every prompt change is a guess. Build a set of real inputs with a way to grade each output:
 

@@ -5,10 +5,10 @@ import { PAPERS } from "./papers";
 /** Every explanation in the app, as documents the tutor can search. */
 export const KNOWLEDGE = [
     ...COURSES.flatMap((c) =>
-        c.lessons.map((l) => ({ title: l.title, body: l.body, source: c.title, href: `/courses/${c.slug}` }))
+        c.lessons.map((l) => ({ title: l.title, keywords: l.keywords, body: l.body, source: c.title, href: `/courses/${c.slug}` }))
     ),
-    ...QUESTIONS.map((q) => ({ title: q.question, body: q.answer, source: "Interview Center", href: "/interview" })),
-    ...PAPERS.map((p) => ({ title: p.title, body: `${p.summary}\n\n${p.takeaway}`, source: "Research Library", href: "/research" })),
+    ...QUESTIONS.map((q) => ({ title: q.question, keywords: q.keywords, body: q.answer, source: "Interview Center", href: "/interview" })),
+    ...PAPERS.map((p) => ({ title: p.title, keywords: p.keywords, body: `${p.summary}\n\n${p.takeaway}`, source: "Research Library", href: "/research" })),
 ];
 
 /** Plain prose that trains the tokenizer and the small language models in the playgrounds. */

@@ -11,17 +11,9 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMounted } from "@/hooks/use-mounted";
 import { COURSES } from "@/lib/content/courses";
-import { courseStatus, levelFor, streak, totalXp, type ActivityKind } from "@/lib/progress";
+import { ACTIVITY_LABELS, courseStatus, levelFor, streak, totalXp, type ActivityKind } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
-
-const KIND_LABELS: Record<ActivityKind, string> = {
-    lesson: "Finished lesson",
-    quiz: "Took",
-    interview: "Practised",
-    lab: "Used",
-    project: "Shipped",
-};
 
 function ProfileDetails() {
     const { name, setName, activities, courses, practiced } = useLearnerStore();
@@ -106,7 +98,7 @@ function ProfileDetails() {
                             <ol className="space-y-3 border-l border-border pl-4">
                                 {activities.slice(-8).reverse().map((a, i) => (
                                     <li key={i} className="text-sm">
-                                        <p className="text-foreground">{KIND_LABELS[a.kind]}: {a.label}</p>
+                                        <p className="text-foreground">{ACTIVITY_LABELS[a.kind]}: {a.label}</p>
                                         <p className="text-xs text-foreground-muted">{new Date(a.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
                                     </li>
                                 ))}

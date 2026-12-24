@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { useSidebarStore, useCommandPaletteStore } from "@/stores/ui-store";
 import { useMounted } from "@/hooks/use-mounted";
 
+const ACRONYMS = ["ai", "llm", "rag"];
+
 /* ------- Breadcrumbs from pathname ------- */
 function Breadcrumbs() {
     const pathname = usePathname();
@@ -34,7 +36,7 @@ function Breadcrumbs() {
             {segments.map((segment: string, i: number) => {
                 const label = segment
                     .split("-")
-                    .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+                    .map((w: string) => (ACRONYMS.includes(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
                     .join(" ");
                 const isLast = i === segments.length - 1;
                 return (

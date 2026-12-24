@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMounted } from "@/hooks/use-mounted";
 import { COURSES } from "@/lib/content/courses";
 import { QUESTIONS } from "@/lib/content/interview";
-import { dailyCounts, mastery, streak, weeklyMinutes } from "@/lib/progress";
+import { dailyCounts, interviewReadiness, overallMastery, streak, weeklyMinutes } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
 
@@ -54,8 +54,7 @@ function Report() {
     }
 
     const minutes = activities.reduce((sum, a) => sum + a.minutes, 0);
-    const averageMastery = COURSES.reduce((sum, c) => sum + mastery(c.lessons.length, courses[c.slug]), 0) / COURSES.length;
-    const readiness = Math.round((averageMastery + (100 * practiced.length) / QUESTIONS.length) / 2);
+    const readiness = interviewReadiness(overallMastery(COURSES, courses), practiced.length, QUESTIONS.length);
     const quizzes = COURSES.flatMap((c) => (courses[c.slug]?.scores ?? []).map((s) => ({ ...s, course: c.title })))
         .sort((a, b) => a.at - b.at)
         .map((s, i) => ({ attempt: i + 1, score: s.score, course: s.course }));
@@ -65,7 +64,7 @@ function Report() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <StatTile icon={Flame} label="Day streak" value={String(streak(activities, now))} />
                 <StatTile icon={Clock} label="Study time (estimated)" value={minutes < 60 ? `${minutes} min` : `${(minutes / 60).toFixed(1)} h`} />
-                <StatTile icon={Target} label="Interview readiness" value={`${readiness}%`} />
+                <StatTile icon={Target} label="Interview readiness" value={`${readiness}%`} sub="Half mastery, half questions practised" />
             </div>
 
             <ChartCard title="Activity" description="Each square is a day. Darker means more activity.">
