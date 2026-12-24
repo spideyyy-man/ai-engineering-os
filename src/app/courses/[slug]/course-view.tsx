@@ -4,12 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Circle, HelpCircle } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { ExercisePanel } from "@/components/shared/exercise-panel";
 import { Markdown } from "@/components/shared/markdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { Course } from "@/lib/content/courses";
+import { EXERCISES } from "@/lib/content/exercises";
 import { bestScore, courseStatus, lessonPercent, PASS_SCORE } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
@@ -58,6 +60,7 @@ function Quiz({ course }: { course: Course }) {
                             </label>
                         );
                     })}
+                    {score !== null && <p className="text-sm text-foreground-muted">{q.why}</p>}
                 </fieldset>
             ))}
             {score === null ? (
@@ -142,6 +145,7 @@ export function CourseView({ course }: { course: Course }) {
                         ) : (
                             <>
                                 <Markdown>{lesson.body}</Markdown>
+                                <ExercisePanel key={lesson.title} title={lesson.title} exercise={EXERCISES[lesson.title]} />
                                 <Button
                                     onClick={() => {
                                         completeLesson(course.slug, active, lesson.title, lesson.minutes);

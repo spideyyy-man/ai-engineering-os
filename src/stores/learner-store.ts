@@ -7,12 +7,15 @@ interface LearnerState {
     courses: Record<string, CourseProgress>;
     /** Roadmap topics marked as known by hand. */
     marked: string[];
+    /** Exercises solved, by lesson title. */
+    solved: string[];
     /** Interview question IDs. */
     practiced: string[];
     activities: Activity[];
     setName: (name: string) => void;
     completeLesson: (slug: string, index: number, title: string, minutes: number) => void;
     recordQuiz: (slug: string, title: string, score: number) => void;
+    solve: (title: string) => void;
     toggleMarked: (id: string) => void;
     togglePracticed: (id: string, question: string) => void;
     /** Logs a lab or project once a day. */
@@ -30,6 +33,7 @@ export const useLearnerStore = create<LearnerState>()(
             name: "",
             courses: {},
             marked: [],
+            solved: [],
             practiced: [],
             activities: [],
             setName: (name) => set({ name }),
@@ -52,6 +56,12 @@ export const useLearnerStore = create<LearnerState>()(
                         activities: [...s.activities, { at, kind: "quiz", label: `${title} quiz`, minutes: 5 }],
                     };
                 }),
+            solve: (title) =>
+                set((s) =>
+                    s.solved.includes(title)
+                        ? s
+                        : { solved: [...s.solved, title], activities: [...s.activities, { at: Date.now(), kind: "exercise", label: title, minutes: 10 }] }
+                ),
             toggleMarked: (id) => set((s) => ({ marked: toggle(s.marked, id) })),
             togglePracticed: (id, question) =>
                 set((s) => {

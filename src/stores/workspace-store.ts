@@ -37,6 +37,10 @@ interface WorkspaceState {
     saveFile: (name: string, content: string) => void;
     removeFile: (name: string) => void;
 
+    /** Exercise code in progress, by lesson title. */
+    drafts: Record<string, string>;
+    saveDraft: (title: string, code: string) => void;
+
     cells: Cell[];
     addCell: (type: Cell["type"]) => void;
     updateCell: (id: string, patch: Partial<Cell>) => void;
@@ -114,6 +118,9 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                         : [...s.files, { name, content }],
                 })),
             removeFile: (name) => set((s) => ({ files: s.files.filter((f) => f.name !== name) })),
+
+            drafts: {},
+            saveDraft: (title, code) => set((s) => ({ drafts: { ...s.drafts, [title]: code } })),
 
             cells: STARTER_CELLS,
             addCell: (type) =>

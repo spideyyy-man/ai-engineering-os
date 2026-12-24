@@ -46,7 +46,7 @@ export function tutorReply(
     const letter = message.trim().match(/^([a-d])[.)]?$/i)?.[1].toUpperCase();
     if (pending && letter) {
         const right = `**${LETTERS[pending.answer]}. ${pending.options[pending.answer]}**`;
-        return { text: LETTERS.indexOf(letter) === pending.answer ? `Correct! It is ${right}.` : `Not quite. The answer is ${right}.` };
+        return { text: LETTERS.indexOf(letter) === pending.answer ? `Correct! It is ${right}. ${pending.why}` : `Not quite. The answer is ${right}. ${pending.why}` };
     }
     if (/\b(weak|study next|learn next|what next)\b/i.test(message)) return weakest(progress);
     if (/\b(quiz|test) me\b/i.test(message)) {

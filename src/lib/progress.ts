@@ -1,6 +1,6 @@
 /* Everything shown on Roadmap, Analytics and Profile is derived here from what the learner did. */
 
-export type ActivityKind = "lesson" | "quiz" | "interview" | "lab" | "project";
+export type ActivityKind = "lesson" | "exercise" | "quiz" | "interview" | "lab" | "project";
 
 export interface Activity {
     at: number;
@@ -20,6 +20,7 @@ export type NodeState = "locked" | "available" | "in-progress" | "done";
 
 export const ACTIVITY_LABELS: Record<ActivityKind, string> = {
     lesson: "Finished lesson",
+    exercise: "Solved",
     quiz: "Took",
     interview: "Practised",
     lab: "Used",
@@ -29,7 +30,7 @@ export const ACTIVITY_LABELS: Record<ActivityKind, string> = {
 export const PASS_SCORE = 60;
 const REVISE_AFTER_DAYS = 7;
 
-const XP: Record<ActivityKind, number> = { lesson: 20, quiz: 30, interview: 5, lab: 10, project: 50 };
+const XP: Record<ActivityKind, number> = { lesson: 20, exercise: 15, quiz: 30, interview: 5, lab: 10, project: 50 };
 
 export const bestScore = (progress?: CourseProgress) => Math.max(0, ...(progress?.scores ?? []).map((s) => s.score));
 

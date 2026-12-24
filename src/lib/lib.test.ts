@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { COURSES } from "./content/courses.ts";
+import { EXERCISES } from "./content/exercises.ts";
+import { gradedProgram, readResults } from "./exercise.ts";
 import { cosine, embed, encodeBpe, encodeWordPiece, generate, nextTokenDistribution, pca2d, search, trainBpe, trainNgram, wordPieceVocab } from "./ml.ts";
 import { courseStatus, dailyCounts, daysUntilRevision, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
 
@@ -70,4 +74,14 @@ test("progress rules", () => {
     assert.equal(nodeState(nodes[1], [], () => "new", nodes), "locked");
     assert.equal(nodeState(nodes[1], ["a"], () => "new", nodes), "available");
     assert.equal(nodeState(nodes[1], [], () => "completed", nodes), "done");
+});
+
+test("every lesson has an exercise that its solution passes and its starter fails", () => {
+    const titles = COURSES.flatMap((c) => c.lessons.map((l) => l.title));
+    assert.deepEqual(Object.keys(EXERCISES), titles);
+    for (const [title, { starter, solution, checks }] of Object.entries(EXERCISES)) {
+        const run = (code: string) => readResults(runInNewContext(gradedProgram(code, checks)));
+        assert.deepEqual(run(solution).filter((r) => !r.pass), [], title);
+        assert.ok(run(starter).some((r) => !r.pass), `${title}: the starter already passes`);
+    }
 });

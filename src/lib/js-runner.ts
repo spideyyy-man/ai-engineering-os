@@ -9,7 +9,7 @@ const TIMEOUT_MS = 3000;
 const WORKER_SOURCE = `
 const MAX_LINES = 500;
 let lines = 0;
-const send = (level, text) => { if (lines++ < MAX_LINES) postMessage({ level, text }); };
+const send = (level, text) => { if (level === "result" || lines++ < MAX_LINES) postMessage({ level, text }); };
 const format = (value) => {
     if (typeof value === "string") return value;
     if (value instanceof Error) return String(value);
