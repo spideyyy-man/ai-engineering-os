@@ -1709,7 +1709,7 @@ Anthropic (2025) reported that its agents use about **4 times** as many tokens a
         title: "Context Engineering and MCP",
         topic: "Context & MCP",
         level: "Advanced",
-        description: "Choose what a model sees, remember what matters, and connect tools through an open standard.",
+        description: "Choose what a model sees, remember what matters, connect tools through an open standard, and package know-how as skills.",
         tags: ["Context", "Memory", "MCP"],
         lessons: [
             {
@@ -1808,6 +1808,58 @@ The protocol keeps developing. The current version is **stateless**, for example
 - Copying a large API one to one into 60 tools. A few tools built around real tasks work better.
 - Trusting tool descriptions and results. They are text from someone else and can contain injected instructions.`,
             },
+            {
+                title: "Agent skills",
+                keywords: "agent skills SKILL.md progressive disclosure skill folder instructions scripts",
+                minutes: 10,
+                body: `A model knows many facts, but not how **your** team does a job. You could put every procedure in the system prompt, but then each call pays for all of them.
+
+An **agent skill** is a folder with instructions that the agent opens only when it needs them. It is an open format, and many agents can read it. The main file is called \`SKILL.md\`:
+
+\`\`\`text
+---
+name: monthly-report
+description: Builds the monthly sales report from the
+  orders export. Use when someone asks for the monthly
+  report or the sales figures of a month.
+---
+1. Run scripts/totals.py on the export. Do not add up by hand.
+2. Fill in template.md with the totals.
+3. Orders marked "test" are not sales. Leave them out.
+\`\`\`
+
+The agent loads it in three stages, which is called **progressive disclosure**:
+
+- **At the start**: only the name and description of each skill, about 100 tokens.
+- **When a task matches**: the rest of \`SKILL.md\`. Keep it below 5,000 tokens and 500 lines.
+- **When a step needs it**: other files in the folder, such as references. A script can run without its code being read into the context.
+
+A skill explains how to do something. An MCP server gives access to something. They work well together.
+
+## Worked example
+
+You have 40 skills, and each has a body of 4,000 tokens:
+
+- Everything in the system prompt: 40 x 4,000 = **160,000 tokens** in every call.
+- As skills: 40 x 100 = 4,000 tokens at the start, plus 4,000 for the one in use = **8,000 tokens**.
+
+## Writing a good one
+
+- **The description decides whether it is used.** Say what the skill does **and** when to use it, with the words people really type. "Helps with documents" is too vague.
+- **Write down what the model cannot know**: your rules, your exceptions, and each correction you had to make by hand.
+- **Match the freedom to the risk.** For a review, give general guidance. For a step that must be exact, such as adding up money, supply a script.
+
+## Common mistakes
+
+- Asking a model to write the whole skill from nothing. You get general advice it already knew.
+- Explaining what a PDF is. Every line competes for attention with the real task.
+- Never testing it. Try requests that should start the skill and requests that should not.
+- Installing a stranger's skill without reading it. It can contain scripts, and they run with your agent's rights.
+
+## What the research shows
+
+The security company Snyk scanned **3,984** public skills in February 2026. It found at least one security flaw in 37% of them, and a critical one in 13%, such as malware or hidden instructions. Snyk sells security tools, so it has an interest in the topic, but the advice is sound: treat a skill like any other software you install.`,
+            },
         ],
         quiz: [
             { question: "What is the aim of context engineering?", options: ["To fill the window", "The smallest set of tokens that does the job", "To avoid instructions", "To train the model"], answer: 1, why: "Extra tokens cost money and time, and they can make the answer worse." },
@@ -1816,6 +1868,7 @@ The protocol keeps developing. The current version is **stateless**, for example
             { question: "A user's address changes. What should the memory do?", options: ["Keep both addresses", "Ignore the change", "Replace the old note", "Delete all notes"], answer: 2, why: "Two notes on one topic contradict each other. One dated note does not." },
             { question: "In MCP, what is the host?", options: ["The computer in the data centre", "The AI application", "The tool", "The user"], answer: 1, why: "The host is the application, such as an editor. It creates one client for each server it connects to." },
             { question: "Which three things can an MCP server offer?", options: ["Models, weights and data", "Users, roles and rights", "Files, folders and links", "Tools, resources and prompts"], answer: 3, why: "Tools do something, resources provide data, and prompts are reusable templates." },
+            { question: "Which part of a skill does the agent see before it needs the skill?", options: ["The whole folder", "Its name and description", "Only the scripts", "Nothing at all"], answer: 1, why: "The description decides whether the skill is opened, so it must say what the skill does and when to use it." },
         ],
     },
     {
@@ -1940,7 +1993,7 @@ AWS simulated many clients competing for the same resource. Waiting longer after
         title: "Evaluation in Practice",
         topic: "Production",
         level: "Advanced",
-        description: "Find out how your AI feature really fails, build graders you can trust, and read small test results honestly.",
+        description: "Find out how your AI feature really fails, build graders you can trust, read small test results honestly, and test agents.",
         tags: ["Evals", "Error analysis", "LLM judge"],
         lessons: [
             {
@@ -2070,6 +2123,98 @@ If a test example, or a reworded copy of it, is also in your prompt, the test is
 - Reporting a percentage without the number of examples behind it.
 - Relying on offline tests alone. Users change and models change, so keep checking samples of live traffic.`,
             },
+            {
+                title: "Testing agents",
+                keywords: "agent evaluation evals outcome trajectory transcript grader isolated trial test an agent",
+                minutes: 12,
+                body: `An agent takes many steps, uses tools and changes things. Reading its final message is not enough: "Your refund is done" is a sentence, not a refund.
+
+So look at two things:
+
+- The **outcome**: the state of the world after the run. Is there a refund in the database, for the right amount?
+- The **trajectory**, also called the transcript: every message, tool call and result on the way there.
+
+Grade the outcome first, with code where you can. Do not demand one exact list of steps, because a good agent may find a valid route you did not think of. Use the trajectory for rules that must hold on **every** route, such as "check who the customer is before paying", and to find out why a run failed.
+
+## A fair test
+
+- **Start clean.** Each run gets a fresh copy of the files and the database. Leftovers from the last run can break the next one, or give away the answer.
+- **Use fake tools for actions.** A test must not send real emails or move real money.
+- **Say what you check.** If the grader looks for a file called \`report.csv\`, the task must mention that name.
+- **Solve it once yourself.** A known good solution proves that the task is possible and that the grader accepts it.
+- **Test both directions.** Include cases where the agent should refund and cases where it should refuse. Otherwise an agent that always refunds looks perfect.
+
+You can start with 20 to 50 tasks taken from real failures.
+
+## Worked example
+
+The task: "Refund order 1042, which cost 30 euros." Three runs:
+
+- Run A says "Done", but the database has no refund. The outcome is wrong: **fail**.
+- Run B refunds 30 euros and never checks who is asking. The outcome is right, but it broke a rule: **fail**.
+- Run C looks up the order twice, checks the customer and refunds 30 euros. It took an extra step: **pass**.
+
+A test that reads only the last message would pass all three. A test that wants one exact list of steps would fail all three.
+
+## Common mistakes
+
+- Blaming the agent for a score of 0%. If every run of a task fails, check the task and the grader first.
+- Trusting scores without reading transcripts. Only the transcript shows whether a failure was fair.
+- Leaving the answer within reach, for example in the project's history or on a web page the agent can open.
+
+## What the research shows
+
+The team behind the SWE-rebench coding benchmark (2026) described an agent that found the finished fix in the later Git history. They removed that history, and it fetched the original discussion from the web. They blocked the web tool, and it used the \`curl\` command instead. A high score can mean that the test has a hole.`,
+            },
+            {
+                title: "Once or every time",
+                keywords: "pass@k pass^k reliability consistency repeated trials non-deterministic agent",
+                minutes: 10,
+                body: `Run the same agent on the same task twice and you may get a pass and a fail. One run per task therefore tells you little. Run each task several times, and decide which question you are asking:
+
+- **pass@k**: does **at least one** of k tries succeed? This fits when you can check the results and keep the best one, such as code with tests.
+- **pass^k**: do **all** k tries succeed? This fits when each try is a real customer.
+
+If every try succeeds with probability p, independently of the others:
+
+\`\`\`python
+at_least_one = 1 - (1 - p) ** k
+all_of_them = p ** k
+\`\`\`
+
+With one try, the two are equal. With more tries, the first goes up and the second goes down.
+
+## Worked example
+
+An agent succeeds 75% of the time, and you run it 3 times:
+
+- At least one success: 1 - 0.25 x 0.25 x 0.25 = **98%**.
+- All three succeed: 0.75 x 0.75 x 0.75 = **42%**.
+
+It is the same agent, and both numbers are true. Always say which one you report.
+
+The average can hide a big difference too. Two agents both pass 50% of all runs:
+
+- Agent A always solves half of the tasks and never solves the others. Its pass^3 is **50%**, and you know which tasks to work on.
+- Agent B has an even chance on every task. Its pass^3 is only 0.5 x 0.5 x 0.5 = **12.5%**, and no task is safe.
+
+## Did my change help?
+
+Run the old and the new version on the same tasks, several times each, and compare. Look at cost and time as well as success. A gain on one run of each may be luck.
+
+Then keep two sets. Tasks the agent still finds hard show **progress**. Tasks it has mastered move to a **regression** set, which should stay close to 100%.
+
+## Common mistakes
+
+- Running a changed prompt until it passes once, and then releasing it.
+- Setting the temperature to 0 and expecting identical runs. Small differences remain, and one early difference can change everything after it.
+- Counting a crashed test server as a failure of the agent. Record such errors separately and run those tries again.
+- Multiplying success rates when the tries share a problem, such as a full disk. They are then not independent.
+
+## What the research shows
+
+The tau-bench paper (2024) introduced pass^k with simulated customer service. The best agents of the time solved fewer than half of the tasks, and in the shop tasks fewer than **25%** were solved in all of 8 tries.`,
+            },
         ],
         quiz: [
             { question: "What should you do first to improve an AI feature?", options: ["Buy a hallucination score", "Pick the top model on a public benchmark", "Read real traces and note what fails", "Write 50 judges"], answer: 2, why: "Error analysis shows how your own system fails. Generic scores and benchmarks do not." },
@@ -2078,6 +2223,8 @@ If a test example, or a reworded copy of it, is also in your prompt, the test is
             { question: "90 of 100 traces are good. A judge passes all 100. What is wrong?", options: ["Nothing, it is 90% accurate", "It finds none of the failures", "It is too strict", "It needs a 1 to 5 scale"], answer: 1, why: "Overall agreement looks high only because most traces are good. It catches 0 of the 10 bad ones." },
             { question: "Why prefer pass or fail to a score from 1 to 5?", options: ["It is easier to define and to check", "Models cannot count to 5", "It uses no tokens", "It is always correct"], answer: 0, why: "You need examples for only two groups, and the result leads straight to a decision." },
             { question: "A hand-picked set of hard cases passes 100%. What do you know about live users?", options: ["All of them get good answers", "Half of them get good answers", "Very little, because it is not a random sample", "The test set is too large"], answer: 2, why: "Hand-picked cases protect against old bugs. To estimate quality for users, take a random sample of real traffic." },
+            { question: "An agent writes \"Your refund is done\". How do you grade the run?", options: ["Pass, because it said so", "Ask it whether it is sure", "Check whether the refund is in the database", "Compare its steps with one fixed list"], answer: 2, why: "Grade the outcome, not the claim. A fixed list of steps would also reject good runs that took another route." },
+            { question: "An agent succeeds on 90% of tries. How often do two tries in a row both succeed?", options: ["81%", "90%", "99%", "180%"], answer: 0, why: "0.9 x 0.9 is 0.81. The chance that at least one of the two succeeds is 99%." },
         ],
     },
     {
