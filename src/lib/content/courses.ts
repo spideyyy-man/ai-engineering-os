@@ -749,6 +749,47 @@ The model gives these probabilities for the next word: "blue" 0.5, "clear" 0.3, 
 
 Holtzman et al. (2019) found that always aiming for the most likely text makes output bland and repetitive, even with a good model. Their fix was to sample only from the likeliest group of tokens, which is what top-p does today.`,
             },
+            {
+                title: "When tokens cause trouble",
+                keywords: "spelling count letters arithmetic glitch token trailing space JSON special tokens",
+                minutes: 10,
+                body: `A model never sees letters. It sees token IDs, so some failures that look like bad reasoning start in the **tokenizer**:
+
+- **Spelling**: a long word can be one token. The model must have learned which letters are inside, because it cannot look.
+- **Numbers**: digits are cut into groups that need not line up with thousands, hundreds and tens.
+- **Other languages**: a tokenizer trained mostly on English cuts other text into more pieces. The same message then costs more and fills more of the context.
+- **Spaces**: in many tokenizers the space belongs to the word after it. A prompt that ends in a space leaves half a token behind, which the model has rarely seen.
+
+The fix is often to change the text, not the model.
+
+## Worked example
+
+Take the number 1234567 and a tokenizer that groups up to three digits, starting from the left:
+
+- \`1234567\` becomes \`123\`, \`456\`, \`7\`. The last group holds only the ones.
+- \`1,234,567\` is split at the commas: \`1\`, \`234\`, \`567\`. Each group is now millions, thousands or ones.
+
+When you add two numbers of different lengths, groups from the right line up and groups from the left do not.
+
+## What to do about it
+
+- For exact spelling, counting or arithmetic, let the model call a **tool** or write code.
+- Without a tool, ask for the letters one by one first, and then for the answer. Separate letters are separate tokens.
+- Remove spaces at the end of a prompt when you use a completion model.
+- Compare formats with the real tokenizer. The same data can take fewer tokens as YAML than as JSON.
+- Treat special tokens in user input, such as \`<|endoftext|>\`, as ordinary text. Otherwise a user can send your model control signals.
+
+## Common mistakes
+
+- Judging a model's reasoning by letter puzzles. They mostly test what it remembers about spelling.
+- Changing the tokenizer of a trained model. The IDs would no longer match what it learned.
+
+## What the research shows
+
+Singh and Strouse (2024) gave GPT-3.5 addition problems. With plain numbers it got **75.6%** right; with commas, which group digits from the right, **97.8%**. The gap was smaller for larger models.
+
+Land and Bartolo (2024) searched many models for **glitch tokens**: entries in the vocabulary that the model hardly ever saw in training. They are common, and a prompt that contains one can produce nonsense.`,
+            },
         ],
         quiz: [
             { question: "Why are attention scores divided by √d_k?", options: ["To make them integers", "To keep softmax gradients healthy", "To hide future tokens", "To shorten the context"], answer: 1, why: "Dot products grow with vector size. Large scores push softmax to nearly 0 or 1, where gradients almost vanish." },
@@ -757,6 +798,7 @@ Holtzman et al. (2019) found that always aiming for the most likely text makes o
             { question: "The text gets twice as long. How many attention scores are there now?", options: ["The same number", "Twice as many", "Four times as many", "Eight times as many"], answer: 2, why: "Every token is compared with every other, so the number of scores grows with the square of the length." },
             { question: "Which pair does BPE merge at each step of training?", options: ["The most frequent neighbouring pair", "The longest pair", "A random pair", "The first pair in the alphabet"], answer: 0, why: "Merging the most frequent pair makes common words and word parts into single tokens." },
             { question: "What does top-p = 0.9 do?", options: ["Keeps 90 tokens", "Removes the likeliest 10%", "Sets the temperature to 0.9", "Keeps the likeliest tokens that add up to 90%"], answer: 3, why: "It keeps the smallest group of likely tokens whose probabilities reach 0.9, and cuts off the unlikely rest." },
+            { question: "Why does writing 1,234,567 with commas help some models add?", options: ["Commas are cheaper than digits", "It turns the number into a word", "It switches on a calculator", "The groups line up with thousands and ones"], answer: 3, why: "Without commas, groups counted from the left depend on the length of the number. Commas group the digits from the right." },
         ],
     },
     {
@@ -1348,6 +1390,45 @@ The dangerous mix is private data, untrusted content and a way to send data out.
 
 Simon Willison calls the mix of private data, untrusted content and a way to send data out the **lethal trifecta**. OWASP's guidance gives the same kind of defence: least privilege, human approval for risky actions, and a clear separation of untrusted content.`,
             },
+            {
+                title: "When to build an agent",
+                keywords: "agent or workflow checklist decide cost autonomy multi-agent",
+                minutes: 10,
+                body: `An agent chooses its own steps. That freedom costs tokens and time, and makes errors harder to predict. Barry Zhang of Anthropic suggests four questions before you build one:
+
+- **Is the task unclear enough?** If you can draw the whole decision tree, write it as a workflow.
+- **Is it worth the cost?** Exploring uses many tokens, so the result must be worth them.
+- **Can the model do the hard parts?** Test each critical skill first. If one is weak, make the task smaller.
+- **Are errors cheap and easy to notice?** If not, give the agent read-only access or let a person approve its actions.
+
+Writing code passes all four: the path is unclear, the result is valuable, models are good at it, and tests show whether it works.
+
+If you do build one, start with three parts only: an **environment**, a set of **tools** and a **system prompt**. Optimise after it behaves well.
+
+## Worked example
+
+A support task may cost 10 cents. At 2 dollars per million input tokens, that buys 50,000 tokens. Each step sends the whole history again:
+
+- The first call sends 4,000 tokens, and every step adds 1,500.
+- Six steps send 4,000 + 5,500 + 7,000 + 8,500 + 10,000 + 11,500 = **46,500** tokens.
+- A seventh step would send 13,000 more and break the budget.
+
+So this agent gets six steps, before you count its output. If the most common questions need the same three steps each time, build a workflow for those and send only the rest to an agent. Prompt caching makes repeated history cheaper, but does not make it free.
+
+## Look through the agent's eyes
+
+When an agent does something strange, read exactly what it received: the prompt, the tool descriptions and the last result, and nothing else. Could **you** choose the right step from that? Often a fact is missing that seemed too obvious to write down.
+
+## Common mistakes
+
+- Starting with several agents. Get one working first, and split it only when you can measure the gain.
+- Setting no limit on steps, time or money.
+- Choosing an agent because the task is important. If the steps are known, important work is a reason for a workflow.
+
+## What the research shows
+
+Anthropic (2025) reported that its agents use about **4 times** as many tokens as a chat, and its multi-agent research system about **15 times** as many. That system paid off for broad research with many independent searches. It fitted tasks such as coding less well, because their parts depend on each other.`,
+            },
         ],
         quiz: [
             { question: "Who executes a tool call?", options: ["The model", "Your code", "The tokenizer", "The vector database"], answer: 1, why: "The model only returns a tool name and arguments. Your code decides whether to run it, and runs it." },
@@ -1356,6 +1437,7 @@ Simon Willison calls the mix of private data, untrusted content and a way to sen
             { question: "Why do long agent runs get expensive?", options: ["Tools always cost money", "The model grows", "Each call sends the whole history again", "Logs are billed per line"], answer: 2, why: "Every step adds messages, and the next call pays for all of them again." },
             { question: "A tool gets a bad argument. What should it return?", options: ["A clear error that says how to fix the call", "An empty string", "A made-up result", "The whole database"], answer: 0, why: "The model reads the error and can correct its next call. An empty result looks like \"nothing found\"." },
             { question: "The model asks to read order 104512. What must your code check?", options: ["The temperature", "Whether the ID is even", "The length of the prompt", "Whether this user may see that order"], answer: 3, why: "The model can ask for any ID, so permission checks belong in your code." },
+            { question: "Which task suits an agent best?", options: ["Fixing a bug, with tests that show success", "Turning dates into one format", "Paying invoices without review", "Sorting emails into three folders"], answer: 0, why: "The path is unclear, the result is valuable, and tests reveal errors. The formatting and sorting tasks have known steps, and payment errors are costly." },
         ],
     },
     {

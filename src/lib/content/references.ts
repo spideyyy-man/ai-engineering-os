@@ -88,6 +88,11 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "read", title: "How to generate text", by: "Hugging Face", url: "https://huggingface.co/blog/how-to-generate", note: "Greedy search, beam search, top-k and top-p compared." },
         { kind: "read", title: "The Curious Case of Neural Text Degeneration", by: "Holtzman et al., 2019", url: "https://arxiv.org/abs/1904.09751", note: "The paper behind top-p sampling." },
     ],
+    "When tokens cause trouble": [
+        { kind: "video", title: "Let's build the GPT Tokenizer", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=zduSFxRajkE&t=6710s", note: "From 1:51:50: spelling, arithmetic, trailing spaces and glitch tokens, one by one." },
+        { kind: "read", title: "Tokenization counts", by: "Singh and Strouse, 2024", url: "https://arxiv.org/abs/2402.14903", note: "How the direction of digit groups changes arithmetic." },
+        { kind: "read", title: "Fishing for Magikarp", by: "Land and Bartolo, 2024", url: "https://arxiv.org/abs/2405.05417", note: "Finding tokens that a model never learned." },
+    ],
     "Prompts as specifications": [
         { kind: "video", title: "AI prompt engineering: A deep dive", by: "Anthropic", url: "https://www.youtube.com/watch?v=T9aRN5JkmL8&t=737s", note: "From 12:17: how to refine a prompt." },
         { kind: "read", title: "Prompt Engineering Guide", by: "DAIR.AI", url: "https://www.promptingguide.ai/", note: "A reference of prompting techniques with examples." },
@@ -156,6 +161,10 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "video", title: "OWASP LLM01: Prompt Injection Explained", by: "Giskard", url: "https://www.youtube.com/watch?v=zDZqLyhLAa0", note: "An overview of the risk." },
         { kind: "read", title: "The lethal trifecta for AI agents", by: "Simon Willison", url: "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/", note: "Why three abilities together are dangerous." },
         { kind: "read", title: "LLM01: Prompt Injection", by: "OWASP", url: "https://genai.owasp.org/llmrisk/llm01-prompt-injection/", note: "A checklist of ways to reduce the risk." },
+    ],
+    "When to build an agent": [
+        { kind: "video", title: "How We Build Effective Agents", by: "Barry Zhang, Anthropic", url: "https://www.youtube.com/watch?v=D7_ipDqhtwk&t=177s", note: "From 2:57: the four questions. At 7:51: thinking like your agent." },
+        { kind: "read", title: "How we built our multi-agent research system", by: "Anthropic", url: "https://www.anthropic.com/engineering/multi-agent-research-system", note: "When several agents are worth the extra tokens, and when not." },
     ],
     "Managing the context window": [
         { kind: "video", title: "Build Hour: Agent Memory Patterns", by: "OpenAI", url: "https://www.youtube.com/watch?v=WsGVXiWzTpI&t=1213s", note: "From 20:13: context engineering techniques, with a demo." },
