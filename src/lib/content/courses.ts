@@ -802,6 +802,134 @@ Land and Bartolo (2024) searched many models for **glitch tokens**: entries in t
         ],
     },
     {
+        slug: "how-llms-are-trained",
+        title: "How LLMs Are Trained",
+        topic: "LLM training",
+        level: "Intermediate",
+        description: "The three stages between raw web pages and a helpful assistant: pretraining, examples and rewards.",
+        tags: ["Pretraining", "SFT", "RLHF"],
+        lessons: [
+            {
+                title: "Pretraining on the web",
+                keywords: "pre-training pretrain base model web data Common Crawl FineWeb trained ChatGPT",
+                minutes: 11,
+                body: `Training a chat model has three stages. **Pretraining** builds knowledge from a huge amount of text. **Supervised fine-tuning** shows the model how an assistant answers. **Reinforcement learning** lets it practise and rewards what works.
+
+Pretraining comes first and costs by far the most. It starts with raw web pages, and most of the work is throwing things away:
+
+- **Filter addresses**: drop spam, malware and adult sites.
+- **Extract the text**: remove menus, code and layout.
+- **Choose languages**: a model is weak in languages you filter out.
+- **Remove duplicates and personal data**, such as addresses and ID numbers.
+
+Then the training loop repeats one small task: take a window of tokens, predict the **next token**, and adjust the weights so the right one becomes a little more likely. Nobody labels anything, because the text itself holds the answers.
+
+The result is a **base model**. It continues documents. Ask it a question and it may well answer with more questions, because that is what often follows a question on the web.
+
+## Worked example
+
+How long does it take to train a model with 8 billion parameters on 15 trillion tokens? A common estimate is 6 operations per parameter per token:
+
+- Work: 6 x 8 billion x 15 trillion = 7.2 x 10^23 operations.
+- A GPU that sustains 4 x 10^14 operations per second needs 1.8 billion seconds, or **500,000 hours**.
+- With 1,000 such GPUs, that is 500 hours: about **3 weeks**, if nothing breaks.
+
+This is why most teams start from a model that someone else pretrained.
+
+## Common mistakes
+
+- Thinking the model stores its training text like a database. It keeps patterns. Text that appeared often may be recalled word for word, and rare facts are often wrong.
+- Expecting knowledge of recent events. The data ends on some date. Anything later must come through the prompt or a search tool.
+- Testing a model on questions that were in its training data. The score then measures memory.
+
+## What the research shows
+
+The FineWeb team (2024) published such a dataset with every step explained: 15 trillion tokens from 96 snapshots of the web. They also filtered out a smaller, educational part of 1.3 trillion tokens. Models trained on that part did much better on tests of knowledge and reasoning, so **quality** can matter more than size.`,
+            },
+            {
+                title: "From base model to assistant",
+                keywords: "SFT supervised fine-tuning post-training chat template instruct conversations",
+                minutes: 10,
+                body: `A base model continues text. To turn it into an assistant, training goes on with a new dataset: **conversations** with good answers. This is **supervised fine-tuning (SFT)**. The algorithm stays the same, and only the data changes.
+
+People write many of these answers by following long guidelines: be helpful, be truthful, refuse harmful requests. Today other models often draft the answers and people check them. So when a chat model replies, it imitates the kind of answer those guidelines asked for.
+
+A model still sees only one sequence of tokens, so a **chat template** marks who is speaking:
+
+\`\`\`text
+<|im_start|>user
+What is 2 + 2?<|im_end|>
+<|im_start|>assistant
+2 + 2 = 4<|im_end|>
+\`\`\`
+
+The markers are special tokens. To get a reply, your server sends everything up to \`<|im_start|>assistant\` and lets the model continue until it writes \`<|im_end|>\`.
+
+## Worked example
+
+A conversation has 40 tokens: 25 from the user and the markers, and 15 from the assistant.
+
+- During SFT, the loss usually counts only the **15** assistant tokens. The model should learn to answer, not to write the user's questions.
+- The other 25 tokens are still read. They are the context for the answer.
+
+The same data teaches a model to say "I don't know". Ask it questions, find those it keeps getting wrong, and add examples where the right answer is to admit it.
+
+## Common mistakes
+
+- Using the wrong template. Every model family has its own, and a wrong one gives poor answers without any error. Use the template that comes with the tokenizer.
+- Sending chat messages to a base model. Choose the version called "instruct" or "chat".
+- Asking a model who made it, and trusting the reply. Without a system prompt or training examples about itself, it guesses from what it read.
+
+## What the research shows
+
+The LIMA paper (2023) fine-tuned a 65B model on only **1,000** carefully chosen conversations. People judged its answers equal to or better than those of GPT-4 in 43% of cases. The knowledge came from pretraining; the examples mostly taught the style.`,
+            },
+            {
+                title: "Learning from rewards",
+                keywords: "RLHF reinforcement learning human feedback reward model DPO preference reasoning alignment",
+                minutes: 12,
+                body: `Andrej Karpathy compares training to a textbook. Pretraining is reading the chapters, and SFT is studying solved examples. **Reinforcement learning (RL)** is doing the exercises: the model tries, checks the result and repeats what worked.
+
+**When answers can be checked**, as in maths or code:
+
+- Let the model write many solutions to one problem.
+- Check each final answer automatically.
+- Train on the solutions that were right, so similar ones become more likely.
+
+Nobody shows the model how to think. In training like this, models found out for themselves that it helps to write longer solutions, to go back and to check a result.
+
+**When answers cannot be checked**, as in a poem or a summary, people have to judge. They cannot read millions of texts, so they rank a few thousand, and a second network, the **reward model**, learns to predict their choice. The language model then trains against that network. This is **RLHF**, reinforcement learning from human feedback.
+
+## Worked example
+
+Suppose you want 1,000 updates, each with 1,000 prompts and 1,000 answers per prompt. That is **1 billion** answers to judge. With RLHF, people might rank 5 answers for each of 1,000 prompts: **5,000** answers. The reward model judges the rest.
+
+The reward model learns from pairs. If it gives the better answer 2 points and the worse one 1 point:
+
+- The chance it assigns to the human's choice is sigmoid(2 - 1) = **0.73**.
+- The loss is -ln(0.73) = **0.31**. A larger gap in the right direction makes it smaller.
+
+## Common mistakes
+
+- Training against a reward model for too long. It is only an imitation of people. The language model finds texts that score high and make no sense, which is called **reward hacking**.
+- Rewarding what is easy to measure. Reward length, and you get long answers.
+- Assuming RLHF makes a model truthful. It teaches what people prefer, and people sometimes prefer a confident mistake.
+
+## What the research shows
+
+InstructGPT (2022) combined SFT and RLHF. People preferred the answers of a model with **1.3 billion** parameters to those of the original GPT-3 with **175 billion**. Gao et al. (2022) measured the limit: as training pushes the reward model's score up, true quality first rises and then falls. **DPO** (2023) is a simpler alternative that trains on the ranked pairs directly, without a separate reward model.`,
+            },
+        ],
+        quiz: [
+            { question: "What does a model learn to do in pretraining?", options: ["Answer politely", "Predict the next token", "Rank answers", "Call tools"], answer: 1, why: "The text itself provides the right answer for every position, so no labels are needed." },
+            { question: "You ask a base model a question and it replies with more questions. Why?", options: ["It continues text as a web page might", "Its temperature is 0", "It was trained with RLHF", "Its context is full"], answer: 0, why: "A base model imitates documents. It becomes an assistant only after training on conversations." },
+            { question: "What changes between pretraining and supervised fine-tuning?", options: ["The network", "The loss formula", "The tokenizer's alphabet", "The data"], answer: 3, why: "It is the same next-token training, now on conversations with good answers." },
+            { question: "Why does a chat template matter?", options: ["It shortens the prompt", "It hides the system prompt", "It marks who is speaking, in the form the model was trained on", "It translates the message"], answer: 2, why: "The model sees one sequence of tokens. A wrong template gives input unlike anything it saw in training." },
+            { question: "Why does RLHF use a reward model?", options: ["People cannot judge enough answers", "People always disagree", "It writes better poems", "It removes the need for people"], answer: 0, why: "Training needs far more judgements than people can give, so a network learns to predict them from a few thousand rankings." },
+            { question: "Scores from the reward model keep rising, but the answers turn into nonsense. What happened?", options: ["The learning rate was zero", "The tokenizer broke", "The model forgot how to count", "Reward hacking"], answer: 3, why: "The language model found texts that fool the reward model. Stop earlier, and check samples with people." },
+        ],
+    },
+    {
         slug: "prompting",
         title: "Prompting and Structured Output",
         topic: "Prompting",

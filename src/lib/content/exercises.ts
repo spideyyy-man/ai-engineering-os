@@ -413,6 +413,62 @@ function crossEntropy(probs, target) {
         ],
     },
 
+    /* ---------- How LLMs Are Trained ---------- */
+    "Pretraining on the web": {
+        task: "Write `cleanPages(pages, minWords)`. Drop pages with fewer than `minWords` words, and drop duplicates. Two pages are duplicates if they differ only in capital letters and spacing. Keep the first one, unchanged.",
+        starter: `function cleanPages(pages, minWords) {
+  // Compare a normalised copy, but return the original
+  return [...new Set(pages)];
+}`,
+        solution: `function cleanPages(pages, minWords) {
+  const seen = new Set();
+  return pages.filter((page) => {
+    const words = page.toLowerCase().split(/\\s+/).filter(Boolean);
+    const key = words.join(" ");
+    if (words.length < minWords || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}`,
+        checks: [
+            ['cleanPages(["Tides follow the moon", "tides  follow the MOON"], 2)', ["Tides follow the moon"]],
+            ['cleanPages(["Login", "How to bake bread"], 3)', ["How to bake bread"]],
+            ['cleanPages([" a b ", "a b c"], 2)', [" a b ", "a b c"]],
+            ['cleanPages(["", "one"], 1)', ["one"]],
+        ],
+    },
+    "From base model to assistant": {
+        task: "Write `toPrompt(messages)`. Each message has a `role` and `content`. Write each one as `<|im_start|>role`, a new line, the content and `<|im_end|>`, followed by a new line. End with `<|im_start|>assistant` and a new line, so the model writes the next turn.",
+        starter: `function toPrompt(messages) {
+  return messages.map((m) => m.role + ": " + m.content).join("\\n");
+}`,
+        solution: `function toPrompt(messages) {
+  const turns = messages.map((m) => "<|im_start|>" + m.role + "\\n" + m.content + "<|im_end|>\\n");
+  return turns.join("") + "<|im_start|>assistant\\n";
+}`,
+        checks: [
+            ['toPrompt([{ role: "user", content: "Hi" }])', "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"],
+            ['toPrompt([{ role: "system", content: "Be brief." }, { role: "user", content: "Hi" }])', "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"],
+            ["toPrompt([])", "<|im_start|>assistant\n"],
+        ],
+    },
+    "Learning from rewards": {
+        task: "Write `preferenceLoss(better, worse)`, the loss of a reward model on one pair. The inputs are its scores for the answer people preferred and for the other one. Take the sigmoid of the difference, and return minus its natural logarithm.",
+        starter: `function preferenceLoss(better, worse) {
+  // sigmoid(x) = 1 / (1 + Math.exp(-x))
+  return worse - better;
+}`,
+        solution: `function preferenceLoss(better, worse) {
+  const chance = 1 / (1 + Math.exp(worse - better));
+  return -Math.log(chance);
+}`,
+        checks: [
+            ["Number(preferenceLoss(1, 1).toFixed(3))", 0.693],
+            ["Number(preferenceLoss(2, 1).toFixed(3))", 0.313],
+            ["Number(preferenceLoss(1, 2).toFixed(3))", 1.313],
+            ["Number(preferenceLoss(3, 0).toFixed(3))", 0.049],
+        ],
+    },
     /* ---------- Prompting and Structured Output ---------- */
     "Prompts as specifications": {
         task: "Write `fillTemplate(template, values)`. Replace each `{{name}}` with its value. If a value is missing, throw an error instead of sending a broken prompt. Text inside a value must not be filled in again.",

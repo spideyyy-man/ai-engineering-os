@@ -93,6 +93,22 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "read", title: "Tokenization counts", by: "Singh and Strouse, 2024", url: "https://arxiv.org/abs/2402.14903", note: "How the direction of digit groups changes arithmetic." },
         { kind: "read", title: "Fishing for Magikarp", by: "Land and Bartolo, 2024", url: "https://arxiv.org/abs/2405.05417", note: "Finding tokens that a model never learned." },
     ],
+    "Pretraining on the web": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=60s", note: "From 1:00: collecting and cleaning web text. Training starts at 15:05." },
+        { kind: "read", title: "FineWeb: decanting the web for the finest text data at scale", by: "Hugging Face", url: "https://huggingface.co/spaces/HuggingFaceFW/blogpost-fineweb-v1", note: "Every filtering step, with experiments that show what it changed." },
+        { kind: "read", title: "The FineWeb Datasets", by: "Penedo et al., 2024", url: "https://arxiv.org/abs/2406.17557", note: "The paper about the dataset." },
+    ],
+    "From base model to assistant": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=3629s", note: "From 1:00:29: conversations as training data, and how they become tokens." },
+        { kind: "read", title: "Chat templates", by: "Hugging Face", url: "https://huggingface.co/docs/transformers/chat_templating", note: "How to apply the right template in code." },
+        { kind: "read", title: "LIMA: Less Is More for Alignment", by: "Zhou et al., 2023", url: "https://arxiv.org/abs/2305.11206", note: "What 1,000 good examples can do." },
+    ],
+    "Learning from rewards": [
+        { kind: "video", title: "Deep Dive into LLMs like ChatGPT", by: "Andrej Karpathy", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI&t=7896s", note: "From 2:11:36: practice problems for models. Human feedback starts at 2:48." },
+        { kind: "read", title: "Illustrating Reinforcement Learning from Human Feedback", by: "Hugging Face", url: "https://huggingface.co/blog/rlhf", note: "The three steps as diagrams." },
+        { kind: "read", title: "Training language models to follow instructions with human feedback", by: "Ouyang et al., 2022", url: "https://arxiv.org/abs/2203.02155", note: "The InstructGPT paper." },
+        { kind: "read", title: "Scaling Laws for Reward Model Overoptimization", by: "Gao et al., 2022", url: "https://arxiv.org/abs/2210.10760", note: "What happens when training pushes a reward model too far." },
+    ],
     "Prompts as specifications": [
         { kind: "video", title: "AI prompt engineering: A deep dive", by: "Anthropic", url: "https://www.youtube.com/watch?v=T9aRN5JkmL8&t=737s", note: "From 12:17: how to refine a prompt." },
         { kind: "read", title: "Prompt Engineering Guide", by: "DAIR.AI", url: "https://www.promptingguide.ai/", note: "A reference of prompting techniques with examples." },
