@@ -1282,6 +1282,142 @@ You can also **route**: the small model answers first, and only failures caught 
         ],
     },
     {
+        slug: "image-generation",
+        title: "Image Generation with Diffusion",
+        topic: "Image generation",
+        level: "Advanced",
+        description: "How a model turns random noise into the picture you asked for, and what its settings really do.",
+        tags: ["Diffusion", "CLIP", "Guidance"],
+        lessons: [
+            {
+                title: "Matching pictures and words",
+                keywords: "CLIP contrastive learning zero-shot image text embedding",
+                minutes: 9,
+                body: `Before a model can draw what you describe, it needs a link between words and pictures. **CLIP** (2021) learned one from 400 million images with captions.
+
+It has two encoders, one for images and one for text. Both give a vector of the same size, and training pulls matching pairs together:
+
+- Take a batch of images and their captions.
+- Compare **every** image with **every** caption, using cosine similarity.
+- Raise the similarity of the real pairs and lower all the others.
+
+This is **contrastive learning**. No one labels anything beyond the captions, and the wrong pairs in the batch serve as the bad examples.
+
+The result is one space for both kinds of input. You can search photos with a sentence, or classify an image without training: write a caption for each class and pick the closest one. That is called **zero-shot** classification.
+
+## Worked example
+
+A batch has 3 images and 3 captions. That gives 3 x 3 = **9 pairs**: 3 real ones and 6 wrong ones. With 1,000 images there are 1,000 real pairs and 999,000 wrong ones, which is why large batches help.
+
+Now classify a photo. Its similarities are 0.30 with "a photo of a cat", 0.22 with "a photo of a dog" and 0.15 with "a photo of a car":
+
+- The gaps look small, but CLIP multiplies the scores, by up to 100, before softmax: 30, 22 and 15.
+- Softmax then gives the cat more than **99.9%**.
+
+## Common mistakes
+
+- Reading a similarity of 0.30 as "30% sure". Only the comparison between captions means something.
+- Using a bare word as the caption. "A photo of a crane, a type of bird" is clearer than "crane".
+- Expecting it to count or to understand positions. Captions rarely say how many things there are or what is on the left.
+- Forgetting that it learned from the web, with the stereotypes that are found there.
+
+## What the research shows
+
+Radford et al. (2021) reported that CLIP matched the accuracy of the original ResNet-50 on ImageNet **without** using any of the labelled examples that ResNet-50 was trained on.`,
+            },
+            {
+                title: "From noise to image",
+                keywords: "diffusion model denoising DDPM DDIM stable diffusion sampler steps",
+                minutes: 12,
+                body: `A **diffusion model** learns to undo damage. In training:
+
+- Take a real image and mix it with random noise. Sometimes add a little, sometimes so much that nothing is left.
+- Give the network the noisy image and the noise level.
+- Ask it to predict **all the noise** that was added, not only the last bit.
+
+To make a new image, start with pure noise. The network predicts the noise, you remove a part of it, and repeat. Early steps decide the layout, and late steps add detail.
+
+Why not remove everything at once? From pure noise, many images are possible, and the network's best guess is close to their **average**. An average of many pictures is a blur. Small steps let it commit to one of them.
+
+Working on every pixel is slow. **Latent diffusion** first compresses the image with an autoencoder, runs all the steps on the small version, and expands the result at the end.
+
+## Worked example
+
+Take one pixel with the value 0.5 and noise of -0.5. At this level the mix keeps 0.6 of the image and adds 0.8 of the noise:
+
+- Noisy value: 0.6 x 0.5 + 0.8 x (-0.5) = **-0.1**.
+- If the network predicts the noise correctly, we can solve for the original: (-0.1 - 0.8 x (-0.5)) / 0.6 = **0.5**.
+
+The two factors belong together: 0.6 squared plus 0.8 squared is 1, so the overall spread of the values stays the same.
+
+And the size: an image of 512 x 512 pixels with 3 colours has 786,432 numbers. Stable Diffusion's compressed version is 64 x 64 x 4 = 16,384 numbers, **48 times** fewer.
+
+## Common mistakes
+
+- Always using more steps. After a point the image hardly changes, and each step costs a full run of the network.
+- Comparing prompts with different random seeds. Fix the seed, or you cannot tell what the prompt changed.
+- Asking for a size far from the one used in training. Older models then repeat the subject.
+
+## What the research shows
+
+Ho et al. (2020) made diffusion practical with the training rule above, but creating an image took many steps with fresh noise added in each. **DDIM** (2020) uses the same trained network without that extra noise, and was **10 to 50 times** faster.`,
+            },
+            {
+                title: "Steering with a prompt",
+                keywords: "classifier-free guidance scale CFG negative prompt text-to-image conditioning",
+                minutes: 10,
+                body: `So far the model draws *something* realistic. To make it draw what you want, the prompt becomes vectors, and the network receives them at every step, usually through **cross-attention**: the image parts ask, and the words answer.
+
+That alone is often too weak. The model can make a realistic picture and quietly ignore half of the prompt. **Classifier-free guidance** fixes this by asking twice:
+
+- once **with** the prompt,
+- once **without** it.
+
+The difference between the two answers is the effect of your words. Multiply it and add it back:
+
+\`\`\`python
+guided = without + scale * (with_prompt - without)
+\`\`\`
+
+For this to work, the prompt is left out of some training examples, so one network learns both cases.
+
+A **negative prompt** takes the place of the empty one. The model is then pushed away from what you wrote there.
+
+## Worked example
+
+For one value, the network predicts 0.2 without the prompt and 0.5 with it:
+
+- Scale 0 gives 0.2: the prompt is ignored.
+- Scale 1 gives 0.5: ordinary conditioning.
+- Scale 7.5 gives 0.2 + 7.5 x 0.3 = **2.45**: far past both, in the direction of the prompt.
+
+Each step now needs two predictions. An image with 30 steps takes **60** of them, which is why some newer models are trained to need fewer steps or no second pass.
+
+## Choosing a scale
+
+For Stable Diffusion, 7 to 8.5 is a common choice. Lower values give more variety and follow the prompt less. Very high values give harsh colours and images that look alike. Other models use other ranges, so start from the documented default.
+
+## Common mistakes
+
+- Raising the scale to repair an unclear prompt. Say what should be in the picture first.
+- Writing "no people" in the main prompt. The word "people" can bring them in. Put it in the negative prompt, if the model has one.
+- Publishing results without checks. Look at text and hands, and at whether the image copies a real person or a brand. Label generated images where people could be misled.
+
+## What the research shows
+
+Ho and Salimans (2022) showed that this mix of two predictions trades variety for quality, much as a low temperature does for text. Before that, the same effect needed a separately trained image classifier.`,
+            },
+        ],
+        quiz: [
+            { question: "What does CLIP learn from the wrong pairs in a batch?", options: ["Nothing, they are skipped", "To write captions", "To push images and captions that do not match apart", "To add noise"], answer: 2, why: "Contrastive learning raises the similarity of real pairs and lowers it for all others." },
+            { question: "A batch has 50 images with captions. How many pairs are wrong?", options: ["50", "100", "2,500", "2,450"], answer: 3, why: "50 x 50 is 2,500 pairs, and 50 of them are real." },
+            { question: "What does the network in a diffusion model usually predict?", options: ["The noise in the image", "The next word", "The file size", "The class of the image"], answer: 0, why: "Once you know the noise, you can remove some of it and get closer to a clean image." },
+            { question: "Why is a single large step from pure noise blurry?", options: ["The seed is wrong", "The guess is close to an average of many images", "The autoencoder is off", "The prompt is too long"], answer: 1, why: "Many images fit pure noise, and their average looks like a blur. Small steps settle on one of them." },
+            { question: "Without the prompt the model predicts 1, with it 3. What does a guidance scale of 2 give?", options: ["3", "4", "5", "6"], answer: 2, why: "1 + 2 x (3 - 1) = 5." },
+            { question: "What is the price of classifier-free guidance?", options: ["A second model for the colours", "Smaller images", "It works only in English", "Two predictions in every step"], answer: 3, why: "Each step needs one prediction with the prompt and one without it." },
+        ],
+    },
+    {
         slug: "fine-tuning",
         title: "Fine-Tuning with LoRA",
         topic: "Fine-tuning",

@@ -637,6 +637,58 @@ function crossEntropy(probs, target) {
         ],
     },
 
+    /* ---------- Image Generation with Diffusion ---------- */
+    "Matching pictures and words": {
+        task: "Write `classify(image, labels)`. `labels` maps each caption to its vector. Return the caption whose vector has the highest cosine similarity to `image`. The vectors do not all have the same length, so divide by it.",
+        starter: `function classify(image, labels) {
+  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+  const names = Object.keys(labels);
+  return names.reduce((best, n) => (dot(image, labels[n]) > dot(image, labels[best]) ? n : best));
+}`,
+        solution: `function classify(image, labels) {
+  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+  const cosine = (a, b) => dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b));
+  const names = Object.keys(labels);
+  return names.reduce((best, n) => (cosine(image, labels[n]) > cosine(image, labels[best]) ? n : best));
+}`,
+        checks: [
+            ["classify([1, 0], { cat: [1, 0], dog: [0, 1] })", "cat"],
+            ["classify([1, 0], { cat: [1, 0], dog: [5, 5] })", "cat"],
+            ["classify([3, 4], { car: [10, 0], tree: [0.6, 0.8] })", "tree"],
+            ["classify([-1, 2], { sun: [1, 1], moon: [-2, 4] })", "moon"],
+        ],
+    },
+    "From noise to image": {
+        task: "Write `estimateOriginal(noisy, noise, keep)`. A noisy image was made as `Math.sqrt(keep) * original + Math.sqrt(1 - keep) * noise`, for each pixel. Given the noisy pixels and the predicted noise, return the original pixels.",
+        starter: `function estimateOriginal(noisy, noise, keep) {
+  return noisy.map((x, i) => x - noise[i]);
+}`,
+        solution: `function estimateOriginal(noisy, noise, keep) {
+  const signal = Math.sqrt(keep);
+  const spread = Math.sqrt(1 - keep);
+  return noisy.map((x, i) => (x - spread * noise[i]) / signal);
+}`,
+        checks: [
+            ["estimateOriginal([-0.1], [-0.5], 0.36).map((x) => Number(x.toFixed(3)))", [0.5]],
+            ["estimateOriginal([1.1, 0.6], [1, 0], 0.36).map((x) => Number(x.toFixed(3)))", [0.5, 1]],
+            ["estimateOriginal([0.25, 0.75], [9, 9], 1)", [0.25, 0.75]],
+        ],
+    },
+    "Steering with a prompt": {
+        task: "Write `guide(without, withPrompt, scale)`. For each value, start from the prediction without the prompt and add `scale` times the difference that the prompt makes.",
+        starter: `function guide(without, withPrompt, scale) {
+  return withPrompt.map((x) => x * scale);
+}`,
+        solution: `function guide(without, withPrompt, scale) {
+  return without.map((x, i) => x + scale * (withPrompt[i] - x));
+}`,
+        checks: [
+            ["guide([1], [3], 2)", [5]],
+            ["guide([1, 2], [3, 1], 0)", [1, 2]],
+            ["guide([1, 2], [3, 1], 1)", [3, 1]],
+            ["guide([4, 0], [4, 1], 8)", [4, 8]],
+        ],
+    },
     /* ---------- Fine-Tuning with LoRA ---------- */
     "When to fine-tune": {
         task: "Write `breakEven(trainingCost, promptCost, tunedCost)`. Fine-tuning costs `trainingCost` once, then `tunedCost` per request instead of `promptCost`. Return the smallest whole number of requests at which the total cost is no higher than prompting, or `null` if it never pays off.",

@@ -24,6 +24,7 @@ export const ROADMAP: RoadmapNode[] = [
     { id: "rag", title: "RAG", stage: "LLM applications", requires: ["prompting", "embeddings"], course: "rag", description: "Ground answers in your own documents and measure retrieval separately from generation." },
     { id: "reasoning", title: "Reasoning & vision", stage: "LLM applications", requires: ["transformers", "prompting"], course: "reasoning-and-vision", description: "Models that think first, models that see, and how to choose one." },
     { id: "fine-tuning", title: "Fine-tuning", stage: "Advanced", requires: ["transformers", "prompting"], course: "fine-tuning", description: "Teach behaviour with LoRA, and know when a prompt is enough." },
+    { id: "images", title: "Image generation", stage: "Advanced", requires: ["nn", "embeddings"], course: "image-generation", description: "Diffusion from noise to picture, CLIP, and what the guidance scale does." },
     { id: "agents", title: "Agents", stage: "Advanced", requires: ["prompting"], course: "agents", description: "Tool calling, agent loops, step limits and prompt-injection defences." },
     { id: "context", title: "Context & MCP", stage: "Advanced", requires: ["rag", "agents"], course: "context-and-mcp", description: "What the model sees, memory between sessions, and the Model Context Protocol." },
     { id: "production", title: "Production", stage: "Advanced", requires: ["rag"], course: "llm-production", description: "Evals, latency, cost, monitoring and safe rollouts." },

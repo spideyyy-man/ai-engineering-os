@@ -151,6 +151,22 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "video", title: "How to Choose the Right LLM for Your Project", by: "Marina Wyss", url: "https://www.youtube.com/watch?v=n4NokjyAklg&t=919s", note: "From 15:19: a decision matrix. The models named change quickly." },
         { kind: "read", title: "Your AI Product Needs Evals", by: "Hamel Husain", url: "https://hamel.dev/blog/posts/evals/", note: "How to build the test set you need for a fair comparison." },
     ],
+    "Matching pictures and words": [
+        { kind: "video", title: "But how do AI images and videos actually work?", by: "Welch Labs for 3Blue1Brown", url: "https://www.youtube.com/watch?v=iv-5mZ_9CPY&t=238s", note: "From 3:58: how CLIP is trained, and arithmetic with its vectors." },
+        { kind: "read", title: "CLIP: Connecting text and images", by: "OpenAI", url: "https://openai.com/index/clip/", note: "The idea, the results and the known limits." },
+        { kind: "read", title: "Learning Transferable Visual Models From Natural Language Supervision", by: "Radford et al., 2021", url: "https://arxiv.org/abs/2103.00020", note: "The CLIP paper." },
+    ],
+    "From noise to image": [
+        { kind: "video", title: "But how do AI images and videos actually work?", by: "Welch Labs for 3Blue1Brown", url: "https://www.youtube.com/watch?v=iv-5mZ_9CPY&t=505s", note: "From 8:25: diffusion shown with points on a spiral, and why skipping steps blurs the result." },
+        { kind: "read", title: "The Illustrated Stable Diffusion", by: "Jay Alammar", url: "https://jalammar.github.io/illustrated-stable-diffusion/", note: "All the parts of an image generator as pictures." },
+        { kind: "read", title: "The Annotated Diffusion Model", by: "Hugging Face", url: "https://huggingface.co/blog/annotated-diffusion", note: "The first practical version in PyTorch, line by line." },
+        { kind: "read", title: "Denoising Diffusion Implicit Models", by: "Song et al., 2020", url: "https://arxiv.org/abs/2010.02502", note: "The faster way to create images." },
+    ],
+    "Steering with a prompt": [
+        { kind: "video", title: "But how do AI images and videos actually work?", by: "Welch Labs for 3Blue1Brown", url: "https://www.youtube.com/watch?v=iv-5mZ_9CPY&t=1665s", note: "From 27:45: why the prompt alone is not enough, and how guidance helps." },
+        { kind: "read", title: "Stable Diffusion with Diffusers", by: "Hugging Face", url: "https://huggingface.co/blog/stable_diffusion", note: "Seeds, steps and guidance scale in code." },
+        { kind: "read", title: "Classifier-Free Diffusion Guidance", by: "Ho and Salimans, 2022", url: "https://arxiv.org/abs/2207.12598", note: "The paper behind the guidance scale." },
+    ],
     "When to fine-tune": [
         { kind: "video", title: "Prompt Engineering, RAG, and Fine-tuning", by: "Mark Hennings", url: "https://www.youtube.com/watch?v=YVWxbHJakgg&t=383s", note: "From 6:23: what fine-tuning does, and common misconceptions." },
         { kind: "read", title: "Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?", by: "Gekhman et al., 2024", url: "https://arxiv.org/abs/2405.05904", note: "A controlled test of teaching new facts." },
