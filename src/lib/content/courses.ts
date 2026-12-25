@@ -1978,6 +1978,55 @@ A careful rollout could look like this:
 
 AWS simulated many clients competing for the same resource. Waiting longer after each failure was not enough, because the retries still came in waves. Adding randomness spread them out, and many AWS client libraries now do this for you.`,
             },
+            {
+                title: "Prompt caching",
+                keywords: "prompt caching cache hit rate prefix cached tokens cache breakpoint",
+                minutes: 11,
+                body: `A model keeps nothing between calls, so an agent sends its whole history again at **every step**. Most of that text was already processed a moment ago.
+
+A **prompt cache** keeps the model's work on the start of a prompt: the keys and values from attention, not the answer. If the next request begins with exactly the same tokens, that part is read from the cache. It costs less, and the first word arrives sooner. The answer itself is still generated fresh.
+
+The rule to remember is **exact prefix**. Each token's values depend on everything before it, so the first difference ends the match, and everything after it is processed again.
+
+## Order your prompt
+
+Put what never changes first and what changes most last:
+
+1. Tool definitions
+2. System instructions
+3. Long documents
+4. The conversation, where you only add to the end
+5. The date, the user's name and other changing details
+
+## Worked example
+
+Prices differ by provider and model. Here, writing to the cache costs 1.25 times the normal input price and reading costs 0.1 times, which are common rates on Claude.
+
+An agent starts with 10,000 tokens of tools and instructions. It takes 10 steps, and each step after the first adds 1,000 tokens. In total it sends **145,000** input tokens:
+
+- **Without a cache**: 145,000 tokens at the full price.
+- **With a cache**: it writes 19,000 tokens and reads 126,000. That costs as much as 19,000 x 1.25 + 126,000 x 0.1 = **36,350** normal tokens, or 75% less.
+- **With the current time in the first line**: nothing ever matches, and every step writes everything again. That costs as much as 145,000 x 1.25 = **181,250** tokens, or 25% **more** than no cache.
+
+One changing line decides between the best and the worst case.
+
+## Check that it works
+
+A cache miss gives no error. The answer looks the same, and only the bill changes. The response reports how many input tokens were read from the cache, so log that number and watch the **hit rate**: cached tokens divided by all input tokens.
+
+## Common mistakes
+
+- Adding or removing tools in the middle of a task. Tools come first, so everything after them is lost.
+- Building the prompt in a random order, for example from an unsorted list. The same content in another order is a different prefix.
+- Shortening old messages at every step. Each change breaks the match, so compact rarely and in one go.
+- Forgetting that entries expire. The default on Claude is 5 minutes, and a pause for lunch means paying for the write again.
+- Expecting short prompts to be cached. Providers set a minimum, often between 512 and 4,096 tokens.
+- Sending 20 parallel requests at once with a cold cache. Send one, wait until its answer starts, and then send the rest.
+
+## What the research shows
+
+The security company ProjectDiscovery (2026) described how it moved changing text out of the start of its agent's prompts. Its hit rate went from **7% to 84%**, and its model costs fell by **59%**. This is one company's own report, so measure your own case.`,
+            },
         ],
         quiz: [
             { question: "What should you do before trusting a model as a grader?", options: ["Compare it with human labels", "Raise its temperature", "Fine-tune it", "Give it a 1–100 scale"], answer: 0, why: "Only a comparison with human judgement shows whether the grader's scores mean anything." },
@@ -1986,6 +2035,7 @@ AWS simulated many clients competing for the same resource. Waiting longer after
             { question: "Which error is worth retrying?", options: ["Invalid request", "Rate limit reached", "Wrong API key", "Unknown model name"], answer: 1, why: "A rate limit passes with time. The other three fail in the same way until you change something." },
             { question: "Input costs 2 dollars and output 10 dollars per million tokens. What do 1,000 input and 500 output tokens cost?", options: ["0.0070 dollars", "0.0120 dollars", "0.0015 dollars", "0.0700 dollars"], answer: 0, why: "Input is 1,000 x 2 / 1,000,000 = 0.002 and output is 500 x 10 / 1,000,000 = 0.005." },
             { question: "Why add a random delay to retries?", options: ["To save tokens", "To hide the error", "To make logs shorter", "So clients do not all retry at once"], answer: 3, why: "If everyone retries at the same moment, the service is overloaded again." },
+            { question: "The current time is in the first line of a long prompt. What does the prompt cache do?", options: ["It saves the most money", "It ignores the time", "It returns the old answer", "It never finds a match"], answer: 3, why: "A cache needs an identical start. If the first line differs, everything after it is processed again." },
         ],
     },
     {
