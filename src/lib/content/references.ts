@@ -198,6 +198,11 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "video", title: "How We Build Effective Agents", by: "Barry Zhang, Anthropic", url: "https://www.youtube.com/watch?v=D7_ipDqhtwk&t=177s", note: "From 2:57: the four questions. At 7:51: thinking like your agent." },
         { kind: "read", title: "How we built our multi-agent research system", by: "Anthropic", url: "https://www.anthropic.com/engineering/multi-agent-research-system", note: "When several agents are worth the extra tokens, and when not." },
     ],
+    "Designing tools for agents": [
+        { kind: "video", title: "The #1 Mistake Building MCP Tools", by: "Sam Partee, Agentic AI Foundation", url: "https://www.youtube.com/watch?v=q1CG02bYEqY&t=81s", note: "From 1:21: why endpoints make poor tools. The speaker's company sells tools for agents." },
+        { kind: "read", title: "Writing effective tools for agents", by: "Anthropic", url: "https://www.anthropic.com/engineering/writing-tools-for-agents", note: "Principles, with examples of good and bad results and errors." },
+        { kind: "read", title: "Advanced tool use", by: "Anthropic", url: "https://www.anthropic.com/engineering/advanced-tool-use", note: "The source of the figures on tool search." },
+    ],
     "Managing the context window": [
         { kind: "video", title: "Build Hour: Agent Memory Patterns", by: "OpenAI", url: "https://www.youtube.com/watch?v=WsGVXiWzTpI&t=1213s", note: "From 20:13: context engineering techniques, with a demo." },
         { kind: "read", title: "Effective context engineering for AI agents", by: "Anthropic", url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", note: "Compaction, notes and sub-agents in detail." },
