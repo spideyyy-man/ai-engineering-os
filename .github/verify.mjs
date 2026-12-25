@@ -48,7 +48,7 @@ const text = (s) => page.getByText(s, { exact: false }).first().waitFor();
 const click = (name, exact = false) => page.getByRole("button", { name, exact }).first().click();
 
 await step("empty states for a new learner", async () => {
-    await go(""); await text("Suggested next course"); await text("of 46"); await text("Start a course to see these.");
+    await go(""); await text("Suggested next course"); await text("of 48"); await text("Start a course to see these.");
     await go("courses/in-progress"); await text("No Active Courses");
     await go("courses/completed"); await text("No Completed Courses");
     await go("analytics"); await text("Nothing to chart yet");
@@ -88,6 +88,20 @@ await step("the new courses work", async () => {
     await go("courses/context-and-mcp"); await page.getByRole("button", { name: "Model Context Protocol" }).first().click();
     await text("tools/list"); await text("Context And MCP"); await go("courses/reasoning-and-vision"); await page.getByRole("button", { name: "Choosing a model" }).first().click(); await text("0.045"); expect((await page.locator("main ol li").count()) === 4, "numbered list"); await page.screenshot({ path: "shots/choose-lesson.png", fullPage: true });
     await go("roadmap"); await page.getByRole("button", { name: /^Context & MCP/ }).waitFor(); await page.getByRole("button", { name: /^Running models/ }).waitFor();
+});
+await step("the lessons on tokens and agents work", async () => {
+    for (const [route, title, phrase, code] of [
+        ["courses/transformers", "When tokens cause trouble", "glitch tokens", "function groupDigits(d) { const g = []; for (let e = d.length; e > 0; e -= 3) g.unshift(d.slice(Math.max(0, e - 3), e)); return g; }"],
+        ["courses/agents", "When to build an agent", "46,500", "function stepsWithinBudget(b, s, a) { let n = 0; while (s <= b) { b -= s; s += a; n++; } return n; }"],
+    ]) {
+        await go(route); await page.getByRole("button", { name: title }).first().click(); await text(phrase);
+        await click("Check code"); await page.getByText(/[0-3] of 4 checks passed/).waitFor();
+        await page.getByLabel("Your code").fill(code); await click("Check code"); await text("All checks passed. Well done!");
+        await page.screenshot({ path: `shots/lesson-${route.split("/")[1]}.png`, fullPage: true });
+        const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+        for (const x of violations) console.log(`AXE lesson ${x.id} x${x.nodes.length}: ${x.nodes[0].html.slice(0, 200)}`);
+    }
+    await go("ai-tutor"); await page.getByLabel("Your message").fill("why can't models count letters?"); await page.keyboard.press("Enter"); await page.getByRole("log").getByText("When tokens cause trouble").first().waitFor();
 });
 await step("lessons list their sources", async () => {
     await go("courses/rag"); await page.getByRole("button", { name: "The RAG pipeline and chunking" }).click();
