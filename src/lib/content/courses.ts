@@ -1693,6 +1693,48 @@ When an agent does something strange, read exactly what it received: the prompt,
 
 Anthropic (2025) reported that its agents use about **4 times** as many tokens as a chat, and its multi-agent research system about **15 times** as many. That system paid off for broad research with many independent searches. It fitted tasks such as coding less well, because their parts depend on each other.`,
             },
+            {
+                title: "Designing tools for agents",
+                keywords: "tool design writing good tools API wrapper tool description error message tool search namespacing",
+                minutes: 11,
+                body: `An API is made for a programmer, who reads the documentation once and writes code that calls it in the right order. An agent chooses its next call again at every step, and it pays for every token that comes back. So a good API is often a poor set of tools.
+
+## Build around tasks, not endpoints
+
+Suppose "schedule a call with Jane" needs five endpoints: find the user, get her ID, list her events, find a gap, create the event. Give the agent one \`schedule_call\` tool instead, and let your code do the five steps. Code does them in the right order every time.
+
+## Return what helps
+
+- **Search instead of list.** \`search_contacts("Jane")\` beats a tool that returns every contact.
+- **Readable values.** Names say more to a model than long random IDs. Return an ID only if a later call needs it.
+- **A limit, with a hint.** "Showing 5 of 120. Add a surname to narrow it down" tells the agent what to do next.
+- **Errors that explain.** Say what was wrong and show a correct example.
+
+## Write the description with care
+
+Explain the tool as you would to a new colleague: what it does, when to use it and when not to, and what the inputs look like. Name inputs clearly, such as \`user_id\` and not \`user\`. If tools from several services come together, a prefix such as \`calendar_search\` keeps them apart.
+
+## Worked example
+
+**Fewer steps.** Say an agent makes each call correctly 90% of the time. A chain of five calls all goes right in only 0.9 x 0.9 x 0.9 x 0.9 x 0.9 = **59%** of runs. With one tool that does all five steps, there is a single choice to get right: **90%**.
+
+**Smaller results.** An address book has 2,000 contacts of about 50 tokens each. Listing them costs 100,000 tokens. A search that returns the best 5 costs **250**.
+
+## Too many tools
+
+Every definition takes up context, and similar tools are easy to confuse. First remove tools that nobody needs and merge those that overlap. If you still have dozens, some platforms offer **tool search**: the agent sees one search tool and loads the few definitions it needs.
+
+## Common mistakes
+
+- Turning a whole API into tools automatically.
+- Hiding two very different actions in one tool, such as reading and deleting. Keep risky actions separate, so that you can ask a person to approve them.
+- Changing a description without a test. Run the same tasks before and after, and read which tools were called.
+- Skipping normal unit tests. The code inside a tool must work every time.
+
+## What the research shows
+
+Anthropic (2025) counted 58 tools from five common services: their definitions used about **55,000 tokens** before the conversation began. With tool search, accuracy in its internal tests with large tool collections rose from 49% to **74%** for one model and from 79.5% to **88.1%** for a newer one. These are the company's own tests of its own feature, so measure on your tasks.`,
+            },
         ],
         quiz: [
             { question: "Who executes a tool call?", options: ["The model", "Your code", "The tokenizer", "The vector database"], answer: 1, why: "The model only returns a tool name and arguments. Your code decides whether to run it, and runs it." },
@@ -1702,6 +1744,7 @@ Anthropic (2025) reported that its agents use about **4 times** as many tokens a
             { question: "A tool gets a bad argument. What should it return?", options: ["A clear error that says how to fix the call", "An empty string", "A made-up result", "The whole database"], answer: 0, why: "The model reads the error and can correct its next call. An empty result looks like \"nothing found\"." },
             { question: "The model asks to read order 104512. What must your code check?", options: ["The temperature", "Whether the ID is even", "The length of the prompt", "Whether this user may see that order"], answer: 3, why: "The model can ask for any ID, so permission checks belong in your code." },
             { question: "Which task suits an agent best?", options: ["Fixing a bug, with tests that show success", "Turning dates into one format", "Paying invoices without review", "Sorting emails into three folders"], answer: 0, why: "The path is unclear, the result is valuable, and tests reveal errors. The formatting and sorting tasks have known steps, and payment errors are costly." },
+            { question: "Your API needs five calls to schedule a meeting. What should the agent get?", options: ["Five tools, one for each call", "One tool that schedules a meeting", "The API documentation", "A larger model"], answer: 1, why: "Code can run the five steps in a fixed order. The agent then makes one choice instead of five that must all be right." },
         ],
     },
     {
