@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
 
 const BASE = "http://localhost:8080/ai-engineering-os";
-const ROUTES = ["", "roadmap", "courses", "courses/rag", "courses/maths-for-ai", "courses/context-and-mcp", "courses/running-models", "courses/reasoning-and-vision", "courses/autograd-from-scratch", "courses/evals-in-practice", "courses/how-llms-are-trained", "courses/image-generation", "courses/transformers", "courses/agents", "courses/in-progress", "courses/completed", "ai-tutor", "labs", "labs/code", "labs/notebook", "labs/rag", "labs/fine-tuning", "playground", "playground/model", "playground/embedding", "playground/tokenizer", "projects", "research", "interview", "analytics", "profile", "settings"];
+const ROUTES = ["", "roadmap", "courses", "courses/rag", "courses/maths-for-ai", "courses/context-and-mcp", "courses/running-models", "courses/agents-at-work", "courses/ai-security", "courses/voice-ai", "courses/search-in-depth", "courses/reasoning-and-vision", "courses/autograd-from-scratch", "courses/evals-in-practice", "courses/how-llms-are-trained", "courses/image-generation", "courses/transformers", "courses/agents", "courses/in-progress", "courses/completed", "ai-tutor", "labs", "labs/code", "labs/notebook", "labs/rag", "labs/fine-tuning", "playground", "playground/model", "playground/embedding", "playground/tokenizer", "projects", "research", "interview", "analytics", "profile", "settings"];
 const MINE = ROUTES.filter((r) => !["labs/rag", "labs/fine-tuning", "settings"].includes(r));
 mkdirSync("shots", { recursive: true });
 
@@ -48,7 +48,7 @@ const text = (s) => page.getByText(s, { exact: false }).first().waitFor();
 const click = (name, exact = false) => page.getByRole("button", { name, exact }).first().click();
 
 await step("empty states for a new learner", async () => {
-    await go(""); await text("Suggested next course"); await text("of 59"); await text("Start a course to see these.");
+    await go(""); await text("Suggested next course"); await text("of 71"); await text("Start a course to see these.");
     await go("courses/in-progress"); await text("No Active Courses");
     await go("courses/completed"); await text("No Completed Courses");
     await go("analytics"); await text("Nothing to chart yet");
@@ -109,6 +109,18 @@ await step("the new lessons and exercises work", async () => {
         ["context-and-mcp", "Agent skills", "name: monthly-report"],
         ["llm-production", "Prompt caching", "36,350"],
         ["agents", "Designing tools for agents", "55,000 tokens"],
+        ["agents-at-work", "Working with coding agents", "244 changed lines"],
+        ["agents-at-work", "Agents that use a computer", "OSWorld 2.0"],
+        ["agents-at-work", "Several agents together", "170,000 tokens"],
+        ["ai-security", "Threat modelling an LLM app", "EchoLeak"],
+        ["ai-security", "Limiting the damage of prompt injection", "CaMeL"],
+        ["ai-security", "Testing your own defences", "TEST-SECRET-41"],
+        ["voice-ai", "From sound to text", "480,000 samples"],
+        ["voice-ai", "From text to speech", "Tacotron 2"],
+        ["voice-ai", "Building a voice agent", "11 words"],
+        ["search-in-depth", "Approximate nearest neighbours", "125 times fewer"],
+        ["search-in-depth", "Smaller vectors and rescoring", "40.96 GB"],
+        ["search-in-depth", "Measuring search quality", "0.654 to 0.735"],
     ]) {
         await go(`courses/${route}`); await click(title); await text(phrase);
         await click("Check code"); await page.getByText(/[0-3] of [34] checks passed/).waitFor();
@@ -117,7 +129,7 @@ await step("the new lessons and exercises work", async () => {
         const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
         for (const x of violations) console.log(`AXE lesson ${x.id} x${x.nodes.length}: ${x.nodes[0].html.slice(0, 200)}`);
     }
-    for (const [question, title] of [["why can't models count letters?", "When tokens cause trouble"], ["how is ChatGPT trained?", "Pretraining on the web"], ["what is RLHF?", "Learning from rewards"], ["how does diffusion work?", "From noise to image"], ["how do I test an agent?", "Testing agents"], ["what is pass^k?", "Once or every time"], ["what is a SKILL.md file?", "Agent skills"], ["how does prompt caching work?", "Prompt caching"], ["how do I design tools for an agent?", "Designing tools for agents"], ["should I build an agent or a workflow?", "When to build an agent"]]) {
+    for (const [question, title] of [["why can't models count letters?", "When tokens cause trouble"], ["how is ChatGPT trained?", "Pretraining on the web"], ["what is RLHF?", "Learning from rewards"], ["how does diffusion work?", "From noise to image"], ["how do I test an agent?", "Testing agents"], ["what is pass^k?", "Once or every time"], ["what is a SKILL.md file?", "Agent skills"], ["how does prompt caching work?", "Prompt caching"], ["how do I design tools for an agent?", "Designing tools for agents"], ["what is word error rate?", "From sound to text"], ["what is HNSW?", "Approximate nearest neighbours"], ["what is red teaming?", "Testing your own defences"], ["should I build an agent or a workflow?", "When to build an agent"]]) {
         await go("ai-tutor"); await page.getByLabel("Your message").fill(question); await page.keyboard.press("Enter");
         await page.getByRole("log").getByText(title, { exact: true }).first().waitFor({ timeout: 3000 }).catch(async () => { throw new Error(`${question} -> ${(await page.getByRole("log").innerText()).slice(-300)}`); });
     }
@@ -155,7 +167,7 @@ await step("profile name reaches the certificate", async () => {
 await step("the 3D path follows the learner", async () => {
     await go("roadmap"); const path = page.getByRole("region", { name: "Your learning path" }); const scene = path.locator(".path-scene");
     await page.waitForTimeout(1500); await path.screenshot({ path: "shots/path-start.png" });
-    await path.getByText(/Stop \d+ of 20/).waitFor(); const before = await path.innerText();
+    await path.getByText(/Stop \d+ of 24/).waitFor(); const before = await path.innerText();
     await path.getByRole("button", { name: "Next topic" }).click(); await page.waitForTimeout(500); await path.screenshot({ path: "shots/path-moving.png" });
     for (let i = 0; i < 4; i++) await path.getByRole("button", { name: "Next topic" }).click();
     await page.waitForTimeout(1500); await path.screenshot({ path: "shots/path-far.png" });
