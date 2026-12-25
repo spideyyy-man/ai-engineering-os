@@ -233,6 +233,12 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "read", title: "Exponential Backoff and Jitter", by: "AWS Architecture Blog", url: "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/", note: "Simulations that show why retries need randomness." },
         { kind: "read", title: "Monitoring Distributed Systems", by: "Google SRE Book", url: "https://sre.google/sre-book/monitoring-distributed-systems/", note: "What to measure, and what deserves an alert." },
     ],
+    "Prompt caching": [
+        { kind: "video", title: "Prompt Caching Explained: Stop Overpaying for AI Agents", by: "Hugging Face", url: "https://www.youtube.com/watch?v=SkM4k4SKvCM", note: "What is cached and what breaks it. Practical advice starts at 9:19. Check prices and defaults in the documentation." },
+        { kind: "read", title: "Prompt caching", by: "Claude documentation", url: "https://platform.claude.com/docs/en/build-with-claude/prompt-caching", note: "Prices, minimum lengths and a table of what breaks the cache." },
+        { kind: "read", title: "Prompt caching", by: "OpenAI documentation", url: "https://developers.openai.com/api/docs/guides/prompt-caching", note: "The same idea with a second provider's rules." },
+        { kind: "read", title: "How We Cut LLM Costs by 59% With Prompt Caching", by: "ProjectDiscovery, 2026", url: "https://projectdiscovery.io/blog/how-we-cut-llm-cost-with-prompt-caching", note: "A case study with code and measurements." },
+    ],
     "Error analysis": [
         { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=1060s", note: "From 17:40: why reading traces pays off, and when to stop." },
         { kind: "read", title: "AI Evals: Everything You Need to Know", by: "Hamel Husain and Shreya Shankar", url: "https://hamel.dev/blog/posts/evals-faq/", note: "Answers to common questions, with advice on how many traces to read." },

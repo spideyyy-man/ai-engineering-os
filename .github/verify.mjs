@@ -48,7 +48,7 @@ const text = (s) => page.getByText(s, { exact: false }).first().waitFor();
 const click = (name, exact = false) => page.getByRole("button", { name, exact }).first().click();
 
 await step("empty states for a new learner", async () => {
-    await go(""); await text("Suggested next course"); await text("of 57"); await text("Start a course to see these.");
+    await go(""); await text("Suggested next course"); await text("of 58"); await text("Start a course to see these.");
     await go("courses/in-progress"); await text("No Active Courses");
     await go("courses/completed"); await text("No Completed Courses");
     await go("analytics"); await text("Nothing to chart yet");
@@ -107,6 +107,7 @@ await step("the new lessons and exercises work", async () => {
         ["evals-in-practice", "Testing agents", "that the test has a hole"],
         ["evals-in-practice", "Once or every time", "at_least_one = 1"],
         ["context-and-mcp", "Agent skills", "name: monthly-report"],
+        ["llm-production", "Prompt caching", "36,350"],
     ]) {
         await go(`courses/${route}`); await click(title); await text(phrase);
         await click("Check code"); await page.getByText(/[0-3] of [34] checks passed/).waitFor();
@@ -115,7 +116,7 @@ await step("the new lessons and exercises work", async () => {
         const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
         for (const x of violations) console.log(`AXE lesson ${x.id} x${x.nodes.length}: ${x.nodes[0].html.slice(0, 200)}`);
     }
-    for (const [question, title] of [["why can't models count letters?", "When tokens cause trouble"], ["how is ChatGPT trained?", "Pretraining on the web"], ["what is RLHF?", "Learning from rewards"], ["how does diffusion work?", "From noise to image"], ["how do I test an agent?", "Testing agents"], ["what is pass^k?", "Once or every time"], ["what is a SKILL.md file?", "Agent skills"], ["should I build an agent or a workflow?", "When to build an agent"]]) {
+    for (const [question, title] of [["why can't models count letters?", "When tokens cause trouble"], ["how is ChatGPT trained?", "Pretraining on the web"], ["what is RLHF?", "Learning from rewards"], ["how does diffusion work?", "From noise to image"], ["how do I test an agent?", "Testing agents"], ["what is pass^k?", "Once or every time"], ["what is a SKILL.md file?", "Agent skills"], ["how does prompt caching work?", "Prompt caching"], ["should I build an agent or a workflow?", "When to build an agent"]]) {
         await go("ai-tutor"); await page.getByLabel("Your message").fill(question); await page.keyboard.press("Enter");
         await page.getByRole("log").getByText(title, { exact: true }).first().waitFor({ timeout: 3000 }).catch(async () => { throw new Error(`${question} -> ${(await page.getByRole("log").innerText()).slice(-300)}`); });
     }
