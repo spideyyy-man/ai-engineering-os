@@ -26,9 +26,9 @@ export const ROADMAP: RoadmapNode[] = [
     { id: "fine-tuning", title: "Fine-tuning", stage: "Advanced", requires: ["transformers", "prompting"], course: "fine-tuning", description: "Teach behaviour with LoRA, and know when a prompt is enough." },
     { id: "images", title: "Image generation", stage: "Advanced", requires: ["nn", "embeddings"], course: "image-generation", description: "Diffusion from noise to picture, CLIP, and what the guidance scale does." },
     { id: "agents", title: "Agents", stage: "Advanced", requires: ["prompting"], course: "agents", description: "Tool calling, agent loops, step limits and prompt-injection defences." },
-    { id: "context", title: "Context & MCP", stage: "Advanced", requires: ["rag", "agents"], course: "context-and-mcp", description: "What the model sees, memory between sessions, and the Model Context Protocol." },
+    { id: "context", title: "Context & MCP", stage: "Advanced", requires: ["rag", "agents"], course: "context-and-mcp", description: "What the model sees, memory between sessions, the Model Context Protocol and agent skills." },
     { id: "production", title: "Production", stage: "Advanced", requires: ["rag"], course: "llm-production", description: "Evals, latency, cost, monitoring and safe rollouts." },
-    { id: "evals", title: "Evaluation", stage: "Advanced", requires: ["production"], course: "evals-in-practice", description: "Error analysis, judges you can trust and honest numbers from small test sets." },
+    { id: "evals", title: "Evaluation", stage: "Advanced", requires: ["production"], course: "evals-in-practice", description: "Error analysis, judges you can trust, honest numbers from small test sets, and tests for agents." },
     { id: "inference", title: "Running models", stage: "Advanced", requires: ["transformers", "production"], course: "running-models", description: "Memory needs, batching, quantisation and speculative decoding." },
     { id: "capstone", title: "Capstone project", stage: "Milestone", requires: ["production", "agents"], link: { label: "Plan it in Projects", href: "/projects" }, description: "Ship one real product with evals and monitoring, and write down what you learned." },
 ];

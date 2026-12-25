@@ -213,6 +213,12 @@ export const REFERENCES: Record<string, Reference[]> = {
         { kind: "read", title: "Architecture overview", by: "Model Context Protocol", url: "https://modelcontextprotocol.io/docs/learn/architecture", note: "The current design, with example messages." },
         { kind: "read", title: "Security Best Practices", by: "Model Context Protocol", url: "https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices", note: "Read this before you run or publish a server." },
     ],
+    "Agent skills": [
+        { kind: "video", title: "5 Best Practices for Building AI Agent Skills", by: "IBM Technology", url: "https://www.youtube.com/watch?v=qYNs80FKIVc", note: "Descriptions, lean instructions, scripts and safety in 13 minutes." },
+        { kind: "read", title: "Specification", by: "Agent Skills", url: "https://agentskills.io/specification", note: "The rules checked in the exercise." },
+        { kind: "read", title: "Skill authoring best practices", by: "Claude documentation", url: "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices", note: "Good and bad examples of descriptions and instructions." },
+        { kind: "read", title: "ToxicSkills", by: "Snyk, 2026", url: "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/", note: "The scan of 3,984 public skills, and how the attacks work." },
+    ],
     "Evaluations": [
         { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=925s", note: "From 15:25: use binary labels, and look at your data." },
         { kind: "read", title: "Your AI Product Needs Evals", by: "Hamel Husain", url: "https://hamel.dev/blog/posts/evals/", note: "A case study with three levels of evaluation." },
@@ -238,6 +244,16 @@ export const REFERENCES: Record<string, Reference[]> = {
     "Small test sets and honest numbers": [
         { kind: "video", title: "LLM Evals: Common Mistakes", by: "Hamel Husain", url: "https://www.youtube.com/watch?v=GL0XhAj5LPE&t=1286s", note: "From 21:26: test sets with six examples, leakage and online checks." },
         { kind: "read", title: "Confidence intervals for proportions", by: "NIST Engineering Statistics Handbook", url: "https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm", note: "The formula used in the exercise." },
+    ],
+    "Testing agents": [
+        { kind: "video", title: "SWE-rebench: Lessons from Evaluating Coding Agents", by: "Ibragim Badertdinov, AI Engineer", url: "https://www.youtube.com/watch?v=wcUJWP6WpGM&t=655s", note: "From 10:55: how agents found the answer instead of solving the task." },
+        { kind: "video", title: "Testing the Nondeterministic: Evals and Experiments for Agent Systems", by: "Felipe Perez, StreamNative", url: "https://www.youtube.com/watch?v=9lNEoDFuw_o&t=372s", note: "From 6:12: simulated users, fake tools and graders." },
+        { kind: "read", title: "Demystifying evals for AI agents", by: "Anthropic", url: "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents", note: "A practical guide, from the first 20 tasks to a full suite." },
+    ],
+    "Once or every time": [
+        { kind: "video", title: "Testing the Nondeterministic: Evals and Experiments for Agent Systems", by: "Felipe Perez, StreamNative", url: "https://www.youtube.com/watch?v=9lNEoDFuw_o&t=808s", note: "From 13:28: comparing two versions with repeated runs." },
+        { kind: "read", title: "Demystifying evals for AI agents", by: "Anthropic", url: "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents", note: "The part on non-determinism compares pass@k and pass^k." },
+        { kind: "read", title: "tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains", by: "Yao et al., 2024", url: "https://arxiv.org/abs/2406.12045", note: "The paper that introduced pass^k." },
     ],
     "Memory for weights and cache": [
         { kind: "video", title: "The KV Cache: Memory Usage in Transformers", by: "Efficient NLP", url: "https://www.youtube.com/watch?v=80bIUggRJf4", note: "How the cache works. The memory example starts at 5:55." },
