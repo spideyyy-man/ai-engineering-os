@@ -392,6 +392,26 @@ function crossEntropy(probs, target) {
             ["topP([0.25, 0.75], 0)", [0, 1]],
         ],
     },
+    "When tokens cause trouble": {
+        task: "Write `groupDigits(digits)`. Split a string of digits into groups of three, counted from the right, so that only the first group can be shorter.",
+        starter: `function groupDigits(digits) {
+  // This one counts from the left
+  return digits.match(/.{1,3}/g);
+}`,
+        solution: `function groupDigits(digits) {
+  const groups = [];
+  for (let end = digits.length; end > 0; end -= 3) {
+    groups.unshift(digits.slice(Math.max(0, end - 3), end));
+  }
+  return groups;
+}`,
+        checks: [
+            ['groupDigits("1234567")', ["1", "234", "567"]],
+            ['groupDigits("123456")', ["123", "456"]],
+            ['groupDigits("42")', ["42"]],
+            ['groupDigits("1000")', ["1", "000"]],
+        ],
+    },
 
     /* ---------- Prompting and Structured Output ---------- */
     "Prompts as specifications": {
@@ -675,6 +695,29 @@ function loraShare(rows, columns, rank) {
             ['decide("send", ["search", "send"], ["send"])', "ask"],
             ['decide("delete", ["search"], [])', "deny"],
             ['decide("delete", ["search"], ["delete"])', "deny"],
+        ],
+    },
+    "When to build an agent": {
+        task: "Write `stepsWithinBudget(budget, first, added)`. The first call sends `first` tokens, and each later call sends `added` more than the one before. Return how many calls fit in the token budget.",
+        starter: `function stepsWithinBudget(budget, first, added) {
+  // Every call sends the whole history again
+  return Math.floor(budget / first);
+}`,
+        solution: `function stepsWithinBudget(budget, first, added) {
+  let steps = 0;
+  let size = first;
+  while (size <= budget) {
+    budget -= size;
+    size += added;
+    steps++;
+  }
+  return steps;
+}`,
+        checks: [
+            ["stepsWithinBudget(50000, 4000, 1500)", 6],
+            ["stepsWithinBudget(59500, 4000, 1500)", 7],
+            ["stepsWithinBudget(10000, 1000, 0)", 10],
+            ["stepsWithinBudget(3000, 4000, 1500)", 0],
         ],
     },
     /* ---------- Context Engineering and MCP ---------- */
