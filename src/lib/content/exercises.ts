@@ -888,6 +888,26 @@ function loraShare(rows, columns, rank) {
             ["handle({ id: 3, method: \"tools/delete\" }, {})", {"jsonrpc": "2.0", "id": 3, "error": {"code": -32601}}],
         ],
     },
+    "Agent skills": {
+        task: "Write `skillErrors({ folder, name, description })`, which lists the fields that break the format, in this order. `\"name\"`: it must have 1 to 64 characters, only lowercase letters a-z, digits and hyphens, with no hyphen at the start or end and no two in a row. `\"folder\"`: it must equal the name. `\"description\"`: it must have 1 to 1,024 characters.",
+        starter: `function skillErrors({ folder, name, description }) {
+  const errors = [];
+  return errors;
+}`,
+        solution: `function skillErrors({ folder, name, description }) {
+  const errors = [];
+  if (name.length > 64 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) errors.push("name");
+  if (folder !== name) errors.push("folder");
+  if (description.length < 1 || description.length > 1024) errors.push("description");
+  return errors;
+}`,
+        checks: [
+            ["skillErrors({ folder: \"monthly-report\", name: \"monthly-report\", description: \"Builds the monthly report.\" })", []],
+            ["skillErrors({ folder: \"pdf\", name: \"PDF-Tools\", description: \"\" })", ["name", "folder", "description"]],
+            ["skillErrors({ folder: \"a--b\", name: \"a--b\", description: \"x\".repeat(1024) })", ["name"]],
+            ["skillErrors({ folder: \"a\".repeat(65), name: \"a\".repeat(65), description: \"x\".repeat(1025) })", ["name", "description"]],
+        ],
+    },
 
     /* ---------- LLMs in Production ---------- */
     "Evaluations": {
@@ -1000,6 +1020,45 @@ function inRollout(userId, percent) {
         checks: [
             ["wilson(5, 6)", [0.436, 0.97]],
             ["wilson(83, 100)", [0.745, 0.891]],
+        ],
+    },
+    "Testing agents": {
+        task: "Write `grade(run, task)`, which returns a list of problems (an empty list is a pass). `run.state` is the final state and `run.calls` the names of the tools used, in order. Add `\"outcome\"` if any value in `task.expected` differs from the state. Add `\"order\"` if `task.first` was not called before the first `task.then`. If `task.then` was never called, there is no order problem.",
+        starter: `function grade(run, task) {
+  const problems = [];
+  return problems;
+}`,
+        solution: `function grade(run, task) {
+  const problems = [];
+  if (Object.entries(task.expected).some(([key, value]) => run.state[key] !== value)) problems.push("outcome");
+  const action = run.calls.indexOf(task.then);
+  if (action !== -1 && !run.calls.slice(0, action).includes(task.first)) problems.push("order");
+  return problems;
+}`,
+        checks: [
+            ["grade({ state: { refund: 0 }, calls: [\"verify\"] }, { expected: { refund: 30 }, first: \"verify\", then: \"pay\" })", ["outcome"]],
+            ["grade({ state: { refund: 30 }, calls: [\"pay\", \"verify\"] }, { expected: { refund: 30 }, first: \"verify\", then: \"pay\" })", ["order"]],
+            ["grade({ state: { refund: 30, open: 0 }, calls: [\"lookup\", \"lookup\", \"verify\", \"pay\"] }, { expected: { refund: 30 }, first: \"verify\", then: \"pay\" })", []],
+            ["grade({ state: { refund: 90 }, calls: [\"pay\"] }, { expected: { refund: 30 }, first: \"verify\", then: \"pay\" })", ["outcome", "order"]],
+        ],
+    },
+    "Once or every time": {
+        task: "Write `reliability(tasks)`. Each task is a list of runs, `true` for a pass, and all tasks have the same number of runs. Return `{ average, any, all }`: the share of all runs that passed, the share of tasks with at least one pass, and the share of tasks where every run passed.",
+        starter: `function reliability(tasks) {
+  return { average: 0, any: 0, all: 0 };
+}`,
+        solution: `function reliability(tasks) {
+  const share = (list, test) => list.filter(test).length / list.length;
+  return {
+    average: share(tasks.flat(), (run) => run),
+    any: share(tasks, (runs) => runs.some((run) => run)),
+    all: share(tasks, (runs) => runs.every((run) => run)),
+  };
+}`,
+        checks: [
+            ["reliability([[true, true], [false, false]])", { average: 0.5, any: 0.5, all: 0.5 }],
+            ["reliability([[true, false], [false, true]])", { average: 0.5, any: 1, all: 0 }],
+            ["reliability([[true, true], [true, false], [true, true], [false, false]])", { average: 0.625, any: 0.75, all: 0.5 }],
         ],
     },
     "Memory for weights and cache": {

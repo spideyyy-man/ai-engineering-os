@@ -12,7 +12,7 @@ function inline(text: string) {
             return <code key={i} className="rounded bg-foreground/5 px-1 py-0.5 font-mono text-[0.85em] text-foreground">{part.slice(1, -1)}</code>;
         }
         const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
-        if (link) return <Link key={i} href={link[2]} className="text-accent underline-offset-4 hover:underline">{link[1]}</Link>;
+        if (link) return <Link key={i} href={link[2]} className="text-accent underline underline-offset-4">{link[1]}</Link>;
         return part;
     });
 }
