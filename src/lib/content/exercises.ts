@@ -967,6 +967,23 @@ function inRollout(userId, percent) {
             ["inRollout(0, 0)", false],
         ],
     },
+    "Prompt caching": {
+        task: "Write `inputCost(previous, next)`. Both are lists of tokens, and `previous` is already in the cache. Tokens at the start of `next` that match `previous` one by one cost 10 each. From the first difference on, every token costs 125. Return the total for `next`.",
+        starter: `function inputCost(previous, next) {
+  return next.length * 125;
+}`,
+        solution: `function inputCost(previous, next) {
+  let same = 0;
+  while (same < next.length && same < previous.length && next[same] === previous[same]) same++;
+  return same * 10 + (next.length - same) * 125;
+}`,
+        checks: [
+            ["inputCost([\"tools\", \"rules\", \"hi\"], [\"tools\", \"rules\", \"hi\", \"hello\"])", 155],
+            ["inputCost([\"9:00\", \"tools\", \"rules\"], [\"9:01\", \"tools\", \"rules\"])", 375],
+            ["inputCost([\"tools\", \"rules\", \"9:00\"], [\"tools\", \"rules\", \"9:01\"])", 145],
+            ["inputCost([\"a\", \"b\", \"c\"], [\"a\", \"b\"])", 20],
+        ],
+    },
     /* ---------- Running Models Yourself ---------- */
     "Error analysis": {
         task: "`traces` is a list with the failure types noted for each trace. An empty list means the trace passed. Write `topFailures(traces)`, which returns `[type, count]` pairs, the most common first. Sort equal counts by name.",
