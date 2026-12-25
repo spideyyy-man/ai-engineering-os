@@ -413,6 +413,62 @@ function crossEntropy(probs, target) {
         ],
     },
 
+    /* ---------- How LLMs Are Trained ---------- */
+    "Pretraining on the web": {
+        task: "Write `cleanPages(pages, minWords)`. Drop pages with fewer than `minWords` words, and drop duplicates. Two pages are duplicates if they differ only in capital letters and spacing. Keep the first one, unchanged.",
+        starter: `function cleanPages(pages, minWords) {
+  // Compare a normalised copy, but return the original
+  return [...new Set(pages)];
+}`,
+        solution: `function cleanPages(pages, minWords) {
+  const seen = new Set();
+  return pages.filter((page) => {
+    const words = page.toLowerCase().split(/\\s+/).filter(Boolean);
+    const key = words.join(" ");
+    if (words.length < minWords || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}`,
+        checks: [
+            ['cleanPages(["Tides follow the moon", "tides  follow the MOON"], 2)', ["Tides follow the moon"]],
+            ['cleanPages(["Login", "How to bake bread"], 3)', ["How to bake bread"]],
+            ['cleanPages([" a b ", "a b c"], 2)', [" a b ", "a b c"]],
+            ['cleanPages(["", "one"], 1)', ["one"]],
+        ],
+    },
+    "From base model to assistant": {
+        task: "Write `toPrompt(messages)`. Each message has a `role` and `content`. Write each one as `<|im_start|>role`, a new line, the content and `<|im_end|>`, followed by a new line. End with `<|im_start|>assistant` and a new line, so the model writes the next turn.",
+        starter: `function toPrompt(messages) {
+  return messages.map((m) => m.role + ": " + m.content).join("\\n");
+}`,
+        solution: `function toPrompt(messages) {
+  const turns = messages.map((m) => "<|im_start|>" + m.role + "\\n" + m.content + "<|im_end|>\\n");
+  return turns.join("") + "<|im_start|>assistant\\n";
+}`,
+        checks: [
+            ['toPrompt([{ role: "user", content: "Hi" }])', "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"],
+            ['toPrompt([{ role: "system", content: "Be brief." }, { role: "user", content: "Hi" }])', "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"],
+            ["toPrompt([])", "<|im_start|>assistant\n"],
+        ],
+    },
+    "Learning from rewards": {
+        task: "Write `preferenceLoss(better, worse)`, the loss of a reward model on one pair. The inputs are its scores for the answer people preferred and for the other one. Take the sigmoid of the difference, and return minus its natural logarithm.",
+        starter: `function preferenceLoss(better, worse) {
+  // sigmoid(x) = 1 / (1 + Math.exp(-x))
+  return worse - better;
+}`,
+        solution: `function preferenceLoss(better, worse) {
+  const chance = 1 / (1 + Math.exp(worse - better));
+  return -Math.log(chance);
+}`,
+        checks: [
+            ["Number(preferenceLoss(1, 1).toFixed(3))", 0.693],
+            ["Number(preferenceLoss(2, 1).toFixed(3))", 0.313],
+            ["Number(preferenceLoss(1, 2).toFixed(3))", 1.313],
+            ["Number(preferenceLoss(3, 0).toFixed(3))", 0.049],
+        ],
+    },
     /* ---------- Prompting and Structured Output ---------- */
     "Prompts as specifications": {
         task: "Write `fillTemplate(template, values)`. Replace each `{{name}}` with its value. If a value is missing, throw an error instead of sending a broken prompt. Text inside a value must not be filled in again.",
@@ -581,6 +637,58 @@ function crossEntropy(probs, target) {
         ],
     },
 
+    /* ---------- Image Generation with Diffusion ---------- */
+    "Matching pictures and words": {
+        task: "Write `classify(image, labels)`. `labels` maps each caption to its vector. Return the caption whose vector has the highest cosine similarity to `image`. The vectors do not all have the same length, so divide by it.",
+        starter: `function classify(image, labels) {
+  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+  const names = Object.keys(labels);
+  return names.reduce((best, n) => (dot(image, labels[n]) > dot(image, labels[best]) ? n : best));
+}`,
+        solution: `function classify(image, labels) {
+  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+  const cosine = (a, b) => dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b));
+  const names = Object.keys(labels);
+  return names.reduce((best, n) => (cosine(image, labels[n]) > cosine(image, labels[best]) ? n : best));
+}`,
+        checks: [
+            ["classify([1, 0], { cat: [1, 0], dog: [0, 1] })", "cat"],
+            ["classify([1, 0], { cat: [1, 0], dog: [5, 5] })", "cat"],
+            ["classify([3, 4], { car: [10, 0], tree: [0.6, 0.8] })", "tree"],
+            ["classify([-1, 2], { sun: [1, 1], moon: [-2, 4] })", "moon"],
+        ],
+    },
+    "From noise to image": {
+        task: "Write `estimateOriginal(noisy, noise, keep)`. A noisy image was made as `Math.sqrt(keep) * original + Math.sqrt(1 - keep) * noise`, for each pixel. Given the noisy pixels and the predicted noise, return the original pixels.",
+        starter: `function estimateOriginal(noisy, noise, keep) {
+  return noisy.map((x, i) => x - noise[i]);
+}`,
+        solution: `function estimateOriginal(noisy, noise, keep) {
+  const signal = Math.sqrt(keep);
+  const spread = Math.sqrt(1 - keep);
+  return noisy.map((x, i) => (x - spread * noise[i]) / signal);
+}`,
+        checks: [
+            ["estimateOriginal([-0.1], [-0.5], 0.36).map((x) => Number(x.toFixed(3)))", [0.5]],
+            ["estimateOriginal([1.1, 0.6], [1, 0], 0.36).map((x) => Number(x.toFixed(3)))", [0.5, 1]],
+            ["estimateOriginal([0.25, 0.75], [9, 9], 1)", [0.25, 0.75]],
+        ],
+    },
+    "Steering with a prompt": {
+        task: "Write `guide(without, withPrompt, scale)`. For each value, start from the prediction without the prompt and add `scale` times the difference that the prompt makes.",
+        starter: `function guide(without, withPrompt, scale) {
+  return withPrompt.map((x) => x * scale);
+}`,
+        solution: `function guide(without, withPrompt, scale) {
+  return without.map((x, i) => x + scale * (withPrompt[i] - x));
+}`,
+        checks: [
+            ["guide([1], [3], 2)", [5]],
+            ["guide([1, 2], [3, 1], 0)", [1, 2]],
+            ["guide([1, 2], [3, 1], 1)", [3, 1]],
+            ["guide([4, 0], [4, 1], 8)", [4, 8]],
+        ],
+    },
     /* ---------- Fine-Tuning with LoRA ---------- */
     "When to fine-tune": {
         task: "Write `breakEven(trainingCost, promptCost, tunedCost)`. Fine-tuning costs `trainingCost` once, then `tunedCost` per request instead of `promptCost`. Return the smallest whole number of requests at which the total cost is no higher than prompting, or `null` if it never pays off.",

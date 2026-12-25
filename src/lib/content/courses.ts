@@ -802,6 +802,134 @@ Land and Bartolo (2024) searched many models for **glitch tokens**: entries in t
         ],
     },
     {
+        slug: "how-llms-are-trained",
+        title: "How LLMs Are Trained",
+        topic: "LLM training",
+        level: "Intermediate",
+        description: "The three stages between raw web pages and a helpful assistant: pretraining, examples and rewards.",
+        tags: ["Pretraining", "SFT", "RLHF"],
+        lessons: [
+            {
+                title: "Pretraining on the web",
+                keywords: "pre-training pretrain base model web data Common Crawl FineWeb trained ChatGPT",
+                minutes: 11,
+                body: `Training a chat model has three stages. **Pretraining** builds knowledge from a huge amount of text. **Supervised fine-tuning** shows the model how an assistant answers. **Reinforcement learning** lets it practise and rewards what works.
+
+Pretraining comes first and costs by far the most. It starts with raw web pages, and most of the work is throwing things away:
+
+- **Filter addresses**: drop spam, malware and adult sites.
+- **Extract the text**: remove menus, code and layout.
+- **Choose languages**: a model is weak in languages you filter out.
+- **Remove duplicates and personal data**, such as addresses and ID numbers.
+
+Then the training loop repeats one small task: take a window of tokens, predict the **next token**, and adjust the weights so the right one becomes a little more likely. Nobody labels anything, because the text itself holds the answers.
+
+The result is a **base model**. It continues documents. Ask it a question and it may well answer with more questions, because that is what often follows a question on the web.
+
+## Worked example
+
+How long does it take to train a model with 8 billion parameters on 15 trillion tokens? A common estimate is 6 operations per parameter per token:
+
+- Work: 6 x 8 billion x 15 trillion = 7.2 x 10^23 operations.
+- A GPU that sustains 4 x 10^14 operations per second needs 1.8 billion seconds, or **500,000 hours**.
+- With 1,000 such GPUs, that is 500 hours: about **3 weeks**, if nothing breaks.
+
+This is why most teams start from a model that someone else pretrained.
+
+## Common mistakes
+
+- Thinking the model stores its training text like a database. It keeps patterns. Text that appeared often may be recalled word for word, and rare facts are often wrong.
+- Expecting knowledge of recent events. The data ends on some date. Anything later must come through the prompt or a search tool.
+- Testing a model on questions that were in its training data. The score then measures memory.
+
+## What the research shows
+
+The FineWeb team (2024) published such a dataset with every step explained: 15 trillion tokens from 96 snapshots of the web. They also filtered out a smaller, educational part of 1.3 trillion tokens. Models trained on that part did much better on tests of knowledge and reasoning, so **quality** can matter more than size.`,
+            },
+            {
+                title: "From base model to assistant",
+                keywords: "SFT supervised fine-tuning post-training chat template instruct conversations",
+                minutes: 10,
+                body: `A base model continues text. To turn it into an assistant, training goes on with a new dataset: **conversations** with good answers. This is **supervised fine-tuning (SFT)**. The algorithm stays the same, and only the data changes.
+
+People write many of these answers by following long guidelines: be helpful, be truthful, refuse harmful requests. Today other models often draft the answers and people check them. So when a chat model replies, it imitates the kind of answer those guidelines asked for.
+
+A model still sees only one sequence of tokens, so a **chat template** marks who is speaking:
+
+\`\`\`text
+<|im_start|>user
+What is 2 + 2?<|im_end|>
+<|im_start|>assistant
+2 + 2 = 4<|im_end|>
+\`\`\`
+
+The markers are special tokens. To get a reply, your server sends everything up to \`<|im_start|>assistant\` and lets the model continue until it writes \`<|im_end|>\`.
+
+## Worked example
+
+A conversation has 40 tokens: 25 from the user and the markers, and 15 from the assistant.
+
+- During SFT, the loss usually counts only the **15** assistant tokens. The model should learn to answer, not to write the user's questions.
+- The other 25 tokens are still read. They are the context for the answer.
+
+The same data teaches a model to say "I don't know". Ask it questions, find those it keeps getting wrong, and add examples where the right answer is to admit it.
+
+## Common mistakes
+
+- Using the wrong template. Every model family has its own, and a wrong one gives poor answers without any error. Use the template that comes with the tokenizer.
+- Sending chat messages to a base model. Choose the version called "instruct" or "chat".
+- Asking a model who made it, and trusting the reply. Without a system prompt or training examples about itself, it guesses from what it read.
+
+## What the research shows
+
+The LIMA paper (2023) fine-tuned a 65B model on only **1,000** carefully chosen conversations. People judged its answers equal to or better than those of GPT-4 in 43% of cases. The knowledge came from pretraining; the examples mostly taught the style.`,
+            },
+            {
+                title: "Learning from rewards",
+                keywords: "RLHF reinforcement learning human feedback reward model DPO preference reasoning alignment",
+                minutes: 12,
+                body: `Andrej Karpathy compares training to a textbook. Pretraining is reading the chapters, and SFT is studying solved examples. **Reinforcement learning (RL)** is doing the exercises: the model tries, checks the result and repeats what worked.
+
+**When answers can be checked**, as in maths or code:
+
+- Let the model write many solutions to one problem.
+- Check each final answer automatically.
+- Train on the solutions that were right, so similar ones become more likely.
+
+Nobody shows the model how to think. In training like this, models found out for themselves that it helps to write longer solutions, to go back and to check a result.
+
+**When answers cannot be checked**, as in a poem or a summary, people have to judge. They cannot read millions of texts, so they rank a few thousand, and a second network, the **reward model**, learns to predict their choice. The language model then trains against that network. This is **RLHF**, reinforcement learning from human feedback.
+
+## Worked example
+
+Suppose you want 1,000 updates, each with 1,000 prompts and 1,000 answers per prompt. That is **1 billion** answers to judge. With RLHF, people might rank 5 answers for each of 1,000 prompts: **5,000** answers. The reward model judges the rest.
+
+The reward model learns from pairs. If it gives the better answer 2 points and the worse one 1 point:
+
+- The chance it assigns to the human's choice is sigmoid(2 - 1) = **0.73**.
+- The loss is -ln(0.73) = **0.31**. A larger gap in the right direction makes it smaller.
+
+## Common mistakes
+
+- Training against a reward model for too long. It is only an imitation of people. The language model finds texts that score high and make no sense, which is called **reward hacking**.
+- Rewarding what is easy to measure. Reward length, and you get long answers.
+- Assuming RLHF makes a model truthful. It teaches what people prefer, and people sometimes prefer a confident mistake.
+
+## What the research shows
+
+InstructGPT (2022) combined SFT and RLHF. People preferred the answers of a model with **1.3 billion** parameters to those of the original GPT-3 with **175 billion**. Gao et al. (2022) measured the limit: as training pushes the reward model's score up, true quality first rises and then falls. **DPO** (2023) is a simpler alternative that trains on the ranked pairs directly, without a separate reward model.`,
+            },
+        ],
+        quiz: [
+            { question: "What does a model learn to do in pretraining?", options: ["Answer politely", "Predict the next token", "Rank answers", "Call tools"], answer: 1, why: "The text itself provides the right answer for every position, so no labels are needed." },
+            { question: "You ask a base model a question and it replies with more questions. Why?", options: ["It continues text as a web page might", "Its temperature is 0", "It was trained with RLHF", "Its context is full"], answer: 0, why: "A base model imitates documents. It becomes an assistant only after training on conversations." },
+            { question: "What changes between pretraining and supervised fine-tuning?", options: ["The network", "The loss formula", "The tokenizer's alphabet", "The data"], answer: 3, why: "It is the same next-token training, now on conversations with good answers." },
+            { question: "Why does a chat template matter?", options: ["It shortens the prompt", "It hides the system prompt", "It marks who is speaking, in the form the model was trained on", "It translates the message"], answer: 2, why: "The model sees one sequence of tokens. A wrong template gives input unlike anything it saw in training." },
+            { question: "Why does RLHF use a reward model?", options: ["People cannot judge enough answers", "People always disagree", "It writes better poems", "It removes the need for people"], answer: 0, why: "Training needs far more judgements than people can give, so a network learns to predict them from a few thousand rankings." },
+            { question: "Scores from the reward model keep rising, but the answers turn into nonsense. What happened?", options: ["The learning rate was zero", "The tokenizer broke", "The model forgot how to count", "Reward hacking"], answer: 3, why: "The language model found texts that fool the reward model. Stop earlier, and check samples with people." },
+        ],
+    },
+    {
         slug: "prompting",
         title: "Prompting and Structured Output",
         topic: "Prompting",
@@ -1151,6 +1279,142 @@ You can also **route**: the small model answers first, and only failures caught 
             { question: "An image is 320 x 160 pixels and each patch is 16 x 16. How many patches are there?", options: ["30", "100", "160", "200"], answer: 3, why: "320 / 16 = 20 and 160 / 16 = 10, and 20 x 10 = 200." },
             { question: "What does the projector do in a vision language model?", options: ["It shows the image on screen", "It turns image vectors into the language model's space", "It removes noise", "It writes the caption"], answer: 1, why: "The language model can only use vectors in its own space, so a small network translates them." },
             { question: "What should decide between two models that meet your requirements?", options: ["The number of parameters", "The release date", "Results on examples of your task", "The size of the company"], answer: 2, why: "Only your own examples show how a model does on your work. Then compare delay and cost." },
+        ],
+    },
+    {
+        slug: "image-generation",
+        title: "Image Generation with Diffusion",
+        topic: "Image generation",
+        level: "Advanced",
+        description: "How a model turns random noise into the picture you asked for, and what its settings really do.",
+        tags: ["Diffusion", "CLIP", "Guidance"],
+        lessons: [
+            {
+                title: "Matching pictures and words",
+                keywords: "CLIP contrastive learning zero-shot image text embedding",
+                minutes: 9,
+                body: `Before a model can draw what you describe, it needs a link between words and pictures. **CLIP** (2021) learned one from 400 million images with captions.
+
+It has two encoders, one for images and one for text. Both give a vector of the same size, and training pulls matching pairs together:
+
+- Take a batch of images and their captions.
+- Compare **every** image with **every** caption, using cosine similarity.
+- Raise the similarity of the real pairs and lower all the others.
+
+This is **contrastive learning**. No one labels anything beyond the captions, and the wrong pairs in the batch serve as the bad examples.
+
+The result is one space for both kinds of input. You can search photos with a sentence, or classify an image without training: write a caption for each class and pick the closest one. That is called **zero-shot** classification.
+
+## Worked example
+
+A batch has 3 images and 3 captions. That gives 3 x 3 = **9 pairs**: 3 real ones and 6 wrong ones. With 1,000 images there are 1,000 real pairs and 999,000 wrong ones, which is why large batches help.
+
+Now classify a photo. Its similarities are 0.30 with "a photo of a cat", 0.22 with "a photo of a dog" and 0.15 with "a photo of a car":
+
+- The gaps look small, but CLIP multiplies the scores, by up to 100, before softmax: 30, 22 and 15.
+- Softmax then gives the cat more than **99.9%**.
+
+## Common mistakes
+
+- Reading a similarity of 0.30 as "30% sure". Only the comparison between captions means something.
+- Using a bare word as the caption. "A photo of a crane, a type of bird" is clearer than "crane".
+- Expecting it to count or to understand positions. Captions rarely say how many things there are or what is on the left.
+- Forgetting that it learned from the web, with the stereotypes that are found there.
+
+## What the research shows
+
+Radford et al. (2021) reported that CLIP matched the accuracy of the original ResNet-50 on ImageNet **without** using any of the labelled examples that ResNet-50 was trained on.`,
+            },
+            {
+                title: "From noise to image",
+                keywords: "diffusion model denoising DDPM DDIM stable diffusion sampler steps",
+                minutes: 12,
+                body: `A **diffusion model** learns to undo damage. In training:
+
+- Take a real image and mix it with random noise. Sometimes add a little, sometimes so much that nothing is left.
+- Give the network the noisy image and the noise level.
+- Ask it to predict **all the noise** that was added, not only the last bit.
+
+To make a new image, start with pure noise. The network predicts the noise, you remove a part of it, and repeat. Early steps decide the layout, and late steps add detail.
+
+Why not remove everything at once? From pure noise, many images are possible, and the network's best guess is close to their **average**. An average of many pictures is a blur. Small steps let it commit to one of them.
+
+Working on every pixel is slow. **Latent diffusion** first compresses the image with an autoencoder, runs all the steps on the small version, and expands the result at the end.
+
+## Worked example
+
+Take one pixel with the value 0.5 and noise of -0.5. At this level the mix keeps 0.6 of the image and adds 0.8 of the noise:
+
+- Noisy value: 0.6 x 0.5 + 0.8 x (-0.5) = **-0.1**.
+- If the network predicts the noise correctly, we can solve for the original: (-0.1 - 0.8 x (-0.5)) / 0.6 = **0.5**.
+
+The two factors belong together: 0.6 squared plus 0.8 squared is 1, so the overall spread of the values stays the same.
+
+And the size: an image of 512 x 512 pixels with 3 colours has 786,432 numbers. Stable Diffusion's compressed version is 64 x 64 x 4 = 16,384 numbers, **48 times** fewer.
+
+## Common mistakes
+
+- Always using more steps. After a point the image hardly changes, and each step costs a full run of the network.
+- Comparing prompts with different random seeds. Fix the seed, or you cannot tell what the prompt changed.
+- Asking for a size far from the one used in training. Older models then repeat the subject.
+
+## What the research shows
+
+Ho et al. (2020) made diffusion practical with the training rule above, but creating an image took many steps with fresh noise added in each. **DDIM** (2020) uses the same trained network without that extra noise, and was **10 to 50 times** faster.`,
+            },
+            {
+                title: "Steering with a prompt",
+                keywords: "classifier-free guidance scale CFG negative prompt text-to-image conditioning",
+                minutes: 10,
+                body: `So far the model draws *something* realistic. To make it draw what you want, the prompt becomes vectors, and the network receives them at every step, usually through **cross-attention**: the image parts ask, and the words answer.
+
+That alone is often too weak. The model can make a realistic picture and quietly ignore half of the prompt. **Classifier-free guidance** fixes this by asking twice:
+
+- once **with** the prompt,
+- once **without** it.
+
+The difference between the two answers is the effect of your words. Multiply it and add it back:
+
+\`\`\`python
+guided = without + scale * (with_prompt - without)
+\`\`\`
+
+For this to work, the prompt is left out of some training examples, so one network learns both cases.
+
+A **negative prompt** takes the place of the empty one. The model is then pushed away from what you wrote there.
+
+## Worked example
+
+For one value, the network predicts 0.2 without the prompt and 0.5 with it:
+
+- Scale 0 gives 0.2: the prompt is ignored.
+- Scale 1 gives 0.5: ordinary conditioning.
+- Scale 7.5 gives 0.2 + 7.5 x 0.3 = **2.45**: far past both, in the direction of the prompt.
+
+Each step now needs two predictions. An image with 30 steps takes **60** of them, which is why some newer models are trained to need fewer steps or no second pass.
+
+## Choosing a scale
+
+For Stable Diffusion, 7 to 8.5 is a common choice. Lower values give more variety and follow the prompt less. Very high values give harsh colours and images that look alike. Other models use other ranges, so start from the documented default.
+
+## Common mistakes
+
+- Raising the scale to repair an unclear prompt. Say what should be in the picture first.
+- Writing "no people" in the main prompt. The word "people" can bring them in. Put it in the negative prompt, if the model has one.
+- Publishing results without checks. Look at text and hands, and at whether the image copies a real person or a brand. Label generated images where people could be misled.
+
+## What the research shows
+
+Ho and Salimans (2022) showed that this mix of two predictions trades variety for quality, much as a low temperature does for text. Before that, the same effect needed a separately trained image classifier.`,
+            },
+        ],
+        quiz: [
+            { question: "What does CLIP learn from the wrong pairs in a batch?", options: ["Nothing, they are skipped", "To write captions", "To push images and captions that do not match apart", "To add noise"], answer: 2, why: "Contrastive learning raises the similarity of real pairs and lowers it for all others." },
+            { question: "A batch has 50 images with captions. How many pairs are wrong?", options: ["50", "100", "2,500", "2,450"], answer: 3, why: "50 x 50 is 2,500 pairs, and 50 of them are real." },
+            { question: "What does the network in a diffusion model usually predict?", options: ["The noise in the image", "The next word", "The file size", "The class of the image"], answer: 0, why: "Once you know the noise, you can remove some of it and get closer to a clean image." },
+            { question: "Why is a single large step from pure noise blurry?", options: ["The seed is wrong", "The guess is close to an average of many images", "The autoencoder is off", "The prompt is too long"], answer: 1, why: "Many images fit pure noise, and their average looks like a blur. Small steps settle on one of them." },
+            { question: "Without the prompt the model predicts 1, with it 3. What does a guidance scale of 2 give?", options: ["3", "4", "5", "6"], answer: 2, why: "1 + 2 x (3 - 1) = 5." },
+            { question: "What is the price of classifier-free guidance?", options: ["A second model for the colours", "Smaller images", "It works only in English", "Two predictions in every step"], answer: 3, why: "Each step needs one prediction with the prompt and one without it." },
         ],
     },
     {
