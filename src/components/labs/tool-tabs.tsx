@@ -21,8 +21,8 @@ export function ToolTabs({ label, tabs }: {
                         href={href}
                         aria-current={current ? "page" : undefined}
                         className={cn(
-                            "flex h-11 shrink-0 items-center border-b-2 px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                            current ? "border-accent font-medium text-foreground" : "border-transparent text-foreground-muted hover:text-foreground"
+                            "flex h-11 shrink-0 items-center px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                            current ? "font-medium text-foreground shadow-[inset_0_-2px_0_hsl(var(--accent))]" : "text-foreground-muted hover:text-foreground"
                         )}
                     >
                         {name}

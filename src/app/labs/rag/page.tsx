@@ -4,11 +4,11 @@ import { useMemo, useState } from "react";
 import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ChunkedText } from "@/components/labs/chunked-text";
-import { Experiments, type Experiment } from "@/components/labs/experiments";
+import { Experiments, ExperimentsLink, type Experiment } from "@/components/labs/experiments";
 import { LineChart } from "@/components/labs/line-chart";
 import { FilterChips } from "@/components/shared/filter-chips";
 import { Button } from "@/components/ui/button";
-import { Input, Slider, Textarea } from "@/components/ui/input";
+import { Input, Select, Slider, Textarea } from "@/components/ui/input";
 import { buildIndex, buildPrompt, chunkText, countWords, firstCorrectRanks, meanReciprocalRank, METHODS, rankChunks, recallAt, topChunks, type Method, type TestQuestion } from "@/lib/labs/rag";
 import { SAMPLE_DOCUMENTS } from "@/lib/labs/rag-documents";
 import { cn } from "@/lib/utils";
@@ -141,8 +141,9 @@ export default function RagLabPage() {
         <div className="space-y-6">
             <PageHeader title="RAG lab" description="Cut a document into chunks, search them, and measure whether the search finds the answers." />
 
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
                 <section aria-label="Settings" className="space-y-5">
+                    <ExperimentsLink />
                     <div>
                         <p className="mb-2 text-sm font-medium text-foreground">Document</p>
                         <FilterChips label="Document" options={DOCUMENT_NAMES} value={name} onChange={open} />
@@ -175,8 +176,13 @@ export default function RagLabPage() {
 
                     <section id="retrieval" aria-labelledby="retrieval-heading" className="scroll-mt-4 space-y-4">
                         <h2 id="retrieval-heading" className="text-base font-semibold text-foreground">Ask the document</h2>
-                        <Input aria-label="Question" list="test-questions" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Type a question" className="h-11 text-base" />
-                        <datalist id="test-questions">{questions.map((q) => <option key={q.question} value={q.question} />)}</datalist>
+                        <Input aria-label="Question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Type a question" className="h-11 text-base" />
+                        {questions.length > 0 && (
+                            <Select aria-label="Pick a test question" value={answer ? question : ""} onChange={(e) => setQuestion(e.target.value)} className="h-11 text-base">
+                                <option value="" disabled>Or pick a question with a known answer</option>
+                                {questions.map((q) => <option key={q.question}>{q.question}</option>)}
+                            </Select>
+                        )}
 
                         {table.length === 0 ? (
                             <p className="text-sm text-foreground-muted">
@@ -185,27 +191,27 @@ export default function RagLabPage() {
                         ) : (
                             <>
                                 <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[34rem] text-sm">
+                                    <table className="w-full text-sm">
                                         <caption className="pb-2 text-left text-sm text-foreground-muted">
                                             Best chunks by {NAMES[method].toLowerCase()} search. The first {Math.min(k, retrieved.length)} go into the prompt. Each cell shows rank, then score.
                                         </caption>
                                         <thead className="text-left text-foreground-muted">
                                             <tr>
                                                 <th scope="col" className="py-2 pr-4 font-medium">Chunk</th>
-                                                {METHODS.map((m) => <th key={m} scope="col" className={cn("whitespace-nowrap py-2 pr-4 font-medium", m === method && "text-foreground")}>{NAMES[m]}</th>)}
-                                                {answer && <th scope="col" className="whitespace-nowrap py-2 font-medium">Holds the answer</th>}
+                                                {METHODS.map((m) => <th key={m} scope="col" className={cn("whitespace-nowrap py-2 pr-4 font-medium", m === method ? "text-foreground" : "max-sm:hidden")}>{NAMES[m]}</th>)}
+                                                {answer && <th scope="col" className="py-2 font-medium">Has answer</th>}
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {table.map((chunk) => (
                                                 <tr key={chunk.index} className={cn("border-t border-border align-top", retrieved.includes(chunk) ? "text-foreground" : "text-foreground-muted")}>
-                                                    <td className={cn("w-full py-2 pr-4", retrieved.includes(chunk) && "border-l-2 border-l-accent pl-3")}>
+                                                    <td className={cn("w-full py-2 pr-4", retrieved.includes(chunk) && "pl-3 shadow-[inset_2px_0_0_hsl(var(--accent))]")}>
                                                         <span className="line-clamp-2"><span className="tabular-nums text-foreground-muted">{chunk.index + 1}</span> {chunk.text}</span>
                                                     </td>
                                                     {METHODS.map((m) => {
                                                         const rank = ranking.ranks[m][chunk.index];
                                                         return (
-                                                            <td key={m} className="whitespace-nowrap py-2 pr-4 tabular-nums">
+                                                            <td key={m} className={cn("whitespace-nowrap py-2 pr-4 tabular-nums", m !== method && "max-sm:hidden")}>
                                                                 {rank ? <><span className={cn(m === method && "font-medium")}>{rank}</span> <span className="text-foreground-muted">· {score(m, ranking.scores[m][chunk.index])}</span></> : "–"}
                                                             </td>
                                                         );
@@ -254,7 +260,7 @@ export default function RagLabPage() {
                         <div>
                             <h2 id="evaluation-heading" className="text-base font-semibold text-foreground">Measure it</h2>
                             <p className="mt-1 max-w-[68ch] text-base leading-relaxed text-foreground-muted">
-                                One question proves little. These {questions.length || "test"} questions have known answers in the document. Recall@k is the share of them with the answer in the first k chunks. MRR rewards putting it near the top: 1 for first place, ½ for second.
+                                One question proves little. The test questions have known answers in the document. Recall@k is the share of them with the answer in the first k chunks. MRR rewards putting it near the top: 1 for first place, ½ for second.
                             </p>
                         </div>
                         {questions.length > 0 && chunks.length > 0 && (
@@ -274,7 +280,7 @@ export default function RagLabPage() {
                                     <Button className="h-11" onClick={save} disabled={sameAsLast}><Plus className="h-4 w-4" /> Save this run</Button>
                                 </div>
 
-                                <div className="max-w-xl">
+                                <div className="max-w-lg">
                                     <LineChart
                                         title="Recall@k for each search, with these chunks"
                                         xLabel="k"
@@ -289,8 +295,8 @@ export default function RagLabPage() {
 
                                 {runs.length > 0 && (
                                     <div className="overflow-x-auto">
-                                        <table className="w-full min-w-[36rem] text-left text-sm tabular-nums">
-                                            <caption className="pb-2 text-left text-sm text-foreground-muted">Saved runs. The figures above are compared with the last one.</caption>
+                                        <p className="sticky left-0 pb-2 text-sm text-foreground-muted">Saved runs. The figures above are compared with the last one.</p>
+                                        <table aria-label="Saved runs" className="w-full min-w-[36rem] text-left text-sm tabular-nums">
                                             <thead className="text-foreground-muted">
                                                 <tr>{["Run", "Chunk size", "Overlap", "Search", "Top k", "Recall", "MRR", "Words per prompt"].map((h) => <th key={h} scope="col" className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>)}</tr>
                                             </thead>
@@ -310,7 +316,7 @@ export default function RagLabPage() {
 
                         {questions.length > 0 && (
                             <div className="overflow-x-auto">
-                                <table className="w-full min-w-[36rem] text-left text-sm">
+                                <table className="w-full text-left text-sm">
                                     <caption className="pb-2 text-left text-sm text-foreground-muted">Rank of the first chunk that holds the answer. A dash means it was never found.</caption>
                                     <thead className="text-foreground-muted">
                                         <tr>

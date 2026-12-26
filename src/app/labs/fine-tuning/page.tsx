@@ -5,7 +5,7 @@ import { Pause, Play, RotateCcw } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { FilterChips } from "@/components/shared/filter-chips";
 import { BoundaryMap } from "@/components/labs/boundary-map";
-import { Experiments, type Experiment } from "@/components/labs/experiments";
+import { Experiments, ExperimentsLink, type Experiment } from "@/components/labs/experiments";
 import { LineChart } from "@/components/labs/line-chart";
 import { useTuning } from "@/components/labs/use-tuning";
 import { Button } from "@/components/ui/button";
@@ -126,9 +126,9 @@ export default function FineTuningLabPage() {
         <div className="space-y-6">
             <PageHeader title="Fine-tuning lab" description="Teach a trained network something new in two ways, and see what it costs. The training is real and runs in your browser." />
 
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
-                <div className="space-y-8">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
                     <section aria-label="Settings" className="space-y-5">
+                        <ExperimentsLink />
                         <Setting name="Task B" help="What the model has to learn next.">
                             <FilterChips label="Task B" options={Object.keys(TASKS) as (keyof typeof TASKS)[]} value={keyOf(TASKS, settings.task)} onChange={(name) => change({ task: TASKS[name] })} />
                         </Setting>
@@ -159,7 +159,6 @@ export default function FineTuningLabPage() {
                             </button>
                         </p>
                     </section>
-                </div>
 
                 <div className="min-w-0 space-y-8 lg:row-span-2">
                     <section id="maps" aria-label="Models" className="scroll-mt-4">

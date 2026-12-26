@@ -8,10 +8,17 @@ export interface Experiment {
     onTry: () => void;
 }
 
+/** On a phone the experiments come after the results, so this leads to them. */
+export const ExperimentsLink = () => (
+    <a href="#try" className="flex min-h-11 w-fit items-center text-sm text-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden">
+        New here? Start with the things to try
+    </a>
+);
+
 /** Things to try in a lab. Each button sets the lab up; the learner does the noticing. */
 export function Experiments({ items, disabled }: { items: Experiment[]; disabled?: boolean }) {
     return (
-        <section aria-labelledby="try-heading">
+        <section id="try" aria-labelledby="try-heading" className="scroll-mt-4">
             <h2 id="try-heading" className="text-base font-semibold text-foreground">Things to try</h2>
             <ol className="mt-3 divide-y divide-border border-y border-border">
                 {items.map(({ title, text, action, onTry }, i) => (
