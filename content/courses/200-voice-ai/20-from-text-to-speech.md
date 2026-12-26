@@ -1,6 +1,6 @@
 ---
 title: From text to speech
-minutes: 11
+minutes: 9
 keywords: TTS text-to-speech synthesis vocoder audio codec tokens voice cloning consent deepfake watermark label disclosure
 ---
 
@@ -11,7 +11,43 @@ There are two common designs:
 - **Spectrogram first**: one network turns text into a mel spectrogram, and a second one, the **vocoder**, turns that into sound.
 - **Audio tokens**: a **codec** compresses sound into tokens from a fixed list. A model then predicts these tokens, much as a language model predicts words, and the codec turns them back into sound.
 
+## Prepare the text
+
+The model reads what you send. Clean the text before you send it: remove Markdown, and write symbols as words.
+
+```python
+import re
+
+def for_speech(text):
+    text = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", text)  # keep the link text only
+    text = re.sub(r"[*_#`]", "", text)                # remove Markdown marks
+    return text.replace("%", " percent").replace("&", "and")
+
+print(for_speech("**Save 20%** in our [shop](https://shop.example)"))
+# Save 20 percent in our shop
+```
+
+```check
+Your code replaces every "Dr" with "Doctor". Which sentence shows why this is not enough?
+- [ ] "Dr Lee is here"
+- [ ] "Ask Dr Lee about it"
+- [ ] "Is Dr Lee in today?"
+- [x] "Turn left into Park Dr"
+> In the last one, "Dr" means "Drive". The right words depend on the context, so test your rules on real text. Some systems handle common cases for you.
+```
+
+## Measure the quality
+
 Quality is often measured with a **mean opinion score** (MOS): people rate clips from 1 to 5, and you take the average.
+
+```check
+System A reports a MOS of 4.5 in its paper. System B reports 4.3 in another paper. What can you conclude?
+- [ ] A sounds better, because its score is higher
+- [x] Little, because the listeners and sentences differed
+- [ ] B sounds worse, but only by 0.2
+- [ ] Both sound like a real person
+> The scale has no fixed meaning. The people, the sentences and the other clips in the test all move the score. Let the same people rate both systems on your sentences.
+```
 
 ## Cloned voices
 
@@ -21,7 +57,9 @@ Some models copy a voice from a short sample. A voice belongs to a person, so tr
 - **Label**: tell listeners at the start that the voice is generated.
 - **Mark**: keep any watermark or other hidden mark that a program can detect.
 
-In the EU, Article 50 of the AI Act has required since August 2026 that people are told when they talk to an AI system, unless it is obvious, and that deepfake audio is disclosed. In the US, the FCC ruled in 2024 that calls with AI-generated voices need the consent of the person called, apart from emergencies and exemptions. Other rules may apply where you work, so check them.
+Laws also apply. This is a short summary, not legal advice.
+
+In the EU, Article 50 of the AI Act has required since August 2026 that people are told when they talk to an AI system, unless it is obvious, and that deepfake audio is disclosed. Providers must also make generated audio detectable by programs. For systems that were already on the market in August, that duty started on 2 December 2026. In the US, the FCC ruled in 2024 that calls with AI-generated voices need the consent of the person called, apart from emergencies and exemptions. Other rules may apply where you work, so check them.
 
 ## Worked example
 
@@ -34,8 +72,7 @@ That is **40 times** fewer values to predict. It is still far more than the 25 o
 
 ## Common mistakes
 
-- Sending symbols the model may misread, such as "3/4" or "Dr". Write them as they should be spoken.
-- Sending Markdown. A listener does not want to hear asterisks or a web address.
+- Sending the text of a chat answer unchanged. Long lists and tables are hard to follow by ear, so ask for short sentences.
 - Testing one short sentence. Try names, numbers, questions and long text.
 - Treating a voice as proof of identity. It can be copied.
 
@@ -45,9 +82,15 @@ Tacotron 2 (2017) scored **4.53** on the MOS scale, close to 4.58 for profession
 
 Can people hear the difference? Mai et al. (2023) tested 529 people. They recognised **73%** of the fake clips, and showing them examples first helped only a little. So do not rely on listeners to notice. Tell them.
 
+# Objectives
+
+- prepare a text so that it is spoken correctly
+- decide whether you may use a cloned voice
+- judge a claim about voice quality
+
 # Exercise
 
-Write `mayUse(consent, use, today)`. Return `true` only if there is a consent record, it was not withdrawn, it lists this use, and it has not expired. The last valid day is `consent.until`. Dates are strings such as `"2026-12-31"`.
+Write `mayUse(consent, use, today)`. Return `true` only if there is a consent record, it was not withdrawn, it lists this use, and it has not expired. The last valid day is `consent.until`. Dates are strings such as `"2026-12-31"`. A missing record is `null`.
 
 ```js starter
 function mayUse(consent, use, today) {
@@ -69,6 +112,12 @@ mayUse({ uses: ["audiobook"], until: "2026-12-31", withdrawn: false }, "advert",
 [mayUse({ uses: ["audiobook"], until: "2026-12-31", withdrawn: true }, "audiobook", "2026-06-01"), mayUse(null, "audiobook", "2026-06-01")] // => [false,false]
 mayUse({ uses: ["audiobook"], until: "2026-12-31", withdrawn: false }, "audiobook", "2027-01-01") // => false
 ```
+
+# Hints
+
+- List the four conditions. One failure is enough to return `false`.
+- Check for a missing record first, because reading a field of `null` causes an error.
+- `consent.uses.includes(use)` checks the use. For the date, `today <= consent.until` also allows the last day.
 
 # Learn more
 

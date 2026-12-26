@@ -28,19 +28,19 @@ tags: Speech recognition, Text to speech, Voice agents
 
 ## Why can Whisper write a sentence that nobody said?
 
-- [ ] The sampling rate is too high
-- [ ] The microphone adds words
-- [ ] WER is measured wrongly
+- [ ] It hears sounds above 8,000 Hz as words
+- [ ] It copies sentences from the recording it heard before
+- [ ] It translates background noise word by word
 - [x] Its decoder generates text, like a language model
 
 > The decoder predicts likely text one token at a time, so fluent output is no proof that it was spoken.
 
 ## What does a vocoder do?
 
-- [ ] It translates the text
+- [ ] It turns text into a spectrogram
 - [x] It turns a spectrogram into sound
-- [ ] It detects silence
-- [ ] It counts word errors
+- [ ] It turns sound into text
+- [ ] It turns a voice sample into text
 
 > In a two-part system, the first network predicts the spectrogram and the vocoder makes the sound.
 
@@ -56,9 +56,9 @@ tags: Speech recognition, Text to speech, Voice agents
 ## All parts of a voice agent already stream. Which part often takes the most time?
 
 - [x] Waiting to be sure that the user has finished
-- [ ] Writing the last sentence
-- [ ] Saving the log
-- [ ] Loading the page
+- [ ] Writing the last sentence of the reply
+- [ ] Making the audio for the whole reply before it plays
+- [ ] Writing down the user's last word
 
 > Streaming cannot shorten this wait. A turn detection model can, because it also looks at what was said.
 
@@ -67,6 +67,6 @@ tags: Speech recognition, Text to speech, Voice agents
 - [ ] The full reply
 - [x] Only the part that the user heard
 - [ ] Nothing from this turn
-- [ ] Only the user's words
+- [ ] Only the user's words, without any reply
 
 > With the full reply in its history, the agent would assume that the user knows things they never heard.

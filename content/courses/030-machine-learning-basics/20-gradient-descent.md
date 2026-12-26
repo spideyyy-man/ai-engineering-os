@@ -1,36 +1,93 @@
 ---
 title: Gradient descent
-minutes: 10
+minutes: 11
+keywords: learning rate mini-batch SGD Adam AdamW optimizer epoch convergence
 ---
 
-The **gradient** says how the loss changes as each weight changes. Gradient descent steps the other way:
+You have a loss, and a model with a million weights. Trying values at random would never find a good combination. **Gradient descent** finds one by taking many small steps downhill.
+
+Imagine standing on a hill in thick fog. You cannot see the valley, but you can feel the slope under your feet. Step downhill, feel again, and repeat.
+
+## The update rule
+
+The **gradient** says how the loss changes as each weight changes. It points uphill, so we step the other way:
 
 ```python
 w = w - learning_rate * gradient
 ```
 
-The **learning rate** matters most. Too high and the loss jumps around or explodes; too low and training crawls. In practice we estimate the gradient on a small **mini-batch**, which is noisy but far cheaper than using all the data for each step.
+The **learning rate** sets how far each step goes. It is usually the first setting to tune.
 
 ## Worked example
 
-Minimise `loss = (w - 3)^2`, whose gradient is `2 * (w - 3)`. Start at `w = 0` with a learning rate of 0.1:
+Minimise `loss = (w - 3) ** 2`. Its gradient is `2 * (w - 3)`, and the lowest point is at `w = 3`. Start at `w = 0` with a learning rate of 0.1:
 
-- Step 1: the gradient is -6, so `w = 0 + 0.6 = 0.6`.
-- Step 2: the gradient is -4.8, so `w = 1.08`.
-- Step 3: the gradient is -3.84, so `w = 1.464`.
+| Step | `w` before | Gradient | `w` after |
+|---|---|---|---|
+| 1 | 0 | -6 | 0.6 |
+| 2 | 0.6 | -4.8 | 1.08 |
+| 3 | 1.08 | -3.84 | 1.464 |
 
-Each step covers a fifth of the remaining distance to 3. With a learning rate of 1.1 the distance would grow by a fifth every step instead, and training would diverge.
+Each step covers a fifth of the remaining distance to 3. The steps get shorter on their own, because the slope gets flatter near the bottom.
+
+Now change only the learning rate. After ten steps from `w = 0`:
+
+| Learning rate | `w` after 10 steps | What happens |
+|---|---|---|
+| 0.01 | 0.55 | too slow |
+| 0.1 | 2.68 | on its way |
+| 0.5 | 3 | lands there in one step, by luck of this simple curve |
+| 1.1 | -15.6 | jumps over 3, further away each time |
+
+```check
+In the example, w starts at 0 and the learning rate is 1. The gradient is 2 * (w - 3). What happens?
+- [ ] w reaches 3 in one step and stays there
+- [x] w jumps between 0 and 6 and never settles
+- [ ] w grows without limit
+- [ ] w moves slowly towards 3
+> The first gradient is -6, so w becomes 6. There the gradient is 6, so w goes back to 0. The step is always exactly twice as long as it should be. Above 1, the jumps would grow.
+```
+
+## Mini-batches
+
+Working out the gradient on all the data for each step is slow. In practice we estimate it on a small random sample, a **mini-batch** of perhaps 32 or 256 examples. The estimate is noisy but far cheaper, so you can take many more steps in the same time.
+
+One pass over all the data is called an **epoch**. With 10,000 examples and a batch size of 100, an epoch has 100 steps.
+
+## What people use in practice
+
+Most neural networks are trained with **Adam** or its variant AdamW. They keep a running average of past gradients, which smooths out the noise, and adapt the step size for each weight. The idea is still the same: step against the gradient. You still choose a learning rate.
+
+Read the loss curve to choose it:
+
+- **It explodes or becomes `NaN`:** divide the learning rate by 10.
+- **It falls very slowly and smoothly:** multiply it by 3.
+- **It falls, then stays flat but noisy:** lower the learning rate for the last part of training. Most training runs do this with a schedule.
+
+```check
+You train with mini-batches. The loss of batch 501 is higher than that of batch 500. What should you do?
+- [ ] Stop, because the model has started to overfit
+- [ ] Undo the last step and halve the learning rate
+- [x] Nothing yet; look at the average over many batches
+- [ ] Use the same examples in every batch from now on
+> The two batches hold different examples, and one can simply be harder. A single comparison says almost nothing. A rising average would be a reason to act.
+```
 
 ## Common mistakes
 
-- Changing the batch size without looking at the learning rate again. The two are linked.
-- Judging progress from one batch. Mini-batch loss is noisy, so look at an average over many steps.
+- **Changing the batch size and nothing else.** A larger batch gives a less noisy gradient and fewer steps per epoch, so the best learning rate usually changes too.
+- **Feeding inputs of very different sizes.** If one column is around 0.01 and another around 100,000, no single learning rate suits both. Scale the inputs first.
+- **Expecting the best possible weights.** Networks have many low points. In practice, a good one is enough.
 
-In practice most models are trained with **Adam** or AdamW, which adapt the step size for each weight.
+# Objectives
+
+- compute a few steps of gradient descent by hand
+- tell from a loss curve whether the learning rate is too high or too low
+- work out how many steps an epoch has for a given batch size
 
 # Exercise
 
-Write `fit(xs, ys, learningRate, steps)`. It fits `y = w * x` by gradient descent on the mean squared error, starting from `w = 0`, and returns `w`. The gradient is the mean of `2 * (w * x - y) * x`.
+Write `fit(xs, ys, learningRate, steps)`. It fits `y = w * x` by gradient descent on the mean squared error, starting from `w = 0`. Use all the data in every step. The gradient is the mean of `2 * (w * x - y) * x` over all pairs. Return `w` after `steps` updates, without rounding.
 
 ```js starter
 function fit(xs, ys, learningRate, steps) {
@@ -57,6 +114,12 @@ fit([1], [1], 0.25, 2) // => 0.75
 Number(fit([1, 2, 3], [2, 4, 6], 0.05, 200).toFixed(3)) // => 2
 Math.abs(fit([1, 2, 3], [2, 4, 6], 0.5, 50)) > 1000 // => true
 ```
+
+# Hints
+
+- You need two loops: one over the steps, and inside it one over the data.
+- Set the sum for the gradient back to 0 at the start of each step. Change `w` only after you have gone through all the data.
+- Divide the sum by the number of examples, then subtract the learning rate times the result from `w`.
 
 # Learn more
 

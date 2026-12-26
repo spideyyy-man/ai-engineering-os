@@ -1,49 +1,84 @@
 ---
 title: When tokens cause trouble
-minutes: 10
+minutes: 12
 keywords: spelling count letters arithmetic glitch token trailing space JSON special tokens
 ---
 
-A model never sees letters. It sees token IDs, so some failures that look like bad reasoning start in the **tokenizer**:
+A model writes a good essay and then miscounts the letters in a word. That looks like bad reasoning, but it often starts earlier. A model never sees letters. It sees token IDs, and some failures come from how the **tokenizer** cut the text.
 
-- **Spelling**: a long word can be one token. The model must have learned which letters are inside, because it cannot look.
-- **Numbers**: digits are cut into groups that need not line up with thousands, hundreds and tens.
-- **Other languages**: a tokenizer trained mostly on English cuts other text into more pieces. The same message then costs more and fills more of the context.
-- **Spaces**: in many tokenizers the space belongs to the word after it. A prompt that ends in a space leaves half a token behind, which the model has rarely seen.
+This matters in practice, because the fix is then to change the text, which is far cheaper than changing the model.
 
-The fix is often to change the text, not the model.
+## Four kinds of trouble
 
-## Worked example
+- **Spelling.** A long word can be one token. The model must have learned which letters are inside, because it cannot look.
+- **Numbers.** Many tokenizers cut digits into groups that need not line up with thousands, hundreds and tens. Others make each digit its own token.
+- **Other languages.** A tokenizer trained mostly on English cuts other text into more pieces. The same message then costs more and fills more of the context.
+- **Spaces.** In many tokenizers the space belongs to the word after it. A prompt that ends in a space separates the two, and the model has rarely seen that.
+
+## Worked example: digits
 
 Take the number 1234567 and a tokenizer that groups up to three digits, starting from the left:
 
 - `1234567` becomes `123`, `456`, `7`. The last group holds only the ones.
-- `1,234,567` is split at the commas: `1`, `234`, `567`. Each group is now millions, thousands or ones.
+- `1,234,567` is split at the commas: `1`, `234`, `567`, with the commas as separate tokens. Each group now holds millions, thousands or ones.
 
-When you add two numbers of different lengths, groups from the right line up and groups from the left do not.
+Now add two numbers of different lengths. On paper, you write them so that the ones stand under the ones. Groups counted from the right do that. Groups counted from the left do not.
+
+```check
+The same tokenizer reads "12345 + 678", without commas. Which digits of 12345 end up in the second group?
+- [ ] 345, the hundreds, tens and ones
+- [x] 45, only the tens and ones
+- [ ] 5, only the ones
+- [ ] 2345, everything after the first digit
+> From the left, the groups are 123 and 45. The other number is one group, 678, with hundreds, tens and ones. So the last groups of the two numbers do not cover the same places. Written as 12,345, the last group would be 345.
+```
 
 ## What to do about it
 
-- For exact spelling, counting or arithmetic, let the model call a **tool** or write code.
-- Without a tool, ask for the letters one by one first, and then for the answer. Separate letters are separate tokens.
-- Remove spaces at the end of a prompt when you use a completion model.
-- Compare formats with the real tokenizer. The same data can take fewer tokens as YAML than as JSON.
-- Treat special tokens in user input, such as `<|endoftext|>`, as ordinary text. Otherwise a user can send your model control signals.
+| Trouble | Fix |
+|---|---|
+| exact spelling, counting, arithmetic | let the model call a **tool** or write code |
+| the same, but no tools available | ask for the letters one by one first, then for the answer |
+| odd results from a prompt that ends in a space | remove the space |
+| structured data takes too many tokens | compare formats with the real tokenizer |
+| special tokens in user input, such as `<\|endoftext\|>` | treat them as ordinary text |
+
+Asking for separate letters helps because separate letters are separate tokens. The model then has something to count.
+
+For structured data, the layout matters as much as the format. JSON with line breaks and indentation usually takes more tokens than the same JSON on one line. YAML can be shorter than indented JSON. Results depend on your data and tokenizer, so measure.
+
+Special tokens mark things like the end of a document. If your code turns text typed by a user into the real special token, that user can send your model control signals.
+
+```check
+A form must check that a product code has exactly 12 characters. Your LLM gets it wrong now and then. What is the best fix?
+- [ ] Set the temperature to 0, so that it counts more carefully
+- [ ] Use a larger model, because it knows more words
+- [x] Check the length in code, and leave the LLM out of it
+- [ ] Put the code in quotation marks, so that it becomes one token
+> Counting characters takes one line of code and is always right. A model has to guess what is inside its tokens. Temperature 0 would only make the same mistakes repeatable.
+```
 
 ## Common mistakes
 
-- Judging a model's reasoning by letter puzzles. They mostly test what it remembers about spelling.
-- Changing the tokenizer of a trained model. The IDs would no longer match what it learned.
+- **Judging a model's reasoning by letter puzzles.** They mostly test what it remembers about spelling.
+- **Changing the tokenizer of a trained model.** The IDs would no longer match what it learned.
+- **Blaming the tokenizer for everything.** If the same error appears when you spell the text out, look for another cause.
 
 ## What the research shows
 
-Singh and Strouse (2024) gave GPT-3.5 addition problems. With plain numbers it got **75.6%** right; with commas, which group digits from the right, **97.8%**. The gap was smaller for larger models.
+Singh and Strouse (2024) gave GPT models addition problems. With plain numbers, GPT-3.5 got **75.6%** right. With commas, which group digits from the right, it got **97.8%**. GPT-4 improved less, from 84.4% to 98.9%. These are older models, so test your own.
 
-Land and Bartolo (2024) searched many models for **glitch tokens**: entries in the vocabulary that the model hardly ever saw in training. They are common, and a prompt that contains one can produce nonsense.
+Land and Bartolo (2024) searched many models for **glitch tokens**: entries in the vocabulary that the model hardly ever saw in training. They found them in model after model. A prompt that contains one can produce nonsense.
+
+# Objectives
+
+- recognise failures that come from tokenization
+- predict how a number is cut, with and without commas
+- choose a fix: change the text, call a tool, or use plain code
 
 # Exercise
 
-Write `groupDigits(digits)`. Split a string of digits into groups of three, counted from the right, so that only the first group can be shorter.
+Write `groupDigits(digits)`. Split a string of digits into groups of three, counted from the right, so that only the first group can be shorter. Return a list of strings, from left to right. The string has at least one digit, and zeros must be kept.
 
 ```js starter
 function groupDigits(digits) {
@@ -68,6 +103,12 @@ groupDigits("123456") // => ["123","456"]
 groupDigits("42") // => ["42"]
 groupDigits("1000") // => ["1","000"]
 ```
+
+# Hints
+
+- Do not turn the string into a number. `000` would become 0.
+- Start at the end of the string and cut off three characters at a time. Put each new group at the front of the list.
+- `slice(-1, 3)` does not start at 0: a negative start counts from the end. Make sure that the start never goes below 0.
 
 # Learn more
 

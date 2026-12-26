@@ -1,8 +1,10 @@
 ---
 title: Limiting the damage of prompt injection
-minutes: 13
+minutes: 9
 keywords: prompt injection defence defense least privilege allow-list allowlist plan then execute dual LLM CaMeL human approval guardrail filter classifier egress
 ---
+
+Sooner or later, a text from a stranger will persuade your model to do something you did not want. What happens next depends on your code.
 
 Many teams begin with a **filter**: a second model or a list of phrases that looks for attacks. A filter is useful, but it cannot be your main defence. There are endless ways to write the same instruction, and an attacker can keep trying until one gets through.
 
@@ -15,7 +17,25 @@ So design for the day the filter fails. Rules in ordinary code still hold when t
 - **Allow-lists.** Name the few addresses and websites that are permitted, and refuse the rest. Do the same for links and images in the answer, because loading an image sends a request.
 - **Human approval.** Ask before an action that is hard to undo. Show the exact text and the real recipient, not a summary written by the model.
 
+Each limit leaves something open, so combine them:
+
+| Limit | What it stops | What it does not stop |
+|---|---|---|
+| Least privilege | Use of tools and data the task does not need | Misuse of what the task does need |
+| Plan first | New steps and new recipients | Wrong content in the result |
+| Allow-lists | Data sent to unknown places | Misuse of a permitted place |
+| Human approval | Serious actions, if people read carefully | Mistakes by tired people |
+
 A stricter form of the second limit uses two models. One plans and never sees untrusted text. The other reads that text and has no tools.
+
+```check
+A user says: "Do whatever Anna's email asks for." Why does planning first not protect this request?
+- [ ] The planner cannot read the user's request
+- [ ] Anna's email is trusted, so no plan is needed
+- [ ] Plans work only when two models are used
+- [x] The steps themselves depend on untrusted text
+> Nobody can choose the steps before reading the email. For such requests, use the other limits: few tools, allow-lists, and approval of each action.
+```
 
 ## Worked example
 
@@ -31,11 +51,28 @@ Your code fixed two steps before anything was read:
 1. Read today's orders.
 2. Send them to the warehouse address from your settings.
 
+In code, the model fills in the text and nothing else:
+
+```python
+orders = read_orders(date=today)
+text = model.summarise(orders)             # may be influenced by the note
+send_email(to=settings.warehouse, body=text)  # the address is fixed
+```
+
 The note may still spoil the text of the email. It cannot change the recipient, because the model never chooses it.
 
 ## Allow-lists need care
 
 Compare the whole host name, not a part of it. `shop.example.attacker.test` contains `shop.example`, but it is a different website. Also check what the permitted sites do: if one of them fetches other addresses on request, it opens the door again.
+
+```check
+A colleague allows a link if its host **ends with** `shop.example`. Which host gets through by mistake?
+- [x] evilshop.example
+- [ ] shop.example.attacker.test
+- [ ] attacker.test
+- [ ] shop.example.org
+> `evilshop.example` ends with the same letters but belongs to someone else. Compare the whole host. If you must allow subdomains, check for the ending `.shop.example`, with the dot.
+```
 
 ## Common mistakes
 
@@ -47,11 +84,17 @@ Compare the whole host name, not a part of it. `shop.example.attacker.test` cont
 
 **The Attacker Moves Second** (2025) tested 12 published defences with attackers who adapted to each one. Most were beaten more than **90%** of the time, although most had first reported rates near zero.
 
-**CaMeL** (2025) separates the trusted plan from untrusted data. It solved **77%** of the tasks in a test called AgentDojo with security guarantees, against **84%** for a system without the defence. Safety had a price, but a modest one. It does not stop everything: a hostile email can still cause a misleading summary.
+**CaMeL** (2025) separates the trusted plan from untrusted data. It solved **77%** of the tasks in a test called AgentDojo with security guarantees, against **84%** for a system without the defence. Safety cost some tasks, but not many in this test. It does not stop everything: a hostile email can still cause a misleading summary.
+
+# Objectives
+
+- explain why a filter cannot be the only defence
+- choose limits in code that still hold when the model is tricked
+- write a link check that a similar host name cannot pass
 
 # Exercise
 
-Write `canShow(link, allowed)`. A URL parser has already split the link into `{ protocol, host }`. Return `true` only if the protocol is `"https:"` and the host is exactly one of the `allowed` hosts. Ignore upper and lower case in the host.
+Write `canShow(link, allowed)`. A URL parser has already split the link into `{ protocol, host }`. Return `true` only if the protocol is `"https:"` and the host is exactly one of the `allowed` hosts. Ignore upper and lower case in `link.host`. The `allowed` hosts are already in lower case.
 
 ```js starter
 function canShow(link, allowed) {
@@ -72,6 +115,12 @@ canShow({ protocol: "https:", host: "shop.example.attacker.test" }, ["shop.examp
 canShow({ protocol: "http:", host: "shop.example" }, ["shop.example"]) // => false
 canShow({ protocol: "https:", host: "Shop.Example" }, ["help.example", "shop.example"]) // => true
 ```
+
+# Hints
+
+- There are two conditions, and both must be true.
+- The starter accepts any host that contains an allowed one. Which array method checks for an equal entry instead?
+- Change the host to lower case before you look for it with `allowed.includes(…)`.
 
 # Learn more
 

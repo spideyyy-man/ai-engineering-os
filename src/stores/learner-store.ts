@@ -1,8 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { CATALOG } from "@/lib/content/generated/catalog";
 import { reviewCard, type Card } from "@/lib/review";
 import { migrateLearner } from "@/lib/migrate";
-import { dayKey, type Activity, type CourseProgress } from "@/lib/progress";
+import { dayKey, withCompletion, type Activity, type CourseProgress } from "@/lib/progress";
+
+/** How well the learner answered an interview question, in their own judgement. */
+export type Rating = "missed" | "partly" | "solid";
 
 interface LearnerState {
     name: string;
@@ -13,6 +17,8 @@ interface LearnerState {
     solved: string[];
     /** Interview question IDs. */
     practiced: string[];
+    /** The latest rating of each practised question, by question ID. */
+    ratings: Record<string, Rating>;
     activities: Activity[];
     /** Questions seen so far and when each is due again, by question ID (see lib/review.ts). */
     cards: Record<string, Card>;
@@ -32,12 +38,18 @@ interface LearnerState {
     toggleBookmark: (lessonId: string) => void;
     setGoal: (minutes: number) => void;
     toggleMarked: (id: string) => void;
-    togglePracticed: (id: string, question: string) => void;
+    /** Marks an interview question as practised. */
+    rate: (id: string, question: string, rating: Rating) => void;
     /** Logs a lab or project once a day. */
     log: (kind: "lab" | "project" | "review", label: string) => void;
 }
 
 const emptyCourse: CourseProgress = { lessons: [], scores: [], lastAt: 0 };
+
+const save = (slug: string, progress: CourseProgress) => {
+    const course = CATALOG.find((c) => c.slug === slug);
+    return course ? withCompletion(course, progress) : progress;
+};
 
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -50,6 +62,7 @@ export const useLearnerStore = create<LearnerState>()(
             marked: [],
             solved: [],
             practiced: [],
+            ratings: {},
             activities: [],
             cards: {},
             notes: {},
@@ -62,7 +75,7 @@ export const useLearnerStore = create<LearnerState>()(
                     if (course.lessons.includes(lesson)) return s;
                     const at = Date.now();
                     return {
-                        courses: { ...s.courses, [slug]: { ...course, lessons: [...course.lessons, lesson], lastAt: at } },
+                        courses: { ...s.courses, [slug]: save(slug, { ...course, lessons: [...course.lessons, lesson], lastAt: at }) },
                         activities: [...s.activities, { at, kind: "lesson", label: title, minutes }],
                     };
                 }),
@@ -72,7 +85,7 @@ export const useLearnerStore = create<LearnerState>()(
                     const course = s.courses[slug] ?? emptyCourse;
                     const at = Date.now();
                     return {
-                        courses: { ...s.courses, [slug]: { ...course, scores: [...course.scores, { at, score }], lastAt: at } },
+                        courses: { ...s.courses, [slug]: save(slug, { ...course, scores: [...course.scores, { at, score }], lastAt: at }) },
                         cards: { ...s.cards, ...Object.fromEntries(results.map((r) => [r.id, reviewCard(s.cards[r.id], r.correct, at)])) },
                         activities: [...s.activities, { at, kind: "quiz", label: `${title} quiz`, minutes: 5 }],
                     };
@@ -93,14 +106,14 @@ export const useLearnerStore = create<LearnerState>()(
             toggleBookmark: (id) => set((s) => ({ bookmarks: toggle(s.bookmarks, id) })),
             setGoal: (goal) => set({ goal }),
             toggleMarked: (id) => set((s) => ({ marked: toggle(s.marked, id) })),
-            togglePracticed: (id, question) =>
+            rate: (id, question, rating) =>
                 set((s) => {
-                    const isNew = !s.practiced.includes(id) && !s.activities.some((a) => a.kind === "interview" && a.label === question);
+                    const ratings = { ...s.ratings, [id]: rating };
+                    if (s.practiced.includes(id)) return { ratings };
                     return {
-                        practiced: toggle(s.practiced, id),
-                        activities: isNew
-                            ? [...s.activities, { at: Date.now(), kind: "interview", label: question, minutes: 3 }]
-                            : s.activities,
+                        ratings,
+                        practiced: [...s.practiced, id],
+                        activities: [...s.activities, { at: Date.now(), kind: "interview", label: question, minutes: 3 }],
                     };
                 }),
             log: (kind, label) =>

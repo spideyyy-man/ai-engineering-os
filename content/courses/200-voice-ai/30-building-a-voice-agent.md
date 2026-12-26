@@ -1,8 +1,10 @@
 ---
 title: Building a voice agent
-minutes: 13
+minutes: 9
 keywords: voice agent assistant VAD voice activity detection endpointing turn detection barge-in interruption latency speech-to-speech realtime full duplex
 ---
+
+A voice agent can give the right answer and still be unpleasant to use. It pauses too long, or it starts to speak while you are thinking. Most of the design work goes into timing.
 
 A voice agent can be a chain of four parts:
 
@@ -11,28 +13,50 @@ A voice agent can be a chain of four parts:
 3. A **language model** decides what to say or which tool to call.
 4. **Text to speech** says it.
 
-You can read the text between the parts, check it and replace each part. But every part adds delay, and the tone of voice is lost in the text.
+A **speech-to-speech** model does most of this in one step: it takes in sound and produces sound.
 
-A **speech-to-speech** model takes in sound and produces sound. It can react to tone and answer faster, but there is less text to inspect before the user hears the answer. Choose the chain when control matters most. Try speech-to-speech when the feel of the conversation matters most.
+| | Chain | Speech-to-speech |
+|---|---|---|
+| Delay | Every part adds some | Often lower |
+| Tone of voice | Lost when speech becomes text | The model can react to it |
+| Checks before the user hears it | Easy, because there is text | Harder |
+| Changing one part | Easy | Not possible |
+| Choose it when | Control matters most | The feel of the conversation matters most |
 
 ## Worked example
 
 These are example numbers, in milliseconds from the moment the user stops speaking. The reply has 60 tokens, written at 50 per second.
 
-If each part waits for the full result of the one before:
+In the first column, each part waits for the full result of the one before. In the second, each part **streams**: it passes on its result piece by piece, and speech starts after a first sentence of 10 tokens.
 
-- Silence to be sure the turn is over: 500
-- Recognition: 300
-- The whole reply: 400 for the first token + 1,200 = 1,600
-- All of the audio: 900
-- Network: 100
-- Total: **3,400**
+| Part | Waiting | Streaming |
+|---|---|---|
+| Silence, to be sure the turn is over | 500 | 500 |
+| Recognition | 300 | 100 |
+| Reply: first token + the tokens needed | 400 + 1,200 | 400 + 200 |
+| Audio | 900 | 150 |
+| Network | 100 | 100 |
+| **Total** | **3,400** | **1,450** |
 
-If each part **streams**, and speech starts after a first sentence of 10 tokens:
+```check
+Everything streams. You find a model that writes 100 tokens per second instead of 50, with the same time to the first token. How much earlier does the user hear the reply?
+- [ ] 600 milliseconds
+- [ ] 725 milliseconds
+- [x] 100 milliseconds
+- [ ] 0 milliseconds
+> Only the first 10 tokens matter: they now take 100 instead of 200. The 600 would be right if you had to wait for all 60 tokens. A shorter time to the first token would help more.
+```
 
-- 500 + 100 + (400 + 200) + 150 + 100 = **1,450**
+After streaming, the silence of 500 is one of the largest items. A shorter wait of 200 gives **1,150**, but it cuts people off when they stop to think. Turn detection models help here: they also look at the words, not only at the silence.
 
-The largest single item is now the 500 of silence. A shorter wait of 200 gives **1,150**, but it cuts people off when they stop to think. Turn detection models help here: they also look at the words, not only at the silence.
+```check
+Users read out a customer number, and the agent often answers after the first three digits. What is the best fix?
+- [x] Wait longer while the number is not complete
+- [ ] Use a shorter silence, so that the agent feels faster
+- [ ] Use a faster language model
+- [ ] Ask users to speak without pauses
+> People pause between groups of digits. The agent knows what it asked for, so it can wait until enough digits have arrived. A faster model would only interrupt sooner.
+```
 
 ## Interruptions
 
@@ -51,9 +75,15 @@ Stivers et al. (2009) measured answers to yes/no questions in 10 languages. The 
 
 OpenAI (2024) reported an average of **0.32 seconds** for GPT-4o, a speech-to-speech model. Speed is not everything. In VoiceBench (2024), a chain of recognition and a language model scored over **20 points** higher than every open speech model. GPT-4o's own speech version came close to its chain. Newer models may differ, so test both on your task.
 
+# Objectives
+
+- add up the delay of a voice agent and find the largest part
+- choose between a chain and a speech-to-speech model
+- correct the history after an interruption
+
 # Exercise
 
-Write `turnEnd(frames, frameMs, silenceMs)`. Each frame is 1 for speech or 0 for silence. Return the time in milliseconds at which the user has spoken and then been silent for at least `silenceMs` without a break, or `null` if that never happens. Silence before the first word does not count.
+Write `turnEnd(frames, frameMs, silenceMs)`. Each frame is 1 for speech or 0 for silence. Each frame lasts `frameMs` milliseconds. Return the time in milliseconds, counted from the start to the end of the current frame, at which the user has spoken and then been silent for at least `silenceMs` without a break, or `null` if that never happens. Silence before the first word does not count.
 
 ```js starter
 function turnEnd(frames, frameMs, silenceMs) {
@@ -84,6 +114,12 @@ turnEnd([1, 0, 0, 1, 1, 0, 0, 0, 0], 100, 300) // => 800
 turnEnd([0, 0, 0, 0, 1, 0, 0], 100, 200) // => 700
 turnEnd([1, 1, 0, 0, 1], 100, 300) // => null
 ```
+
+# Hints
+
+- Remember two things while you go through the frames: whether the user has spoken yet, and how long the current silence is.
+- A speech frame sets the silence back to 0. A silent frame adds `frameMs`, but only after the first speech.
+- Frame `i` ends at `(i + 1) * frameMs`. Return that as soon as the silence reaches `silenceMs`.
 
 # Learn more
 

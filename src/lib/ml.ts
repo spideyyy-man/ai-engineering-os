@@ -222,7 +222,7 @@ export interface SearchDoc {
  * Ranks documents by TF-IDF style overlap with the query; title words count three times.
  * A document must cover most of the query by weight, so one shared word is not enough.
  */
-export function search<T extends SearchDoc>(query: string, docs: T[]): T[] {
+export function rank<T extends SearchDoc>(query: string, docs: T[]): { doc: T; score: number }[] {
     const terms = [...new Set(contentWords(query))];
     const indexed = docs.map((doc) => ({ doc, title: contentWords(`${doc.title} ${doc.keywords ?? ""}`), body: contentWords(doc.body) }));
     const count = (words: string[], term: string) => words.filter((word) => word === term).length;
@@ -241,6 +241,8 @@ export function search<T extends SearchDoc>(query: string, docs: T[]): T[] {
     return indexed
         .map(({ doc }, i) => ({ doc, score: covered[i] > total / 2 ? scores[i] : 0 }))
         .filter(({ score }) => score > 0)
-        .sort((a, b) => b.score - a.score)
-        .map(({ doc }) => doc);
+        .sort((a, b) => b.score - a.score);
 }
+
+/** The documents that match, best first. */
+export const search = <T extends SearchDoc>(query: string, docs: T[]): T[] => rank(query, docs).map(({ doc }) => doc);
