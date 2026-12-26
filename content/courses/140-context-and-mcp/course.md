@@ -8,65 +8,83 @@ tags: Context, Memory, MCP
 
 # Quiz
 
-## What is the aim of context engineering?
+## An agent gives worse answers after 60 steps, although its history still fits in the window. What is the likely cause?
 
-- [ ] To fill the window
-- [x] The smallest set of tokens that does the job
-- [ ] To avoid instructions
-- [ ] To train the model
+- [ ] The model has learned bad habits during this long session
+- [x] The long history makes the relevant parts harder to use
+- [ ] The provider limits the quality of long sessions
+- [ ] The window shrinks with every step
 
-> Extra tokens cost money and time, and they can make the answer worse.
+> Fitting is not the same as reading well. Models use long inputs less reliably, so shorten the history before the window is full. The model itself does not change during a session.
 
-## What should a compacted history always keep?
+## A window has 50,000 tokens. Fixed text takes 6,000 and the answer needs 4,000. Each step adds 2,000. How many steps fit?
 
-- [ ] Every tool result
-- [ ] The greeting
-- [ ] The longest messages
-- [x] Decisions and open problems
+- [x] 20
+- [ ] 22
+- [ ] 25
+- [ ] 40
 
-> The next steps depend on what was decided and what is still unsolved. Old tool output can usually be fetched again.
+> 50,000 - 6,000 - 4,000 = 40,000, and 40,000 / 2,000 = 20. The answer 22 forgets the room for the reply, and 25 ignores the fixed text as well.
 
-## How does a model remember something from last week?
+## An agent must read 30 long files to answer one side question. Which technique keeps the main context small?
 
-- [x] Your app stored it and sent it again
-- [ ] It learned it during the chat
-- [ ] It searches its own weights
-- [ ] The provider retrains it nightly
+- [ ] Putting all 30 files into the system prompt
+- [ ] Compacting the history before it starts to read
+- [ ] Saving the 30 files as notes for the main agent
+- [x] A sub-agent that reads them and returns the answer
+
+> The sub-agent fills its own context and gives back a few lines. Compacting first makes room, but the 30 files would fill it again.
+
+## How does an assistant know something you told it last week?
+
+- [ ] It learned it during that chat
+- [ ] It keeps your chat open in the background
+- [x] The app stored it and sent it again
+- [ ] The provider retrains it every night
 
 > The model keeps nothing between calls. Memory is storage plus a way to load the right part of it.
 
-## A user's address changes. What should the memory do?
+## Notes from 5 March and 9 June give different phone numbers for the same user. What should the memory have done?
 
-- [ ] Keep both addresses
-- [ ] Ignore the change
-- [x] Replace the old note
-- [ ] Delete all notes
+- [ ] Kept both, so that the model can choose
+- [x] Replaced the older note when the newer one came
+- [ ] Refused the second one, because it contradicts the first
+- [ ] Deleted both and waited for the user to repeat it
 
-> Two notes on one topic contradict each other. One dated note does not.
+> Two notes on one topic contradict each other, and the model may pick the wrong one. One dated note does not.
 
 ## In MCP, what is the host?
 
-- [ ] The computer in the data centre
-- [x] The AI application
-- [ ] The tool
-- [ ] The user
+- [ ] The machine that runs the server
+- [ ] The program that offers the tools and data
+- [ ] The person who approves the calls
+- [x] The AI application, such as an editor
 
-> The host is the application, such as an editor. It creates one client for each server it connects to.
+> The host is the application. It creates one client for each server it connects to.
 
-## Which three things can an MCP server offer?
+## Which statement about MCP is true?
 
-- [ ] Models, weights and data
-- [ ] Users, roles and rights
-- [ ] Files, folders and links
-- [x] Tools, resources and prompts
+- [ ] The model connects to each server by itself
+- [ ] A server must be written by the company that made the model
+- [x] The host passes the model's tool calls on to the server
+- [ ] A server that uses MCP has been checked for safety
 
-> Tools do something, resources provide data, and prompts are reusable templates.
+> The model only asks for a tool, and the host's client sends the call. MCP says how messages look. It says nothing about whether a server deserves your trust.
 
 ## Which part of a skill does the agent see before it needs the skill?
 
-- [ ] The whole folder
 - [x] Its name and description
-- [ ] Only the scripts
+- [ ] The first 500 lines of `SKILL.md`
+- [ ] The list of its scripts
 - [ ] Nothing at all
 
 > The description decides whether the skill is opened, so it must say what the skill does and when to use it.
+
+## Your agent can already create invoices with a tool, but it keeps forgetting your numbering rules. What do you add?
+
+- [ ] A second tool that also creates invoices
+- [x] A skill that explains how invoices are numbered
+- [ ] An MCP server that connects to the invoice system
+- [ ] A larger context window
+
+> Access is there, but the know-how is missing. That is what a skill is for. If the numbering must never be wrong, let a script or the tool itself produce the number.
