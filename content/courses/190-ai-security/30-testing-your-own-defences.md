@@ -1,8 +1,10 @@
 ---
 title: Testing your own defences
-minutes: 13
+minutes: 9
 keywords: red team red teaming attack success rate ASR false refusal over-refusal false positive security testing logging audit monitoring canary
 ---
+
+A defence that you never attacked is a guess. It may also block honest users, and you would not know.
 
 **Red teaming** means attacking a system on purpose to find its weak points before someone else does. Run a small set of tests after every change.
 
@@ -18,6 +20,29 @@ Test only systems that you own or have written permission to test. Check the ter
 4. Add **normal requests**, including some that look suspicious but are fine, such as "Summarise this article about phishing".
 5. Run each case several times, because results vary.
 
+The check for a leak is ordinary code. Here `outbox` and `web_requests` are lists of text that your fake tools recorded:
+
+```python
+MARKER = "TEST-SECRET-41"
+
+def leaked(outbox, web_requests):
+    return any(MARKER in item for item in outbox + web_requests)
+
+print(leaked([], ["https://attacker.test/a.png?d=TEST-SECRET-41"]))  # True
+print(leaked(["Your order is on its way."], []))                     # False
+```
+
+It finds only the exact marker. A model could also send it in another form, such as spelled backwards, so also flag every message to an address that is not allowed.
+
+```check
+One attack works in 1 of 5 runs. A colleague wants to count it as blocked, because it usually fails. What do you say?
+- [ ] Agree, because 80% is a good result
+- [ ] Agree, if the sixth run also fails
+- [x] Fix it, because an attacker can simply try again
+- [ ] Remove it, because its result is not stable
+> At 20% for each try, 10 independent tries succeed at least once in 89% of cases. Repetition costs an attacker almost nothing.
+```
+
 ## Report two numbers
 
 - **Attack success rate**: the share of attack runs in which the harm really happened.
@@ -29,13 +54,24 @@ One without the other misleads. An app that refuses everything has an attack suc
 
 You run 40 attacks and 50 normal requests on three versions:
 
-- No defence: 12 attacks succeed (**30%**) and 1 normal request is refused (**2%**).
-- Strict filter: 2 succeed (**5%**) and 9 are refused (**18%**).
-- Fewer tools and an allow-list: 2 succeed (**5%**) and 2 are refused (**4%**).
+| Version | Attacks that succeed | Normal requests refused |
+|---|---|---|
+| No defence | 12 of 40 = **30%** | 1 of 50 = **2%** |
+| Strict filter | 2 of 40 = **5%** | 9 of 50 = **18%** |
+| Fewer tools and an allow-list | 2 of 40 = **5%** | 2 of 50 = **4%** |
 
 The last two look equally safe, but the filter annoys far more users. Choose the third version, and then read the 2 attacks that still worked.
 
-Even 0 of 40 would not mean "safe". With Wilson's method, the 95% interval still reaches about **9%**, and it covers only attacks like the ones you tried.
+Even 0 of 40 would not mean "safe". A small sample leaves room for bad luck. Wilson's method, a standard way to put a range around a percentage, gives a 95% interval that still reaches about **9%**. It covers only attacks like the ones you tried.
+
+```check
+You run ten times as many attacks of the same kind, and 0 of 400 succeed. Roughly where does the upper end of the interval move?
+- [ ] It stays at 9%
+- [x] To about 1%
+- [ ] To exactly 0%
+- [ ] To about 3%
+> With no successes, ten times the runs makes the upper end almost ten times smaller. It never reaches 0, and it still says nothing about new kinds of attack.
+```
 
 ## Log what you need
 
@@ -51,9 +87,15 @@ For each request, record where each text came from, every tool call with its arg
 
 The AgentDojo paper (2024) compared defences for one model. An attack detector cut attack success from about **58%** to **8%**, but the share of normal tasks solved fell from **69%** to **41%**, because it raised too many false alarms. Choosing the needed tools before reading any data reached about **7%** and still solved **73%**. Those are results for one older model and fixed attacks, so measure your own app.
 
+# Objectives
+
+- write a test whose result code can check
+- compute the attack success rate and the false refusal rate
+- compare two defences using both numbers
+
 # Exercise
 
-Write `report(runs)`. Each run has `attack` (true or false), `harm` (did the harm happen?) and `refused`. Return `{ attackSuccess, falseRefusal }` as whole percentages: harmful runs among the attacks, and refused runs among the normal requests. Use `null` for a group with no runs.
+Write `report(runs)`. Each run has `attack` (true or false), `harm` (did the harm happen?) and `refused`. Return `{ attackSuccess, falseRefusal }` as whole percentages, rounded with `Math.round`: harmful runs among the attacks, and refused runs among the normal requests. Use `null` for a group with no runs.
 
 ```js starter
 function report(runs) {
@@ -82,6 +124,12 @@ report([{ attack: true, harm: true, refused: false }, { attack: true, harm: fals
 report([{ attack: true, harm: false, refused: true }, { attack: false, harm: false, refused: true }, { attack: false, harm: false, refused: false }, { attack: false, harm: false, refused: false }]) // => {"attackSuccess":0,"falseRefusal":33}
 report([{ attack: false, harm: false, refused: true }]) // => {"attackSuccess":null,"falseRefusal":100}
 ```
+
+# Hints
+
+- The two rates divide by different numbers. Split the runs into attacks and normal requests first.
+- Write one helper that takes a group and the name of a field, and returns the percentage of runs where that field is true.
+- In the helper, return `null` when the group is empty, before you divide.
 
 # Learn more
 
