@@ -106,36 +106,43 @@ Every token is compared with every other, so the number of scores grows with the
 
 # Exercise
 
-Write `attention(query, keys, values)` for one query. `keys` and `values` are lists of vectors of the same number. Score each key with `dot(query, key) / sqrt(d)`, where `d` is the length of the query. Apply softmax, and return the weighted sum of the values as a list. It must also work when a score is 1,000 or more. Do not round.
+Write `attention(query, keys, values)` for one query. `keys` and `values` are lists of vectors, with one value for each key. Score each key with `dot(query, key) / sqrt(d)`, where `d` is the length of the query. Apply softmax, and return the weighted sum of the values as a list. It must also work when a score is 1,000 or more. Do not round.
 
-```js starter
-function attention(query, keys, values) {
-  // 1. scores  2. softmax  3. weighted sum
-}
+```python starter
+import math
+
+def attention(query, keys, values):
+    # 1. scores  2. softmax  3. weighted sum
+    scores = [math.sumprod(query, key) for key in keys]
+    ...
 ```
 
-```js solution
-function attention(query, keys, values) {
-  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
-  const scores = keys.map((key) => dot(query, key) / Math.sqrt(query.length));
-  const max = Math.max(...scores);
-  const exps = scores.map((s) => Math.exp(s - max));
-  const total = exps.reduce((a, b) => a + b, 0);
-  return values[0].map((_, j) => values.reduce((sum, value, i) => sum + (exps[i] / total) * value[j], 0));
-}
+```python solution
+import math
+
+def softmax(scores):
+    top = max(scores)
+    exps = [math.exp(score - top) for score in scores]
+    total = sum(exps)
+    return [e / total for e in exps]
+
+def attention(query, keys, values):
+    scale = math.sqrt(len(query))
+    weights = softmax([math.sumprod(query, key) / scale for key in keys])
+    return [math.sumprod(weights, column) for column in zip(*values)]
 ```
 
-```js checks
-attention([0, 0], [[1, 0], [0, 1]], [[2, 0], [4, 8]]) // => [3,4]
-attention([2000, 0, 0, 0], [[1, 0, 0, 0], [0, 1, 0, 0]], [[1], [5]]) // => [1]
-attention([1, 1, 1, 1], [[1, 1, 1, 1], [0, 0, 0, 0]], [[1], [0]]).map((x) => Number(x.toFixed(3))) // => [0.881]
+```python checks
+attention([0, 0], [[1, 0], [0, 1]], [[2, 0], [4, 8]])  # => [3, 4]
+attention([2000, 0, 0, 0], [[1, 0, 0, 0], [0, 1, 0, 0]], [[1], [5]])  # => [1]
+[round(x, 3) for x in attention([1, 1, 1, 1], [[1, 1, 1, 1], [0, 0, 0, 0]], [[1], [0]])]  # => [0.881]
 ```
 
 # Hints
 
-- Follow the three steps in the comment, and write a small helper for the dot product first.
-- `Math.exp(1000)` is infinite in JavaScript. Subtract the largest score from all scores before you apply `exp`. The weights stay the same.
-- The output has as many numbers as one value vector. For position `j`, add up `weight[i] * values[i][j]` over all `i`.
+- `math.sumprod(a, b)` is the dot product of two lists. The starter still has to divide each score by the square root of the length.
+- `math.exp(1000)` raises an `OverflowError`. Subtract the largest score from all scores before you apply `exp`. The weights stay the same.
+- The output has as many numbers as one value vector. `zip(*values)` gives you the values column by column, and each output number is the dot product of the weights with one column.
 
 # Learn more
 

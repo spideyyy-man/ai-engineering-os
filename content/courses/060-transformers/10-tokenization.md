@@ -79,41 +79,51 @@ Sennrich et al. (2015) brought byte-pair encoding to machine translation, becaus
 
 # Exercise
 
-Write `mostFrequentPair(tokens)`, the heart of BPE training. `tokens` is a list of at least two strings, and a token can be longer than one character. Return the neighbouring pair that appears most often, as `[left, right]`. If there is a tie, return the pair that appears first in the list.
+Write `merge_step(tokens)`, one training step of BPE. `tokens` is a list of at least two strings, and a token can be longer than one character. Find the pair of neighbours that appears most often. If there is a tie, take the pair that appears first in the list. Return a new list in which every occurrence of that pair is merged into one token. Merge from left to right, and use each token only once: `["a", "a", "a"]` becomes `["aa", "a"]`.
 
-```js starter
-function mostFrequentPair(tokens) {
-  // Count each pair of neighbours
-}
+```python starter
+from collections import Counter
+from itertools import pairwise
+
+def merge_step(tokens):
+    # pairwise gives each token with the one after it
+    counts = Counter(pairwise(tokens))
+    ...
 ```
 
-```js solution
-function mostFrequentPair(tokens) {
-  const counts = new Map();
-  for (let i = 0; i + 1 < tokens.length; i++) {
-    const key = JSON.stringify([tokens[i], tokens[i + 1]]);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  let best = null;
-  for (const [key, count] of counts) {
-    if (best === null || count > counts.get(best)) best = key;
-  }
-  return JSON.parse(best);
-}
+```python solution
+from collections import Counter
+from itertools import pairwise
+
+def merge_step(tokens):
+    counts = Counter(pairwise(tokens))
+    best = max(counts, key=counts.get)
+
+    merged = []
+    i = 0
+    while i < len(tokens):
+        if tuple(tokens[i : i + 2]) == best:
+            merged.append("".join(best))
+            i += 2
+        else:
+            merged.append(tokens[i])
+            i += 1
+    return merged
 ```
 
-```js checks
-mostFrequentPair([..."banana"]) // => ["a","n"]
-mostFrequentPair([..."hello yellow"]) // => ["e","l"]
-mostFrequentPair(["th", "e", " ", "th", "e"]) // => ["th","e"]
-mostFrequentPair(["a", "bc", "ab", "c", "ab", "c"]) // => ["ab","c"]
+```python checks
+merge_step(list("low low lower"))  # => ["lo", "w", " ", "lo", "w", " ", "lo", "w", "e", "r"]
+merge_step(["lo", "w", " ", "lo", "w", "e", "r"])  # => ["low", " ", "low", "e", "r"]
+merge_step(list("banana"))  # => ["b", "an", "an", "a"]
+merge_step(["a", "a", "a"])  # => ["aa", "a"]
+merge_step(["a", "bc", "ab", "c", "ab", "c"])  # => ["a", "bc", "abc", "abc"]
 ```
 
 # Hints
 
-- Go through the list and look at each token with the one after it. The last token has no partner.
-- Count in a `Map`. It needs one key per pair, and joining the two strings is not safe: "a" + "bc" and "ab" + "c" look the same. `JSON.stringify([left, right])` is.
-- A `Map` keeps its keys in the order you added them. If you replace the best pair only when a count is strictly higher, ties go to the first pair.
+- Work in two parts: find the best pair, then build the new list. Count pairs as tuples. Joined strings are not safe: "a" + "bc" and "ab" + "c" look the same.
+- A `Counter` keeps its keys in the order they were first seen, and `max(counts, key=counts.get)` returns the first of several equal ones. If you go through a `set` instead, that order is lost.
+- For the second part, use a `while` loop with an index. If `tuple(tokens[i : i + 2]) == best`, add the joined token and move on by 2, otherwise copy one token and move on by 1. Remember that a list never equals a tuple in Python.
 
 # Learn more
 
