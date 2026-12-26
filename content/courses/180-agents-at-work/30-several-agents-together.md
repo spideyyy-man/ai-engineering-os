@@ -92,37 +92,34 @@ You now compare 10 suppliers with 10 workers. The orchestrator's work and the ti
 
 # Exercise
 
-Write `conflicts(tasks)`. Before workers start in parallel, find the files that more than one of them wants to write. Worker names are unique. Each task has a `worker` name and a list `writes` without repeats. Return those file names once each, in alphabetical order.
+Write `conflicts(tasks)`. Before workers start in parallel, find the files that more than one of them wants to write. Each task is a dictionary with a `worker` name and a list `writes`. Worker names are unique, and no list names a file twice. Return the file names once each, in alphabetical order.
 
-```js starter
-function conflicts(tasks) {
-  // Count how many workers write each file
-  return tasks.flatMap((task) => task.writes);
-}
+```python starter
+def conflicts(tasks):
+    # Count how many workers write each file
+    return [file for task in tasks for file in task["writes"]]
 ```
 
-```js solution
-function conflicts(tasks) {
-  const count = new Map();
-  for (const { writes } of tasks) {
-    for (const file of writes) count.set(file, (count.get(file) ?? 0) + 1);
-  }
-  return [...count.keys()].filter((file) => count.get(file) > 1).sort();
-}
+```python solution
+from collections import Counter
+
+def conflicts(tasks):
+    writers = Counter(file for task in tasks for file in task["writes"])
+    return sorted(file for file, count in writers.items() if count > 1)
 ```
 
-```js checks
-conflicts([{ worker: "a", writes: ["menu.js"] }, { worker: "b", writes: ["cart.js"] }]) // => []
-conflicts([{ worker: "a", writes: ["style.css", "cart.js"] }, { worker: "b", writes: ["cart.js", "style.css"] }]) // => ["cart.js","style.css"]
-conflicts([{ worker: "a", writes: ["notes.md"] }, { worker: "b", writes: ["notes.md"] }, { worker: "c", writes: ["notes.md"] }]) // => ["notes.md"]
-conflicts([{ worker: "a", writes: [] }, { worker: "b", writes: [] }]) // => []
+```python checks
+conflicts([{"worker": "a", "writes": ["menu.py"]}, {"worker": "b", "writes": ["cart.py"]}])  # => []
+conflicts([{"worker": "a", "writes": ["style.css", "cart.py"]}, {"worker": "b", "writes": ["cart.py", "style.css"]}])  # => ["cart.py", "style.css"]
+conflicts([{"worker": "a", "writes": ["notes.md"]}, {"worker": "b", "writes": ["notes.md"]}, {"worker": "c", "writes": ["notes.md"]}])  # => ["notes.md"]
+conflicts([{"worker": "a", "writes": []}, {"worker": "b", "writes": []}])  # => []
 ```
 
 # Hints
 
 - Read all tasks before you decide. A file is a conflict only when you have seen it twice.
-- Use a `Map` from file name to the number of tasks that write it.
-- Keep the names whose count is above 1, then sort them.
+- `collections.Counter` counts the file names for you, if you give it all of them in one go.
+- Keep the names whose count is above 1. `sorted` puts them in order and returns a list.
 
 # Learn more
 

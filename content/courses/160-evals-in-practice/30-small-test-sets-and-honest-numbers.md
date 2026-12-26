@@ -81,35 +81,40 @@ You try 20 prompt versions on the same 30 cases. The best one gets 27 of 30. You
 
 # Exercise
 
-Write `wilson(correct, total)`, which returns a list with the low and the high end of the 95% interval, as numbers between 0 and 1 rounded to 3 decimals. `total` is at least 1. With `p = correct / total` and `z = 1.96`: the middle is `(p + z*z / (2*total)) / (1 + z*z / total)`, and the distance to each end is `z * sqrt(p*(1-p) / total + z*z / (4*total*total)) / (1 + z*z / total)`.
+Write `wilson(correct, total)`, which returns the low and the high end of the 95% interval, as numbers between 0 and 1 rounded to 3 decimals. `total` is at least 1. With `p = correct / total` and `z = 1.96`: the middle is `(p + z*z / (2*total)) / (1 + z*z / total)`, and the distance to each end is `z * sqrt(p*(1-p) / total + z*z / (4*total*total)) / (1 + z*z / total)`.
 
-```js starter
-function wilson(correct, total) {
-  const z = 1.96, p = correct / total;
-  return [p, p];
-}
+```python starter
+from math import sqrt
+
+def wilson(correct, total):
+    z = 1.96
+    p = correct / total
+    return p, p
 ```
 
-```js solution
-function wilson(correct, total) {
-  const z = 1.96, p = correct / total;
-  const scale = 1 + (z * z) / total;
-  const middle = (p + (z * z) / (2 * total)) / scale;
-  const reach = (z * Math.sqrt((p * (1 - p)) / total + (z * z) / (4 * total * total))) / scale;
-  return [middle - reach, middle + reach].map((v) => Number(v.toFixed(3)));
-}
+```python solution
+from math import sqrt
+
+def wilson(correct, total):
+    z = 1.96
+    p = correct / total
+    scale = 1 + z**2 / total
+    middle = (p + z**2 / (2 * total)) / scale
+    distance = z * sqrt(p * (1 - p) / total + z**2 / (4 * total**2)) / scale
+    return round(middle - distance, 3), round(middle + distance, 3)
 ```
 
-```js checks
-wilson(5, 6) // => [0.436,0.97]
-wilson(83, 100) // => [0.745,0.891]
+```python checks
+wilson(5, 6)  # => (0.436, 0.97)
+wilson(83, 100)  # => (0.745, 0.891)
+wilson(10, 10)  # => (0.722, 1)
 ```
 
 # Hints
 
 - The formula has the same bottom part in both places, `1 + z*z / total`. Give it a name and compute it once.
-- Inside the square root there are two parts that you add: `p*(1-p) / total` and `z*z / (4*total*total)`.
-- The result is `[middle - distance, middle + distance]`. Round each with `Number(value.toFixed(3))`, so that you return numbers and not text.
+- Inside the square root there are two parts that you add: `p*(1-p) / total` and `z*z / (4*total*total)`. Watch the brackets: `a / 4 * b` divides by 4 and then multiplies by `b`.
+- The result is `middle - distance` and `middle + distance`. Round only at the end, with `round(value, 3)`.
 
 # Learn more
 

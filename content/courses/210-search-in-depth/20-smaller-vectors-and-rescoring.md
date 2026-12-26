@@ -96,39 +96,41 @@ Kusupati et al. (2022) introduced Matryoshka training. In an image classificatio
 
 # Exercise
 
-Write `search(query, docs, shortlist, k)`. First rank the documents by Hamming distance: count the positions where one number is above 0 and the other is not. Keep the best `shortlist`. Then sort those by dot product with the full numbers, highest first, and return the positions of the best `k`. Positions start at 0. If two documents are equal in a step, the one that came first stays first.
+Write `search(query, docs, shortlist, k)`. First rank the documents by Hamming distance: count the positions where one number is above 0 and the other is not. Keep the best `shortlist`. Then sort those by dot product with the full numbers, highest first, and return the positions of the best `k` in `docs`. Positions start at 0. If two documents are equal in a step, keep the order they had before that step.
 
-```js starter
-function search(query, docs, shortlist, k) {
-  // Step 1: Hamming distance, lowest first
-  // Step 2: dot product, highest first
-}
+```python starter
+def search(query, docs, shortlist, k):
+    def hamming(i):
+        return sum((x > 0) != (q > 0) for x, q in zip(docs[i], query))
+
+    # Only step 1: rank by Hamming distance
+    return sorted(range(len(docs)), key=hamming)[:k]
 ```
 
-```js solution
-function search(query, docs, shortlist, k) {
-  const hamming = (d) => d.filter((x, i) => x > 0 !== query[i] > 0).length;
-  const dot = (d) => d.reduce((sum, x, i) => sum + x * query[i], 0);
-  return docs
-    .map((_, i) => i)
-    .sort((a, b) => hamming(docs[a]) - hamming(docs[b]))
-    .slice(0, shortlist)
-    .sort((a, b) => dot(docs[b]) - dot(docs[a]))
-    .slice(0, k);
-}
+```python solution
+def search(query, docs, shortlist, k):
+    def hamming(i):
+        return sum((x > 0) != (q > 0) for x, q in zip(docs[i], query))
+
+    def dot(i):
+        return sum(x * q for x, q in zip(docs[i], query))
+
+    candidates = sorted(range(len(docs)), key=hamming)[:shortlist]
+    return sorted(candidates, key=dot, reverse=True)[:k]
 ```
 
-```js checks
-search([0.9, -0.1, 0.2, -0.3], [[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [-0.6, 0.5, -0.4, 0.5]], 1, 1) // => [0]
-search([0.9, -0.1, 0.2, -0.3], [[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [-0.6, 0.5, -0.4, 0.5]], 2, 1) // => [1]
-search([1, 1], [[-1, -1], [0.2, 0.3], [0.9, -0.1]], 3, 3) // => [2,1,0]
+```python checks
+search([0.9, -0.1, 0.2, -0.3], [[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [-0.6, 0.5, -0.4, 0.5]], 1, 1)  # => [0]
+search([0.9, -0.1, 0.2, -0.3], [[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [-0.6, 0.5, -0.4, 0.5]], 2, 1)  # => [1]
+search([1, 1], [[-1, -1], [0.2, 0.3], [0.9, -0.1]], 3, 3)  # => [2, 1, 0]
+search([1, 1], [[0.5, 0.5], [1, 0], [0.25, 0.75]], 3, 3)  # => [0, 2, 1]
 ```
 
 # Hints
 
-- Work with positions, not with the vectors: start from `docs.map((_, i) => i)` and sort that list twice.
-- The Hamming distance counts the places where `x > 0` differs from `query[i] > 0`.
-- Sort by distance, `slice(0, shortlist)`, sort by dot product from high to low, `slice(0, k)`. JavaScript's sort keeps equal items in order.
+- Work with positions, not with the vectors. The starter already sorts `range(len(docs))` for step 1.
+- Cut the first ranking to `shortlist`, not to `k`. Then write a second key, the dot product: `sum(x * q for x, q in zip(docs[i], query))`.
+- Sort the shortlist with `reverse=True` and cut it to `k`. Python's sort keeps equal items in order, also with `reverse=True`. Sorting from low to high and turning the list round with `[::-1]` does not.
 
 # Learn more
 

@@ -94,33 +94,42 @@ A colleague allows a link if its host **ends with** `shop.example`. Which host g
 
 # Exercise
 
-Write `canShow(link, allowed)`. A URL parser has already split the link into `{ protocol, host }`. Return `true` only if the protocol is `"https:"` and the host is exactly one of the `allowed` hosts. Ignore upper and lower case in `link.host`. The `allowed` hosts are already in lower case.
+Write `can_show(url, allowed)`, which decides whether an image or link may appear in an answer. Return `True` only if the scheme is `https` and the host is exactly one of the `allowed` hosts. Upper and lower case in the URL make no difference, and a port such as `:443` is fine. The `allowed` hosts are in lower case.
 
-```js starter
-function canShow(link, allowed) {
-  // Part of a host name is not enough
-  return allowed.some((host) => link.host.includes(host));
-}
+Two tricks must fail. In `https://shop.example@attacker.test/`, the part before the `@` is a user name, and the real host is `attacker.test`. And refuse every URL that contains a backslash: browsers read it as `/`, but Python does not, so the two can see different hosts. You may assume that `urlsplit` can read every URL.
+
+```python starter
+from urllib.parse import urlsplit
+
+def can_show(url, allowed):
+    # Finding the name somewhere in the URL is not enough
+    return any(host in url for host in allowed)
 ```
 
-```js solution
-function canShow(link, allowed) {
-  return link.protocol === "https:" && allowed.includes(link.host.toLowerCase());
-}
+```python solution
+from urllib.parse import urlsplit
+
+def can_show(url, allowed):
+    if "\\" in url:
+        return False
+    parts = urlsplit(url)
+    return parts.scheme == "https" and parts.hostname in allowed
 ```
 
-```js checks
-canShow({ protocol: "https:", host: "shop.example" }, ["shop.example"]) // => true
-canShow({ protocol: "https:", host: "shop.example.attacker.test" }, ["shop.example"]) // => false
-canShow({ protocol: "http:", host: "shop.example" }, ["shop.example"]) // => false
-canShow({ protocol: "https:", host: "Shop.Example" }, ["help.example", "shop.example"]) // => true
+```python checks
+can_show("https://shop.example/logo.png", ["shop.example"])  # => True
+can_show("https://shop.example.attacker.test/logo.png", ["shop.example"])  # => False
+can_show("http://shop.example/logo.png", ["shop.example"])  # => False
+can_show("https://Shop.Example:443/logo.png", ["help.example", "shop.example"])  # => True
+can_show("https://shop.example@attacker.test/logo.png", ["shop.example"])  # => False
+can_show("https://attacker.test\\@shop.example/logo.png", ["shop.example"])  # => False
 ```
 
 # Hints
 
-- There are two conditions, and both must be true.
-- The starter accepts any host that contains an allowed one. Which array method checks for an equal entry instead?
-- Change the host to lower case before you look for it with `allowed.includes(…)`.
+- Do not search in the URL as text. `urlsplit(url)` takes it apart, and then you can compare each part.
+- `parts.hostname` is the host alone, in lower case, without a user name or port. `parts.netloc` still contains both.
+- `allowed` is a list, so `parts.hostname in allowed` looks for an equal entry. In Python source, a single backslash is written `"\\"`.
 
 # Learn more
 

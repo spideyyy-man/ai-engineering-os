@@ -137,55 +137,61 @@ Patel et al. (2024) introduced ACORN, which builds a denser HNSW graph and walks
 
 # Exercise
 
-Write `filteredSearch(docs, tenant, k, batch, exactLimit)`. Each document has an `id`, a `tenant` and a `score` (higher is better, no ties). Return `{ ids, read }`: the ids of the tenant's best `k` documents, best first, and how many documents you scored.
+Write `filtered_search(docs, tenant, k, batch, exact_limit)`. Each document is a dictionary with an `id`, a `score` (higher is better, no ties) and usually a `tenant`. Return `{"ids": …, "read": …}`: the ids of the tenant's best `k` documents, best first, and how many documents you scored.
 
-- If `tenant` is missing (`null` or `undefined`), return no ids and `read: 0`, even if some documents have no tenant.
-- If the tenant has at most `exactLimit` documents, score only those. `read` is their number.
-- Otherwise copy an iterative scan. Rank all documents by score and read them `batch` at a time. After each batch, stop if at least `k` of the documents read so far belong to the tenant, or if none are left. `read` counts all documents in the batches you read, including those of other tenants. The last batch can be shorter.
+- If `tenant` is `None`, the login is missing. Return no ids and 0 for `"read"`, even if some documents have no tenant. Only `None` means missing: a tenant can have the number 0.
+- If the tenant has at most `exact_limit` documents, score only those. `"read"` is their number.
+- Otherwise copy an iterative scan. Rank all documents by score and read them `batch` at a time. After each batch, stop if at least `k` of the documents read so far belong to the tenant, or if none are left. `"read"` counts all documents in the batches you read, including those of other tenants. The last batch can be shorter.
 
 `k` and `batch` are at least 1. Do not change `docs`.
 
-```js starter
-function filteredSearch(docs, tenant, k, batch, exactLimit) {
-  // Post-filtering: one batch, then the filter
-  const read = [...docs].sort((a, b) => b.score - a.score).slice(0, batch);
-  const ids = read.filter((d) => d.tenant === tenant).slice(0, k).map((d) => d.id);
-  return { ids, read: read.length };
-}
+```python starter
+def filtered_search(docs, tenant, k, batch, exact_limit):
+    # Post-filtering: one batch, then the filter
+    ranked = sorted(docs, key=lambda d: d["score"], reverse=True)
+    rows = ranked[:batch]
+    ids = [d["id"] for d in rows if d.get("tenant") == tenant]
+    return {"ids": ids[:k], "read": len(rows)}
 ```
 
-```js solution
-function filteredSearch(docs, tenant, k, batch, exactLimit) {
-  if (tenant == null) return { ids: [], read: 0 };
-  const byScore = (a, b) => b.score - a.score;
-  const own = docs.filter((d) => d.tenant === tenant).sort(byScore);
-  if (own.length <= exactLimit) return { ids: own.slice(0, k).map((d) => d.id), read: own.length };
+```python solution
+from itertools import batched
 
-  const ranked = [...docs].sort(byScore);
-  const found = [];
-  let read = 0;
-  while (found.length < k && read < ranked.length) {
-    const next = ranked.slice(read, read + batch);
-    found.push(...next.filter((d) => d.tenant === tenant));
-    read += next.length;
-  }
-  return { ids: found.slice(0, k).map((d) => d.id), read };
-}
+def filtered_search(docs, tenant, k, batch, exact_limit):
+    if tenant is None:
+        return {"ids": [], "read": 0}
+
+    def own_ids(rows):
+        return [d["id"] for d in rows if d.get("tenant") == tenant]
+
+    ranked = sorted(docs, key=lambda d: d["score"], reverse=True)
+    own = own_ids(ranked)
+    if len(own) <= exact_limit:
+        return {"ids": own[:k], "read": len(own)}
+
+    ids, read = [], 0
+    for rows in batched(ranked, batch):
+        ids += own_ids(rows)
+        read += len(rows)
+        if len(ids) >= k:
+            break
+    return {"ids": ids[:k], "read": read}
 ```
 
-```js checks
-filteredSearch([{ id: 1, tenant: "a", score: 0.9 }, { id: 2, tenant: "a", score: 0.8 }, { id: 3, tenant: "b", score: 0.7 }, { id: 4, tenant: "a", score: 0.6 }, { id: 5, tenant: "b", score: 0.5 }], "b", 2, 2, 2) // => {"ids":[3,5],"read":2}
-filteredSearch([{ id: 1, tenant: "a", score: 0.9 }, { id: 2, tenant: "a", score: 0.8 }, { id: 3, tenant: "b", score: 0.7 }, { id: 4, tenant: "a", score: 0.6 }, { id: 5, tenant: "b", score: 0.5 }], "b", 1, 2, 1) // => {"ids":[3],"read":4}
-filteredSearch([{ id: 1, tenant: "a", score: 0.9 }, { id: 2, tenant: "a", score: 0.8 }, { id: 3, tenant: "b", score: 0.7 }, { id: 4, tenant: "a", score: 0.6 }, { id: 5, tenant: "b", score: 0.5 }], "b", 3, 2, 0) // => {"ids":[3,5],"read":5}
-filteredSearch([{ id: 1, score: 0.9 }, { id: 2, tenant: "a", score: 0.8 }], undefined, 1, 2, 5) // => {"ids":[],"read":0}
-filteredSearch([{ id: 1, tenant: "a", score: 0.2 }, { id: 2, tenant: "a", score: 0.8 }], "c", 1, 2, 5) // => {"ids":[],"read":0}
+```python checks
+filtered_search([{"id": 1, "tenant": "a", "score": 0.9}, {"id": 2, "tenant": "a", "score": 0.8}, {"id": 3, "tenant": "b", "score": 0.7}, {"id": 4, "tenant": "a", "score": 0.6}, {"id": 5, "tenant": "b", "score": 0.5}], "b", 2, 2, 2)  # => {"ids": [3, 5], "read": 2}
+filtered_search([{"id": 1, "tenant": "a", "score": 0.9}, {"id": 2, "tenant": "a", "score": 0.8}, {"id": 3, "tenant": "b", "score": 0.7}, {"id": 4, "tenant": "a", "score": 0.6}, {"id": 5, "tenant": "b", "score": 0.5}], "b", 1, 2, 1)  # => {"ids": [3], "read": 4}
+filtered_search([{"id": 1, "tenant": "a", "score": 0.9}, {"id": 2, "tenant": "a", "score": 0.8}, {"id": 3, "tenant": "b", "score": 0.7}, {"id": 4, "tenant": "a", "score": 0.6}, {"id": 5, "tenant": "b", "score": 0.5}], "b", 3, 2, 0)  # => {"ids": [3, 5], "read": 5}
+filtered_search([{"id": 1, "score": 0.9}, {"id": 2, "tenant": "a", "score": 0.8}], None, 1, 2, 5)  # => {"ids": [], "read": 0}
+filtered_search([{"id": 1, "score": 0.9}, {"id": 2, "tenant": 0, "score": 0.8}, {"id": 3, "tenant": 7, "score": 0.7}], 0, 1, 2, 5)  # => {"ids": [2], "read": 1}
+filtered_search([{"id": 1, "tenant": "a", "score": 0.2}, {"id": 2, "tenant": "a", "score": 0.8}], "c", 1, 2, 5)  # => {"ids": [], "read": 0}
 ```
 
 # Hints
 
-- Handle the missing tenant first. A document without a tenant has `d.tenant === undefined`, which would match a missing tenant.
-- Collect the tenant's documents and compare their number with `exactLimit`. That decides between the two plans.
-- For the scan, loop while you have fewer than `k` results and there are documents left. Take `ranked.slice(read, read + batch)`, keep the matches, and add the length of that slice to `read`.
+- Handle the missing tenant first, with `tenant is None`. `d.get("tenant")` gives `None` for a document without a tenant, which would match a missing login. `not tenant` would also turn away tenant 0.
+- Collect the tenant's documents and compare their number with `exact_limit`. That decides between the two plans.
+- For the scan, `itertools.batched(ranked, batch)` gives you one batch after another, and the last one can be shorter. Keep the matches, add the length of the batch to `read`, and stop when you have `k`.
 
 # Learn more
 

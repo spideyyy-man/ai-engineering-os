@@ -93,46 +93,43 @@ Koenecke et al. (2024) found invented phrases or sentences in about **1%** of th
 
 # Exercise
 
-Write `wer(reference, output)`: the smallest number of substituted, deleted and inserted words, divided by the number of words in the reference. Ignore upper and lower case. Words are separated by single spaces, and there is no punctuation. The reference is never empty, but the output can be. Do not round.
+Write `wer(reference, output)`: the smallest number of substituted, deleted and inserted words, divided by the number of words in the reference. Ignore upper and lower case. Words are separated by spaces, and there is no punctuation. The reference is never empty, but the output can be. Do not round.
 
-```js starter
-function wer(reference, output) {
-  const ref = reference.toLowerCase().split(" ");
-  const out = output.toLowerCase().split(" ").filter(Boolean);
-  // Fill a table: the fewest edits between the first i and the first j words
-}
+```python starter
+def wer(reference, output):
+    ref = reference.lower().split()
+    out = output.lower().split()
+    # Comparing word by word fails after the first missing word
+    return sum(r != o for r, o in zip(ref, out)) / len(ref)
 ```
 
-```js solution
-function wer(reference, output) {
-  const ref = reference.toLowerCase().split(" ");
-  const out = output.toLowerCase().split(" ").filter(Boolean);
-  let row = out.map((_, j) => j + 1);
-  row.unshift(0);
-  for (let i = 1; i <= ref.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= out.length; j++) {
-      const swap = row[j - 1] + (ref[i - 1] === out[j - 1] ? 0 : 1);
-      next.push(Math.min(swap, row[j] + 1, next[j - 1] + 1));
-    }
-    row = next;
-  }
-  return row[out.length] / ref.length;
-}
+```python solution
+def wer(reference, output):
+    ref = reference.lower().split()
+    out = output.lower().split()
+    # row[j]: the fewest edits from the reference words so far to the first j output words
+    row = list(range(len(out) + 1))
+    for i, expected in enumerate(ref, start=1):
+        new = [i]
+        for j, heard in enumerate(out, start=1):
+            swap = row[j - 1] + (expected != heard)
+            new.append(min(swap, row[j] + 1, new[j - 1] + 1))
+        row = new
+    return row[-1] / len(ref)
 ```
 
-```js checks
-wer("please send the invoice to Anna Berg today", "please send an invoice to anna today") // => 0.25
-wer("please send the invoice to Anna Berg today", "please send the invoice to Anna Berg today thank you very much") // => 0.5
-wer("turn left", "") // => 1
-wer("stop now", "please do not stop right now") // => 2
+```python checks
+wer("please send the invoice to Anna Berg today", "please send an invoice to anna today")  # => 0.25
+wer("please send the invoice to Anna Berg today", "please send the invoice to Anna Berg today thank you very much")  # => 0.5
+wer("turn left", "")  # => 1
+wer("stop now", "please do not stop right now")  # => 2
 ```
 
 # Hints
 
 - This is the edit distance between two lists of words. Think of the last word of each list: it was matched or swapped, deleted, or inserted.
-- Let `d[i][j]` be the fewest edits between the first `i` reference words and the first `j` output words. The first row is 0, 1, 2, … and so is the first column.
-- Each cell is the smallest of three: diagonal (plus 1 if the words differ), above plus 1, and left plus 1. Divide the last cell by `ref.length`.
+- Let `d[i][j]` be the fewest edits between the first `i` reference words and the first `j` output words. The first row is 0, 1, 2, … and so is the first column. If you build the whole table, do not write `[[0] * n] * m`: all its rows are the same list.
+- Each cell is the smallest of three: diagonal (plus 1 if the words differ), above plus 1, and left plus 1. Divide the last cell by `len(ref)`.
 
 # Learn more
 

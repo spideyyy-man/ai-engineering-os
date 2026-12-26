@@ -35,7 +35,7 @@ A shop offers free delivery from 50 euros. An order of exactly 50 euros still pa
 
 ```text
 Orders of exactly 50.00 euros pay 4.90 for delivery.
-They should pay 0. Look at src/price.js.
+They should pay 0. Look at src/price.py.
 First add a failing test for 50.00. Then fix the code.
 Keep the existing tests. Change no other files.
 Show me the test command and its output.
@@ -43,8 +43,8 @@ Show me the test command and its output.
 
 Two agents return a diff, and all tests pass in both:
 
-- **Diff A**: `price.js` has 1 line added and 1 removed, and `price.test.js` has 6 added. That is **8 changed lines**.
-- **Diff B**: `price.js` is the same. `price.test.js` has 2 lines added and 5 removed, and `checkout.js` has 140 added and 95 removed. That is 2 + 7 + 235 = **244 changed lines**.
+- **Diff A**: `price.py` has 1 line added and 1 removed, and `test_price.py` has 6 added. That is **8 changed lines**.
+- **Diff B**: `price.py` is the same. `test_price.py` has 2 lines added and 5 removed, and `checkout.py` has 140 added and 95 removed. That is 2 + 7 + 235 = **244 changed lines**.
 
 Diff B edited a file you had excluded and removed lines from an old test. Green tests mean little if the tests were weakened. Send it back.
 
@@ -90,38 +90,48 @@ Your team feels about 30% faster since it started to use an agent. What is the b
 
 # Exercise
 
-Write `reviewDiff(files, allowed, maxLines)`. Each file has `path`, `added` and `removed` (numbers of lines). Return a list of warnings in this order: `"scope"` if any path is not exactly in `allowed`, `"tests"` if a path that contains `.test.` has removed lines, and `"size"` if all added and removed lines together are more than `maxLines`.
+Write `review_diff(files, allowed, max_lines)`. Each file is a dictionary with `path`, `added` and `removed` (numbers of lines). Return a list of warnings in this order:
 
-```js starter
-function reviewDiff(files, allowed, maxLines) {
-  const warnings = [];
-  return warnings;
-}
+- `"scope"` if any path is not exactly in `allowed`
+- `"tests"` if a test file has removed lines. A test file is one whose name, without the folders, starts with `test_`
+- `"size"` if all added and removed lines together are more than `max_lines`
+
+```python starter
+def review_diff(files, allowed, max_lines):
+    warnings = []
+    # Three separate questions about the whole list
+    return warnings
 ```
 
-```js solution
-function reviewDiff(files, allowed, maxLines) {
-  const warnings = [];
-  if (files.some((f) => !allowed.includes(f.path))) warnings.push("scope");
-  if (files.some((f) => f.path.includes(".test.") && f.removed > 0)) warnings.push("tests");
-  const total = files.reduce((sum, f) => sum + f.added + f.removed, 0);
-  if (total > maxLines) warnings.push("size");
-  return warnings;
-}
+```python solution
+from pathlib import PurePosixPath
+
+def review_diff(files, allowed, max_lines):
+    def is_test(path):
+        return PurePosixPath(path).name.startswith("test_")
+
+    warnings = []
+    if any(f["path"] not in allowed for f in files):
+        warnings.append("scope")
+    if any(is_test(f["path"]) and f["removed"] > 0 for f in files):
+        warnings.append("tests")
+    if sum(f["added"] + f["removed"] for f in files) > max_lines:
+        warnings.append("size")
+    return warnings
 ```
 
-```js checks
-reviewDiff([{ path: "price.js", added: 1, removed: 1 }, { path: "price.test.js", added: 6, removed: 0 }], ["price.js", "price.test.js"], 100) // => []
-reviewDiff([{ path: "price.js", added: 1, removed: 1 }, { path: "price.test.js", added: 2, removed: 5 }, { path: "checkout.js", added: 140, removed: 95 }], ["price.js", "price.test.js"], 100) // => ["scope","tests","size"]
-reviewDiff([{ path: "a.js", added: 60, removed: 40 }], ["a.js"], 100) // => []
-reviewDiff([{ path: "a.js", added: 60, removed: 41 }], ["a.js"], 100) // => ["size"]
+```python checks
+review_diff([{"path": "src/price.py", "added": 1, "removed": 1}, {"path": "tests/test_price.py", "added": 6, "removed": 0}], ["src/price.py", "tests/test_price.py"], 100)  # => []
+review_diff([{"path": "src/price.py", "added": 1, "removed": 1}, {"path": "tests/test_price.py", "added": 2, "removed": 5}, {"path": "src/checkout.py", "added": 140, "removed": 95}], ["src/price.py", "tests/test_price.py"], 100)  # => ["scope", "tests", "size"]
+review_diff([{"path": "src/latest_prices.py", "added": 60, "removed": 40}], ["src/latest_prices.py"], 100)  # => []
+review_diff([{"path": "src/price.py", "added": 60, "removed": 41}], ["src/price.py"], 100)  # => ["size"]
 ```
 
 # Hints
 
-- Each warning is a separate yes or no question about the whole list. `some` answers whether at least one file matches.
-- Ask the three questions in the order of the task, and push the word when the answer is yes.
-- For the size, add `added` and `removed` over all files, then compare with `>`. Exactly `maxLines` is still allowed.
+- Each warning is a separate yes or no question about the whole list. `any(… for f in files)` answers whether at least one file matches.
+- `"test_" in path` is not enough: `latest_prices.py` contains it too. Take the part after the last `/`, with `path.split("/")[-1]` or `PurePosixPath(path).name`, and use `startswith`.
+- For the size, `sum` the added and removed lines over all files, then compare with `>`. Exactly `max_lines` is still allowed.
 
 # Learn more
 

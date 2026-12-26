@@ -79,38 +79,38 @@ Kwon et al. (2023) noticed that serving systems wasted much of the memory reserv
 
 # Exercise
 
-Write `stepsNeeded(lengths, places)` for continuous batching. Requests start in order. In each step every running request writes one token. A finished request frees its place for the next step. Every length is at least 1 and `places` is at least 1. Return the number of steps until all are done, or 0 if there are no requests.
+Write `steps_needed(lengths, places)` for continuous batching. Requests start in order. In each step every running request writes one token. A finished request frees its place for the next step. Every length is at least 1 and `places` is at least 1. Return the number of steps until all are done, or 0 if there are no requests.
 
-```js starter
-function stepsNeeded(lengths, places) {
-  // Keep track of the step at which each place becomes free
-}
+```python starter
+def steps_needed(lengths, places):
+    free_at = [0] * places  # the step at which each place becomes free
+    ...
 ```
 
-```js solution
-function stepsNeeded(lengths, places) {
-  const free = Array(places).fill(0);
-  for (const length of lengths) {
-    const first = free.indexOf(Math.min(...free));
-    free[first] += length;
-  }
-  return Math.max(...free);
-}
+```python solution
+import heapq
+
+def steps_needed(lengths, places):
+    free_at = [0] * places
+    for length in lengths:
+        # Take the place that is free first, and put it back with its new time
+        heapq.heapreplace(free_at, free_at[0] + length)
+    return max(free_at)
 ```
 
-```js checks
-stepsNeeded([10, 10, 10, 100], 4) // => 100
-stepsNeeded([2, 2, 2, 2], 2) // => 4
-stepsNeeded([1, 3, 1, 1], 2) // => 3
-stepsNeeded([5, 5, 5], 1) // => 15
-stepsNeeded([], 4) // => 0
+```python checks
+steps_needed([10, 10, 10, 100], 4)  # => 100
+steps_needed([2, 2, 2, 2], 2)  # => 4
+steps_needed([1, 3, 1, 1], 2)  # => 3
+steps_needed([5, 5, 5], 1)  # => 15
+steps_needed([], 4)  # => 0
 ```
 
 # Hints
 
 - You do not need to simulate each step. For each place, remember the step at which it becomes free.
 - Give the next request to the place that is free first. Its new free time is the old one plus the length of the request.
-- `free.indexOf(Math.min(...free))` finds that place. The answer is the largest free time at the end.
+- `free_at.index(min(free_at))` finds that place. A heap from `heapq` does the same faster when there are many places. The answer is the largest free time at the end.
 
 # Learn more
 

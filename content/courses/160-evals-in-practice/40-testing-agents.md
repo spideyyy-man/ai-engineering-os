@@ -88,37 +88,42 @@ The team behind the SWE-rebench coding benchmark (2026) described an agent that 
 
 # Exercise
 
-Write `grade(run, task)`, which returns a list of problems (an empty list is a pass). `run.state` is the final state and `run.calls` the names of the tools used, in order. Add `"outcome"` if any value in `task.expected` differs from the state. Add `"order"` if `task.first` was not called before the first `task.then`. If `task.then` was never called, there is no order problem.
+Write `grade(run, task)`, which returns a list of problems (an empty list is a pass). `run["state"]` is the final state and `run["calls"]` the names of the tools used, in order.
 
-```js starter
-function grade(run, task) {
-  const problems = [];
-  return problems;
-}
+- Add `"outcome"` if any value in `task["expected"]` differs from the state. A key that is missing from the state counts as different. Expected values are never `None`.
+- Then add `"order"` if `task["first"]` was not called before the first `task["then"]`. If `task["then"]` was never called, there is no order problem.
+
+```python starter
+def grade(run, task):
+    problems = []
+    # Outcome first, then the order of the calls
+    return problems
 ```
 
-```js solution
-function grade(run, task) {
-  const problems = [];
-  if (Object.entries(task.expected).some(([key, value]) => run.state[key] !== value)) problems.push("outcome");
-  const action = run.calls.indexOf(task.then);
-  if (action !== -1 && !run.calls.slice(0, action).includes(task.first)) problems.push("order");
-  return problems;
-}
+```python solution
+def grade(run, task):
+    problems = []
+    state, calls = run["state"], run["calls"]
+    if any(state.get(key) != value for key, value in task["expected"].items()):
+        problems.append("outcome")
+    if task["then"] in calls and task["first"] not in calls[:calls.index(task["then"])]:
+        problems.append("order")
+    return problems
 ```
 
-```js checks
-grade({ state: { refund: 0 }, calls: ["verify"] }, { expected: { refund: 30 }, first: "verify", then: "pay" }) // => ["outcome"]
-grade({ state: { refund: 30 }, calls: ["pay", "verify"] }, { expected: { refund: 30 }, first: "verify", then: "pay" }) // => ["order"]
-grade({ state: { refund: 30, open: 0 }, calls: ["lookup", "lookup", "verify", "pay"] }, { expected: { refund: 30 }, first: "verify", then: "pay" }) // => []
-grade({ state: { refund: 90 }, calls: ["pay"] }, { expected: { refund: 30 }, first: "verify", then: "pay" }) // => ["outcome","order"]
+```python checks
+grade({"state": {"refund": 0}, "calls": ["verify"]}, {"expected": {"refund": 30}, "first": "verify", "then": "pay"})  # => ["outcome"]
+grade({"state": {"refund": 30}, "calls": ["pay", "verify"]}, {"expected": {"refund": 30}, "first": "verify", "then": "pay"})  # => ["order"]
+grade({"state": {"refund": 30, "open": 0}, "calls": ["lookup", "lookup", "verify", "pay"]}, {"expected": {"refund": 30}, "first": "verify", "then": "pay"})  # => []
+grade({"state": {"refund": 90}, "calls": ["pay"]}, {"expected": {"refund": 30}, "first": "verify", "then": "pay"})  # => ["outcome", "order"]
+grade({"state": {}, "calls": []}, {"expected": {"refund": 30}, "first": "verify", "then": "pay"})  # => ["outcome"]
 ```
 
 # Hints
 
 - Handle the two problems separately, first the outcome and then the order. A run can have both.
-- For the outcome, go through `Object.entries(task.expected)` and compare each value with `run.state[key]`. Extra values in the state do not matter.
-- For the order, find the first `task.then` with `indexOf`. If it is -1, there is nothing to check. Otherwise look for `task.first` in the calls before that position.
+- For the outcome, go through `task["expected"].items()` and compare each value with `state.get(key)`. Writing `state[key]` stops with a `KeyError` when the agent never set that value. Extra values in the state do not matter.
+- For the order, `calls.index(name)` gives the first position, but raises a `ValueError` if the name is not there. So check `name in calls` first. Then look for `task["first"]` in the calls before that position.
 
 # Learn more
 

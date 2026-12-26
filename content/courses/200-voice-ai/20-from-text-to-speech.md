@@ -90,34 +90,34 @@ Can people hear the difference? Mai et al. (2023) tested 529 people. They recogn
 
 # Exercise
 
-Write `mayUse(consent, use, today)`. Return `true` only if there is a consent record, it was not withdrawn, it lists this use, and it has not expired. The last valid day is `consent.until`. Dates are strings such as `"2026-12-31"`. A missing record is `null`.
+Write `may_use(consent, use, today)`. `consent` is a dictionary with `uses` (a list), `until` (the last valid day) and `withdrawn` (a boolean), or `None` if there is no record. Dates are strings such as `"2026-12-31"`. Return `True` only if there is a record, it was not withdrawn, it lists this use, and it has not expired. Return `False` in every other case.
 
-```js starter
-function mayUse(consent, use, today) {
-  // Dates in this format can be compared with <=
-  return true;
-}
+```python starter
+def may_use(consent, use, today):
+    # Dates in this format can be compared with <=
+    return True
 ```
 
-```js solution
-function mayUse(consent, use, today) {
-  if (!consent || consent.withdrawn) return false;
-  return consent.uses.includes(use) && today <= consent.until;
-}
+```python solution
+def may_use(consent, use, today):
+    if consent is None or consent["withdrawn"]:
+        return False
+    return use in consent["uses"] and today <= consent["until"]
 ```
 
-```js checks
-mayUse({ uses: ["audiobook"], until: "2026-12-31", withdrawn: false }, "audiobook", "2026-12-31") // => true
-mayUse({ uses: ["audiobook"], until: "2026-12-31", withdrawn: false }, "advert", "2026-06-01") // => false
-[mayUse({ uses: ["audiobook"], until: "2026-12-31", withdrawn: true }, "audiobook", "2026-06-01"), mayUse(null, "audiobook", "2026-06-01")] // => [false,false]
-mayUse({ uses: ["audiobook"], until: "2026-12-31", withdrawn: false }, "audiobook", "2027-01-01") // => false
+```python checks
+may_use({"uses": ["audiobook"], "until": "2026-12-31", "withdrawn": False}, "audiobook", "2026-12-31")  # => True
+may_use({"uses": ["audiobook"], "until": "2026-12-31", "withdrawn": False}, "advert", "2026-06-01")  # => False
+may_use({"uses": ["audiobook"], "until": "2026-12-31", "withdrawn": True}, "audiobook", "2026-06-01")  # => False
+may_use({"uses": ["audiobook"], "until": "2026-12-31", "withdrawn": False}, "audiobook", "2027-01-01")  # => False
+may_use(None, "audiobook", "2026-06-01")  # => False
 ```
 
 # Hints
 
-- List the four conditions. One failure is enough to return `false`.
-- Check for a missing record first, because reading a field of `null` causes an error.
-- `consent.uses.includes(use)` checks the use. For the date, `today <= consent.until` also allows the last day.
+- List the four conditions. One failure is enough to return `False`.
+- Check for a missing record first, because `None["uses"]` raises a `TypeError`. A chain that starts with `consent and …` gives back `None` instead of `False` when there is no record.
+- `use in consent["uses"]` checks the use. For the date, `today <= consent["until"]` also allows the last day.
 
 # Learn more
 

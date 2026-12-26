@@ -98,39 +98,40 @@ if not page_shows("Payment received"):
 
 # Exercise
 
-Write `findElement(node, role, name)`. It searches an accessibility tree. Each node has `id`, `role` and `name`, and may have a list of `children`, at any depth. Role and name must match exactly. Return the `id` of the element with that role and name. Return `null` if there is no match or more than one, because the agent must not guess.
+Write `find_element(node, role, name)`. It searches an accessibility tree. Each node is a dictionary with `id`, `role` and `name`, and may have a list of `children`, at any depth. Role and name must match exactly. Return the `id` of the element with that role and name. An `id` can be 0. Return `None` if there is no match or more than one, because the agent must not guess.
 
-```js starter
-function findElement(node, role, name) {
-  // Look at this node, and then at its children
-  return node.role === role && node.name === name ? node.id : null;
-}
+```python starter
+def find_element(node, role, name):
+    # Look at this node, and then at its children
+    if node["role"] == role and node["name"] == name:
+        return node["id"]
+    return None
 ```
 
-```js solution
-function findElement(node, role, name) {
-  const found = [];
-  const visit = (n) => {
-    if (n.role === role && n.name === name) found.push(n.id);
-    (n.children ?? []).forEach(visit);
-  };
-  visit(node);
-  return found.length === 1 ? found[0] : null;
-}
+```python solution
+def walk(node):
+    """Give the node and everything below it."""
+    yield node
+    for child in node.get("children", []):
+        yield from walk(child)
+
+def find_element(node, role, name):
+    found = [n["id"] for n in walk(node) if (n["role"], n["name"]) == (role, name)]
+    return found[0] if len(found) == 1 else None
 ```
 
-```js checks
-findElement({ id: 1, role: "page", name: "Seats", children: [{ id: 2, role: "text", name: "Continue" }, { id: 3, role: "form", name: "Choice", children: [{ id: 4, role: "button", name: "Continue" }] }] }, "button", "Continue") // => 4
-findElement({ id: 1, role: "page", name: "Seats", children: [{ id: 2, role: "text", name: "Continue" }] }, "button", "Continue") // => null
-findElement({ id: 1, role: "page", name: "Files", children: [{ id: 2, role: "button", name: "Delete" }, { id: 3, role: "button", name: "Delete" }] }, "button", "Delete") // => null
-findElement({ id: 7, role: "button", name: "Save" }, "button", "Save") // => 7
+```python checks
+find_element({"id": 1, "role": "page", "name": "Seats", "children": [{"id": 2, "role": "text", "name": "Continue"}, {"id": 3, "role": "form", "name": "Choice", "children": [{"id": 4, "role": "button", "name": "Continue"}]}]}, "button", "Continue")  # => 4
+find_element({"id": 1, "role": "page", "name": "Seats", "children": [{"id": 2, "role": "text", "name": "Continue"}]}, "button", "Continue")  # => None
+find_element({"id": 1, "role": "page", "name": "Files", "children": [{"id": 2, "role": "button", "name": "Delete"}, {"id": 3, "role": "button", "name": "Delete"}]}, "button", "Delete")  # => None
+find_element({"id": 5, "role": "page", "name": "Form", "children": [{"id": 0, "role": "button", "name": "Save"}]}, "button", "Save")  # => 0
 ```
 
 # Hints
 
 - Collect every match first, and decide at the end. If you return at the first match, you cannot notice a second one.
-- Write an inner function that looks at one node and then calls itself for each child. Some nodes have no `children`, so use `n.children ?? []`.
-- Push the `id` of each match into a list. Return the only entry if the list has length 1, and `null` otherwise.
+- Write a helper that handles one node and then calls itself for each child. Some nodes have no `children`, so use `node.get("children", [])`. Do not collect into a default argument such as `found=[]`: Python makes that list once and keeps it between calls.
+- Return the only entry if the list has length 1, and `None` otherwise. Check the length and not the id itself, because an id of 0 counts as false.
 
 # Learn more
 

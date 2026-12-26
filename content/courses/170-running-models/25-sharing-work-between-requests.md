@@ -119,43 +119,44 @@ Zhong et al. (2024) put the two phases on different GPUs. Their system DistServe
 
 # Exercise
 
-Write `plan(promptTokens, sharedTokens, blockSize, budget)` for the server in the worked example. The first `sharedTokens` tokens match a cached prompt, but only full blocks of `blockSize` tokens are reused. The rest is read in steps of at most `budget` prompt tokens. Each step takes 20 ms, plus 1 ms for every 10 prompt tokens it reads.
+Write `plan(prompt_tokens, shared_tokens, block_size, budget)` for the server in the worked example. The first `shared_tokens` tokens match a cached prompt, but only full blocks of `block_size` tokens are reused. The rest is read in steps of at most `budget` prompt tokens. Each step takes 20 ms, plus 1 ms for every 10 prompt tokens it reads.
 
-Return `{ firstToken, longestGap }` in milliseconds: the time until the last step is done, and the time of the longest step. `sharedTokens` is always smaller than `promptTokens`, and `blockSize` and `budget` are at least 1. Do not round.
+Return a dictionary with two times in milliseconds: `"first_token"` is the time until the last step is done, and `"longest_gap"` is the time of the longest step. `shared_tokens` is always smaller than `prompt_tokens`, and `block_size` and `budget` are at least 1. Do not round.
 
-```js starter
-function plan(promptTokens, sharedTokens, blockSize, budget) {
-  // No cache and no chunks: one large step
-  const step = 20 + promptTokens / 10;
-  return { firstToken: step, longestGap: step };
-}
+```python starter
+def plan(prompt_tokens, shared_tokens, block_size, budget):
+    # No cache and no chunks: one large step
+    step = 20 + prompt_tokens / 10
+    return {"first_token": step, "longest_gap": step}
 ```
 
-```js solution
-function plan(promptTokens, sharedTokens, blockSize, budget) {
-  const reused = Math.floor(sharedTokens / blockSize) * blockSize;
-  const left = promptTokens - reused;
-  const steps = Math.ceil(left / budget);
-  return {
-    firstToken: steps * 20 + left / 10,
-    longestGap: 20 + Math.min(left, budget) / 10,
-  };
-}
+```python solution
+from math import ceil
+
+def plan(prompt_tokens, shared_tokens, block_size, budget):
+    reused = shared_tokens // block_size * block_size
+    left = prompt_tokens - reused
+    steps = ceil(left / budget)
+    return {
+        "first_token": steps * 20 + left / 10,
+        "longest_gap": 20 + min(left, budget) / 10,
+    }
 ```
 
-```js checks
-plan(8000, 0, 16, 8000) // => {"firstToken":820,"longestGap":820}
-plan(8000, 0, 16, 1000) // => {"firstToken":960,"longestGap":120}
-plan(8000, 6000, 16, 1000) // => {"firstToken":240,"longestGap":120}
-plan(1000, 250, 100, 500) // => {"firstToken":120,"longestGap":70}
-plan(300, 90, 100, 500) // => {"firstToken":50,"longestGap":50}
+```python checks
+plan(8000, 0, 16, 8000)  # => {"first_token": 820, "longest_gap": 820}
+plan(8000, 0, 16, 1000)  # => {"first_token": 960, "longest_gap": 120}
+plan(8000, 6000, 16, 1000)  # => {"first_token": 240, "longest_gap": 120}
+plan(1000, 250, 100, 500)  # => {"first_token": 120, "longest_gap": 70}
+plan(1000, 0, 16, 400)  # => {"first_token": 160, "longest_gap": 60}
+plan(300, 90, 100, 500)  # => {"first_token": 50, "longest_gap": 50}
 ```
 
 # Hints
 
-- Start with the tokens that are really reused: how many full blocks fit into `sharedTokens`?
-- The number of steps is the remaining tokens divided by the budget, rounded up. Every step costs 20 ms, even a short one.
-- The reading time in total is `left / 10`, however you split it. The longest step reads `Math.min(left, budget)` tokens.
+- Start with the tokens that are really reused: how many full blocks fit into `shared_tokens`? `//` divides and rounds down.
+- The number of steps is the remaining tokens divided by the budget, rounded up with `math.ceil`. Every step costs 20 ms, even a short one.
+- The reading time in total is `left / 10`, however you split it. The longest step reads `min(left, budget)` tokens.
 
 # Learn more
 

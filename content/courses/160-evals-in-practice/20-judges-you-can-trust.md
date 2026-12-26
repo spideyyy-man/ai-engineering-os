@@ -109,36 +109,35 @@ Shankar et al. (2024) watched people build graders and saw **criteria drift**: p
 
 # Exercise
 
-`human` and `judge` are lists with `true` for pass and `false` for fail, in the same order of traces. Write `agreement(human, judge)`. It returns a list of two numbers from 0 to 1: the share of your passes that the judge passed, and the share of your fails that the judge failed. `human` always contains at least one pass and one fail. Do not round.
+`human` and `judge` are lists with `True` for pass and `False` for fail, in the same order of traces. Write `agreement(human, judge)`. It returns two numbers from 0 to 1: the share of your passes that the judge passed, and the share of your fails that the judge failed. `human` always contains at least one pass and one fail. Do not round.
 
-```js starter
-function agreement(human, judge) {
-  const share = (label) => 0;
-  return [share(true), share(false)];
-}
+```python starter
+def agreement(human, judge):
+    # Overall agreement hides a lazy judge
+    same = sum(h == j for h, j in zip(human, judge)) / len(human)
+    return same, same
 ```
 
-```js solution
-function agreement(human, judge) {
-  const share = (label) => {
-    const picked = judge.filter((_, i) => human[i] === label);
-    return picked.filter((v) => v === label).length / picked.length;
-  };
-  return [share(true), share(false)];
-}
+```python solution
+def agreement(human, judge):
+    def share(label):
+        verdicts = [j for h, j in zip(human, judge, strict=True) if h == label]
+        return verdicts.count(label) / len(verdicts)
+
+    return share(True), share(False)
 ```
 
-```js checks
-agreement([true, true, true, true, false], [true, true, true, true, true]) // => [1,0]
-agreement([true, true, true, true, false, false], [true, true, true, false, false, true]) // => [0.75,0.5]
-agreement([false, true], [false, true]) // => [1,1]
+```python checks
+agreement([True, True, True, True, False], [True, True, True, True, True])  # => (1, 0)
+agreement([True, True, True, True, False, False], [True, True, True, False, False, True])  # => (0.75, 0.5)
+agreement([False, True], [False, True])  # => (1, 1)
 ```
 
 # Hints
 
-- Both numbers ask the same question for a different label: of the traces that *you* gave this label, how many got it from the judge?
-- The two lists have the same order, so index `i` is the same trace in both. `filter` passes the index as its second argument.
-- First keep only the judge's answers where `human[i] === label`. Then divide the number of answers equal to `label` by the length of that list.
+- Both numbers ask the same question for a different label: of the traces that *you* gave this label, how many got it from the judge? One inner function can answer both.
+- The two lists have the same order, so `zip(human, judge)` gives you both labels of one trace at a time.
+- First keep only the judge's verdicts where your label is the one you ask about. Then divide `verdicts.count(label)` by the length of that list.
 
 # Learn more
 

@@ -87,34 +87,37 @@ Make it easy for them. Show an email as an email and a chart as a chart, with a 
 
 # Exercise
 
-`traces` is a list with the failure types noted for each trace. An empty list means the trace passed. No trace has the same type twice. Write `topFailures(traces)`, which returns `[type, count]` pairs, the most common first. Sort equal counts by name, from a to z.
+`traces` is a list with the failure types noted for each trace. An empty list means the trace passed. No trace has the same type twice. Write `top_failures(traces)`, which returns `(type, count)` pairs, the most common first. Sort equal counts by name, from a to z.
 
-```js starter
-function topFailures(traces) {
-  const counts = {};
-  return Object.entries(counts);
-}
+```python starter
+from collections import Counter
+
+def top_failures(traces):
+    counts = Counter()
+    # Count every failure type, then sort the pairs
+    return list(counts.items())
 ```
 
-```js solution
-function topFailures(traces) {
-  const counts = {};
-  for (const type of traces.flat()) counts[type] = (counts[type] ?? 0) + 1;
-  return Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-}
+```python solution
+from collections import Counter
+
+def top_failures(traces):
+    counts = Counter(failure for trace in traces for failure in trace)
+    return sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))
 ```
 
-```js checks
-topFailures([["date"], [], ["tone", "date"], ["tone"], ["date"]]) // => [["date",3],["tone",2]]
-topFailures([["refund"], ["handoff"]]) // => [["handoff",1],["refund",1]]
-topFailures([[], []]) // => []
+```python checks
+top_failures([["date"], [], ["tone", "date"], ["tone"], ["date"]])  # => [("date", 3), ("tone", 2)]
+top_failures([["refund"], ["handoff"]])  # => [("handoff", 1), ("refund", 1)]
+top_failures([["tone"], ["date", "tone"], ["refund", "date"], ["tone"]])  # => [("tone", 3), ("date", 2), ("refund", 1)]
+top_failures([[], []])  # => []
 ```
 
 # Hints
 
-- You need one flat list of all failure types before you can count. `traces.flat()` gives you that, and empty lists disappear.
-- For each type, take the current count or 0, and add 1: `counts[type] ?? 0`.
-- The sort function compares the counts first. If they are equal, the difference is 0, so `||` can go on to compare the names.
+- You need one stream of failure types before you can count. A comprehension with two `for` parts gives you that, and empty lists disappear.
+- `Counter` counts whatever you give it. Its `most_common()` is nearly right, but it leaves equal counts in the order it first saw them.
+- Sort with a key that is a tuple. Python compares the first parts, and looks at the second only if they are equal. A minus sign puts the largest count first: `(-count, name)`.
 
 # Learn more
 

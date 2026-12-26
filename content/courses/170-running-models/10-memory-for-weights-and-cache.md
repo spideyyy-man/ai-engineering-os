@@ -91,32 +91,36 @@ You move this model from the 24 GB GPU to one with 48 GB. How many such conversa
 
 # Exercise
 
-Write `maxUsers(gpuBytes, weightBytes, bytesPerToken, tokensPerUser)`: how many full conversations fit next to the weights? All sizes are in bytes. Return a whole number, rounded down, and 0 if the model itself does not fit.
+Write `max_users(gpu_bytes, model, tokens_per_user)`: how many full conversations fit next to the weights? `model` is a dictionary with `params`, `bytes_per_weight`, `layers`, `heads` (attention heads), `kv_heads` and `head_size`. The cache uses 2 bytes per number. Some configurations leave out `kv_heads`. Then every attention head has its own key and value, so use `heads`. Return a whole number, rounded down, and 0 if the model itself does not fit.
 
-```js starter
-function maxUsers(gpuBytes, weightBytes, bytesPerToken, tokensPerUser) {
-}
+```python starter
+def max_users(gpu_bytes, model, tokens_per_user):
+    weights = model["params"] * model["bytes_per_weight"]
+    # Next: the cache of one conversation
+    ...
 ```
 
-```js solution
-function maxUsers(gpuBytes, weightBytes, bytesPerToken, tokensPerUser) {
-  const free = gpuBytes - weightBytes;
-  return Math.max(0, Math.floor(free / (bytesPerToken * tokensPerUser)));
-}
+```python solution
+def max_users(gpu_bytes, model, tokens_per_user):
+    weights = model["params"] * model["bytes_per_weight"]
+    kv_heads = model.get("kv_heads", model["heads"])
+    per_token = 2 * model["layers"] * kv_heads * model["head_size"] * 2
+    free = gpu_bytes - weights
+    return max(0, int(free // (per_token * tokens_per_user)))
 ```
 
-```js checks
-maxUsers(24e9, 16e9, 131072, 8000) // => 7
-maxUsers(24e9, 4e9, 131072, 8000) // => 19
-maxUsers(24e9, 28e9, 131072, 8000) // => 0
-maxUsers(100, 50, 5, 10) // => 1
+```python checks
+max_users(24e9, {"params": 8e9, "bytes_per_weight": 2, "layers": 32, "heads": 32, "kv_heads": 8, "head_size": 128}, 8000)  # => 7
+max_users(24e9, {"params": 8e9, "bytes_per_weight": 0.5, "layers": 32, "heads": 32, "kv_heads": 8, "head_size": 128}, 8000)  # => 19
+max_users(24e9, {"params": 8e9, "bytes_per_weight": 2, "layers": 32, "heads": 32, "head_size": 128}, 8000)  # => 1
+max_users(12e9, {"params": 8e9, "bytes_per_weight": 2, "layers": 32, "heads": 32, "kv_heads": 8, "head_size": 128}, 8000)  # => 0
 ```
 
 # Hints
 
-- First find the memory that is left after the weights, and the memory that one conversation needs.
-- Divide the two and round down. What sign does the result have when the model is larger than the GPU?
-- `Math.floor` rounds down, and `Math.max(0, …)` turns a negative result into 0.
+- You need two numbers: the memory left after the weights, and the memory one conversation takes. The formula for the second is near the start of the lesson.
+- `model["kv_heads"]` raises a `KeyError` if the key is missing. `model.get("kv_heads", model["heads"])` falls back to the attention heads.
+- `//` divides and rounds down. When the model is larger than the GPU, the result is negative, and `max(0, …)` turns it into 0.
 
 # Learn more
 

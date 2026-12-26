@@ -90,36 +90,35 @@ The tau-bench paper (2024) introduced pass^k with simulated customer service. Th
 
 # Exercise
 
-Write `reliability(tasks)`. Each task is a list of runs, `true` for a pass. There is at least one task, and all tasks have the same number of runs, at least 1. Return `{ average, any, all }`, numbers from 0 to 1 without rounding: the share of all runs that passed, the share of tasks with at least one pass, and the share of tasks where every run passed.
+Write `reliability(tasks)`. Each task is a list of runs, `True` for a pass. There is at least one task, and all tasks have the same number of runs, at least 1. Return a dictionary with three numbers from 0 to 1, without rounding: `"average"` is the share of all runs that passed, `"any"` the share of tasks with at least one pass, and `"all"` the share of tasks where every run passed.
 
-```js starter
-function reliability(tasks) {
-  return { average: 0, any: 0, all: 0 };
-}
+```python starter
+def reliability(tasks):
+    return {"average": 0, "any": 0, "all": 0}
 ```
 
-```js solution
-function reliability(tasks) {
-  const share = (list, test) => list.filter(test).length / list.length;
-  return {
-    average: share(tasks.flat(), (run) => run),
-    any: share(tasks, (runs) => runs.some((run) => run)),
-    all: share(tasks, (runs) => runs.every((run) => run)),
-  };
-}
+```python solution
+from statistics import fmean
+
+def reliability(tasks):
+    return {
+        "average": fmean(run for runs in tasks for run in runs),
+        "any": fmean(any(runs) for runs in tasks),
+        "all": fmean(all(runs) for runs in tasks),
+    }
 ```
 
-```js checks
-reliability([[true, true], [false, false]]) // => {"average":0.5,"any":0.5,"all":0.5}
-reliability([[true, false], [false, true]]) // => {"average":0.5,"any":1,"all":0}
-reliability([[true, true], [true, false], [true, true], [false, false]]) // => {"average":0.625,"any":0.75,"all":0.5}
+```python checks
+reliability([[True, True], [False, False]])  # => {"average": 0.5, "any": 0.5, "all": 0.5}
+reliability([[True, False], [False, True]])  # => {"average": 0.5, "any": 1, "all": 0}
+reliability([[True, True], [True, False], [True, True], [False, False]])  # => {"average": 0.625, "any": 0.75, "all": 0.5}
 ```
 
 # Hints
 
-- All three numbers are a share: how many items pass a test, divided by how many items there are. One small helper can do all of them.
-- For `average`, the items are runs, so flatten the lists first. For the other two, the items are tasks.
-- `some` is true if at least one run passed, and `every` is true if all of them did.
+- In Python, `True` counts as 1 and `False` as 0. So the average of a list of booleans is the share that is true, and `statistics.fmean` computes it.
+- For `"average"`, the items are runs, so go through every run of every task. For the other two, there is one item per task.
+- `any(runs)` is true if at least one run passed, and `all(runs)` is true if every one did.
 
 # Learn more
 
