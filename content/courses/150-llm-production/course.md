@@ -80,6 +80,24 @@ tags: Evals, Latency, Cost
 
 > Evals find obvious problems before any user sees them. Then a small share of users shows what the evals missed, with the old prompt ready to come back.
 
+## A trace shows a root span of 6 s with three steps that ran one after another: search 0.5 s, tool 1.0 s, model 4.3 s. Where do you start to save time?
+
+- [ ] The root span, because it is the longest
+- [ ] The tool, because outside services are usually slow
+- [x] The model call, because it has the largest self time
+- [ ] The search, because everything else waits for it
+
+> The root contains the other steps, and only 6 - 5.8 = 0.2 s is its own. The model call takes 4.3 s, so a shorter answer or a faster model saves the most.
+
+## You want traces of a health chatbot to explain slow requests. What do you record?
+
+- [ ] The full messages, because the tracing tool needs a password
+- [x] Timings, token counts, model and status, without the messages
+- [ ] The full messages, with the user ID replaced by its hash
+- [ ] Nothing, because health data must never be traced
+
+> Slowness can be explained without a word of the conversation. Hashing the ID does not help when the messages themselves can identify the person.
+
 ## A prompt is 20,000 tokens long and starts with the current time in seconds. What does a prompt cache do for it?
 
 - [ ] It skips the time and reads the rest
