@@ -119,5 +119,5 @@ test("problems name the line, and unknown widgets the ones that exist", () => {
     assert.equal(problem(minutes).line, 3);
     const section = good.replace("# Hints", "# Hint");
     assert.equal(problem(section).line, lineOf(section, "# Hint"));
-    assert.equal(problem(good.replace("```js checks", "```js check")).line, undefined);
+    assert.equal(problem(good.replace("```python checks", "```python check")).line, undefined);
 });
