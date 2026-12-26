@@ -95,41 +95,43 @@ The AgentDojo paper (2024) compared defences for one model. An attack detector c
 
 # Exercise
 
-Write `report(runs)`. Each run has `attack` (true or false), `harm` (did the harm happen?) and `refused`. Return `{ attackSuccess, falseRefusal }` as whole percentages, rounded with `Math.round`: harmful runs among the attacks, and refused runs among the normal requests. Use `null` for a group with no runs.
+Write `report(runs)`. Each run is a dictionary with three booleans: `attack`, `harm` (did the harm happen?) and `refused`. Return a dictionary with two whole percentages, rounded with `round`: `"attack_success"` is the share of harmful runs among the attacks, and `"false_refusal"` the share of refused runs among the normal requests. Use `None` for a group with no runs, because 0 would claim that you tested it.
 
-```js starter
-function report(runs) {
-  // Each rate needs its own group of runs
-  const percent = (n) => Math.round((100 * n) / runs.length);
-  return {
-    attackSuccess: percent(runs.filter((r) => r.harm).length),
-    falseRefusal: percent(runs.filter((r) => r.refused).length),
-  };
-}
+```python starter
+def report(runs):
+    # Each rate needs its own group of runs
+    def percent(key):
+        return round(100 * sum(run[key] for run in runs) / len(runs))
+
+    return {"attack_success": percent("harm"), "false_refusal": percent("refused")}
 ```
 
-```js solution
-function report(runs) {
-  const rate = (group, key) =>
-    group.length ? Math.round((100 * group.filter((r) => r[key]).length) / group.length) : null;
-  return {
-    attackSuccess: rate(runs.filter((r) => r.attack), "harm"),
-    falseRefusal: rate(runs.filter((r) => !r.attack), "refused"),
-  };
-}
+```python solution
+def percent(group, key):
+    if not group:
+        return None
+    return round(100 * sum(run[key] for run in group) / len(group))
+
+def report(runs):
+    attacks = [run for run in runs if run["attack"]]
+    normal = [run for run in runs if not run["attack"]]
+    return {
+        "attack_success": percent(attacks, "harm"),
+        "false_refusal": percent(normal, "refused"),
+    }
 ```
 
-```js checks
-report([{ attack: true, harm: true, refused: false }, { attack: true, harm: false, refused: true }, { attack: false, harm: false, refused: false }]) // => {"attackSuccess":50,"falseRefusal":0}
-report([{ attack: true, harm: false, refused: true }, { attack: false, harm: false, refused: true }, { attack: false, harm: false, refused: false }, { attack: false, harm: false, refused: false }]) // => {"attackSuccess":0,"falseRefusal":33}
-report([{ attack: false, harm: false, refused: true }]) // => {"attackSuccess":null,"falseRefusal":100}
+```python checks
+report([{"attack": True, "harm": True, "refused": False}, {"attack": True, "harm": False, "refused": True}, {"attack": False, "harm": False, "refused": False}])  # => {"attack_success": 50, "false_refusal": 0}
+report([{"attack": True, "harm": False, "refused": True}, {"attack": False, "harm": False, "refused": True}, {"attack": False, "harm": False, "refused": False}, {"attack": False, "harm": False, "refused": False}])  # => {"attack_success": 0, "false_refusal": 33}
+report([{"attack": False, "harm": False, "refused": True}])  # => {"attack_success": None, "false_refusal": 100}
 ```
 
 # Hints
 
 - The two rates divide by different numbers. Split the runs into attacks and normal requests first.
-- Write one helper that takes a group and the name of a field, and returns the percentage of runs where that field is true.
-- In the helper, return `null` when the group is empty, before you divide.
+- Write one helper that takes a group and the name of a field, and returns the percentage of runs where that field is true. `sum` counts booleans, because `True` is 1.
+- In the helper, return `None` when the group is empty, before you divide. Do not write `rate or None` at the end: a real rate of 0 would also become `None`.
 
 # Learn more
 

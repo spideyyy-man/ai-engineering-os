@@ -88,38 +88,42 @@ Meta's **Rule of Two** (2025) says that an agent working without supervision sho
 
 # Exercise
 
-Write `cuts(tools)`. Each tool has a `name` and a list `can` with any of `"private"`, `"untrusted"` and `"out"`. If the tools together have all three, return the names of the tools whose removal, one at a time, breaks the mix. Keep the order of the list. If the mix is not complete, return `[]`.
+Write `cuts(tools)`. Each tool is a dictionary with a `name` and a list `can` with any of `"private"`, `"untrusted"` and `"out"`. If the tools together have all three, return the names of the tools whose removal, one at a time, breaks the mix. Keep the order of the list. If the mix is not complete, return `[]`.
 
-```js starter
-function cuts(tools) {
-  // Checking each tool alone misses the danger
-  return tools.filter((t) => t.can.length === 3).map((t) => t.name);
-}
+```python starter
+def cuts(tools):
+    # Checking each tool alone misses the danger
+    return [tool["name"] for tool in tools if len(tool["can"]) == 3]
 ```
 
-```js solution
-function cuts(tools) {
-  const complete = (list) =>
-    ["private", "untrusted", "out"].every((x) => list.some((t) => t.can.includes(x)));
-  if (!complete(tools)) return [];
-  return tools
-    .filter((t) => !complete(tools.filter((other) => other !== t)))
-    .map((t) => t.name);
-}
+```python solution
+MIX = {"private", "untrusted", "out"}
+
+def complete(tools):
+    return MIX <= {ability for tool in tools for ability in tool["can"]}
+
+def cuts(tools):
+    if not complete(tools):
+        return []
+    return [
+        tool["name"]
+        for i, tool in enumerate(tools)
+        if not complete(tools[:i] + tools[i + 1:])
+    ]
 ```
 
-```js checks
-cuts([{ name: "files", can: ["private"] }, { name: "web", can: ["untrusted", "out"] }]) // => ["files","web"]
-cuts([{ name: "files", can: ["private"] }, { name: "reviews", can: ["untrusted"] }]) // => []
-cuts([{ name: "inbox", can: ["private", "untrusted"] }, { name: "send", can: ["out"] }, { name: "images", can: ["out"] }]) // => ["inbox"]
-cuts([{ name: "mail", can: ["private", "untrusted", "out"] }, { name: "clock", can: [] }]) // => ["mail"]
+```python checks
+cuts([{"name": "files", "can": ["private"]}, {"name": "web", "can": ["untrusted", "out"]}])  # => ["files", "web"]
+cuts([{"name": "files", "can": ["private"]}, {"name": "reviews", "can": ["untrusted"]}])  # => []
+cuts([{"name": "inbox", "can": ["private", "untrusted"]}, {"name": "send", "can": ["out"]}, {"name": "images", "can": ["out"]}])  # => ["inbox"]
+cuts([{"name": "mail", "can": ["private", "untrusted", "out"]}, {"name": "clock", "can": []}])  # => ["mail"]
 ```
 
 # Hints
 
-- Write a small helper that answers one question: does this list of tools have all three abilities together?
-- For each tool, ask the helper about the list without that tool. If the answer is no, that tool belongs in the result.
-- Start with the complete list. If it does not have all three, return `[]` at once.
+- Write a small helper that answers one question: does this list of tools have all three abilities together? Collect the abilities in a set. For sets, `a <= b` asks whether everything in `a` is also in `b`.
+- For each tool, ask the helper about the list without that tool: `tools[:i] + tools[i + 1:]`. If the answer is no, that tool belongs in the result.
+- Start with the complete list. If it does not have all three, return `[]` at once. Otherwise every tool would seem to break the mix.
 
 # Learn more
 
