@@ -144,6 +144,7 @@ function MasteryList({ progress }: { progress: Record<string, CourseProgress> })
 
 function Report() {
     const { activities, courses } = useLearnerStore();
+    const due = useDueCount();
     const [now] = useState(() => Date.now());
 
     if (activities.length === 0) {
@@ -157,7 +158,6 @@ function Report() {
     }
 
     const days = dailyCounts(activities, now, WEEKS);
-    const due = useDueCount();
 
     return (
         <>
