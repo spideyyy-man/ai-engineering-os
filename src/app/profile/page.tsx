@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMounted } from "@/hooks/use-mounted";
-import { COURSES } from "@/lib/content/courses";
+import { CATALOG } from "@/lib/content/generated/catalog";
 import { ACTIVITY_LABELS, courseStatus, levelFor, streak, totalXp, type ActivityKind } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
@@ -22,14 +22,14 @@ function ProfileDetails() {
 
     const xp = totalXp(activities);
     const { level, next, percent } = levelFor(xp);
-    const completed = COURSES.filter((c) => courseStatus(c.lessons.length, courses[c.slug]) === "completed").length;
+    const completed = CATALOG.filter((c) => courseStatus(c, courses[c.slug]) === "completed").length;
     const has = (kind: ActivityKind) => activities.some((a) => a.kind === kind);
 
     const badges = [
         { icon: BookOpen, title: "First lesson", how: "Finish a lesson", earned: has("lesson") },
         { icon: Target, title: "Perfect score", how: "Score 100% in a quiz", earned: Object.values(courses).some((c) => c.scores.some((s) => s.score === 100)) },
         { icon: Award, title: "Course complete", how: "Complete a course", earned: completed > 0 },
-        { icon: GraduationCap, title: "Graduate", how: "Complete every course", earned: completed === COURSES.length },
+        { icon: GraduationCap, title: "Graduate", how: "Complete every course", earned: completed === CATALOG.length },
         { icon: Flame, title: "On a roll", how: "Reach a 7-day streak", earned: streak(activities, now) >= 7 },
         { icon: Code2, title: "Tinkerer", how: "Run code in a lab", earned: has("lab") },
         { icon: Mic, title: "Interview ready", how: "Practise 10 questions", earned: practiced.length >= 10 },

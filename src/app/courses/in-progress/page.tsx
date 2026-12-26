@@ -7,13 +7,13 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { COURSES } from "@/lib/content/courses";
-import { courseStatus, lessonPercent } from "@/lib/progress";
+import { CATALOG } from "@/lib/content/generated/catalog";
+import { nextLesson, courseStatus, lessonPercent } from "@/lib/progress";
 import { useLearnerStore } from "@/stores/learner-store";
 
 export default function InProgressPage() {
     const progress = useLearnerStore((s) => s.courses);
-    const started = COURSES.filter((c) => courseStatus(c.lessons.length, progress[c.slug]) === "started").sort(
+    const started = CATALOG.filter((c) => courseStatus(c, progress[c.slug]) === "started").sort(
         (a, b) => progress[b.slug].lastAt - progress[a.slug].lastAt
     );
 
@@ -31,8 +31,8 @@ export default function InProgressPage() {
                 <div className="space-y-3">
                     {started.map((course) => {
                         const p = progress[course.slug];
-                        const next = course.lessons.find((_, i) => !p.lessons.includes(i));
-                        const percent = lessonPercent(course.lessons.length, p);
+                        const next = nextLesson(course, p);
+                        const percent = lessonPercent(course, p);
                         return (
                             <Card key={course.slug}>
                                 <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">

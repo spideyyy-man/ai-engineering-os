@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { COURSES } from "@/lib/content/courses";
+import { CATALOG } from "@/lib/content/generated/catalog";
 import { lessonPercent } from "@/lib/progress";
 import { useLearnerStore } from "@/stores/learner-store";
 
@@ -21,7 +21,7 @@ export default function CoursesPage() {
     const [query, setQuery] = useState("");
     const [level, setLevel] = useState<(typeof LEVELS)[number]>("All levels");
 
-    const visible = COURSES.filter(
+    const visible = CATALOG.filter(
         (c) =>
             (level === "All levels" || c.level === level) &&
             [c.title, c.topic, c.description, ...c.tags].join(" ").toLowerCase().includes(query.trim().toLowerCase())
@@ -51,7 +51,7 @@ export default function CoursesPage() {
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {visible.map((course) => {
-                        const percent = lessonPercent(course.lessons.length, progress[course.slug]);
+                        const percent = lessonPercent(course, progress[course.slug]);
                         return (
                             <Link
                                 key={course.slug}

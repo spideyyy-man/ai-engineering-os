@@ -7,9 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { COURSES } from "@/lib/content/courses";
+import { CATALOG } from "@/lib/content/generated/catalog";
 import { ROADMAP } from "@/lib/content/roadmap";
-import { courseStatus, nodeState } from "@/lib/progress";
+import { finishedLessons, courseStatus, nodeState } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
 import { LearningPath, STATES } from "./learning-path";
@@ -22,18 +22,18 @@ export default function RoadmapPage() {
     const toggleMarked = useLearnerStore((s) => s.toggleMarked);
     const [picked, setSelectedId] = useState<string>();
 
-    const status = (slug: string) => courseStatus(COURSES.find((c) => c.slug === slug)!.lessons.length, progress[slug]);
+    const status = (slug: string) => courseStatus(CATALOG.find((c) => c.slug === slug)!, progress[slug]);
     const stateOf = (id: string) => nodeState(ROADMAP.find((n) => n.id === id)!, marked, status, ROADMAP);
 
     const doneCount = ROADMAP.filter((n) => stateOf(n.id) === "done").length;
     const percent = Math.round((100 * doneCount) / ROADMAP.length);
 
     const stops = ROADMAP.map((n) => {
-        const course = COURSES.find((c) => c.slug === n.course);
+        const course = CATALOG.find((c) => c.slug === n.course);
         return {
             ...n,
             state: stateOf(n.id),
-            lessons: course && { done: progress[course.slug]?.lessons.length ?? 0, total: course.lessons.length },
+            lessons: course && { done: finishedLessons(course, progress[course.slug]), total: course.lessons.length },
             link: course ? { label: "Open course", href: `/courses/${course.slug}` } : n.link!,
         };
     });
@@ -41,7 +41,7 @@ export default function RoadmapPage() {
     const selectedId = picked ?? current.id;
     const selected = ROADMAP.find((n) => n.id === selectedId)!;
     const selectedState = stateOf(selectedId);
-    const course = COURSES.find((c) => c.slug === selected.course);
+    const course = CATALOG.find((c) => c.slug === selected.course);
     const unlocks = ROADMAP.filter((n) => n.requires.includes(selectedId));
     const byCourse = !!course && status(course.slug) === "completed";
 

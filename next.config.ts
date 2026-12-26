@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
+import { compileContent, watchContent } from "./src/lib/content/compile.ts";
 
 // The live demo is a static export on GitHub Pages, served from
 // https://spideyyy-man.github.io/ai-engineering-os/. Only the Pages workflow
@@ -14,4 +16,8 @@ const nextConfig: NextConfig = {
   }),
 };
 
-export default nextConfig;
+export default function config(phase: string) {
+  compileContent();
+  if (phase === PHASE_DEVELOPMENT_SERVER) watchContent();
+  return nextConfig;
+}

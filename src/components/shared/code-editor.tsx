@@ -1,0 +1,63 @@
+"use client";
+
+import { useMemo } from "react";
+import { javascript } from "@codemirror/lang-javascript";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { Prec } from "@codemirror/state";
+import { EditorView, keymap } from "@codemirror/view";
+import { tags as t } from "@lezer/highlight";
+import CodeMirror from "@uiw/react-codemirror";
+
+const LOOK = EditorView.theme({
+    "&": { backgroundColor: "transparent", color: "hsl(var(--foreground))", fontSize: "13px" },
+    "&.cm-focused": { outline: "none" },
+    ".cm-content": { fontFamily: "var(--font-mono)", padding: "12px 0", caretColor: "hsl(var(--foreground))" },
+    ".cm-cursor": { borderLeftColor: "hsl(var(--foreground))" },
+    ".cm-gutters": { backgroundColor: "transparent", color: "hsl(var(--foreground-muted))", border: "none", fontFamily: "var(--font-mono)" },
+    ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "hsl(var(--foreground) / 0.04)" },
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "hsl(var(--accent) / 0.25)" },
+    ".cm-tooltip": { backgroundColor: "hsl(var(--surface))", border: "1px solid hsl(var(--border))" },
+});
+
+const COLORS = syntaxHighlighting(
+    HighlightStyle.define([
+        { tag: [t.keyword, t.operatorKeyword, t.controlKeyword], color: "hsl(var(--syntax-keyword))" },
+        { tag: [t.string, t.special(t.string), t.regexp], color: "hsl(var(--syntax-string))" },
+        { tag: [t.number, t.bool, t.null], color: "hsl(var(--syntax-number))" },
+        { tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName))], color: "hsl(var(--syntax-function))" },
+        { tag: t.comment, color: "hsl(var(--foreground-muted))", fontStyle: "italic" },
+    ])
+);
+
+/** JavaScript editor. Tab keeps moving the focus, so keyboard users are never stuck; Ctrl/⌘+] indents. */
+export default function CodeEditor({ value, onChange, onRun, label, minHeight = "8rem" }: {
+    value: string;
+    onChange: (value: string) => void;
+    /** Ctrl/⌘+Enter */
+    onRun?: () => void;
+    label: string;
+    minHeight?: string;
+}) {
+    const extensions = useMemo(
+        () => [
+            javascript(),
+            LOOK,
+            COLORS,
+            EditorView.contentAttributes.of({ "aria-label": label }),
+            Prec.highest(keymap.of([{ key: "Mod-Enter", run: () => (onRun?.(), true) }])),
+        ],
+        [label, onRun]
+    );
+    return (
+        <CodeMirror
+            value={value}
+            onChange={onChange}
+            extensions={extensions}
+            theme="none"
+            indentWithTab={false}
+            minHeight={minHeight}
+            basicSetup={{ foldGutter: false, autocompletion: false, highlightSelectionMatches: false }}
+            className="overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface focus-within:ring-2 focus-within:ring-ring"
+        />
+    );
+}

@@ -1,0 +1,77 @@
+---
+title: Measuring search quality
+minutes: 13
+keywords: MRR mean reciprocal rank nDCG DCG recall@k relevance judgements judgments qrels pooling test collection
+---
+
+To compare two search systems, you need queries, documents, and **judgements** that say which documents are relevant to each query. Then choose a number that fits your product:
+
+- **Recall@k**: what share of the relevant documents is in the first k? The order inside the k does not matter. This suits RAG, where the model reads all k.
+- **MRR** (mean reciprocal rank): for each query, take 1 divided by the position of the first relevant result, then average. This suits users who need one good result.
+- **nDCG@k**: uses grades, such as 0 (useless) to 3 (perfect), and rewards good documents near the top.
+
+## Worked example
+
+**MRR.** The first relevant result is at position 1 for one query and position 3 for another. A third query finds nothing, which counts as 0. MRR is (1 + 1/3 + 0) / 3 = **0.44**.
+
+**nDCG.** Divide each grade by `log2(position + 1)`. The divisors for the first three positions are 1, 1.585 and 2. Add the results to get the DCG. Then divide by the DCG of the best possible order.
+
+Three documents have the grades 3, 1 and 0. The best order gives 3 + 1/1.585 = 3.63.
+
+- System X returns the grades 1, 0, 3. DCG is 1 + 0 + 3/2 = 2.5, so nDCG is 2.5 / 3.63 = **0.69**.
+- System Y returns the grades 3, 0, 1. DCG is 3 + 0 + 1/2 = 3.5, so nDCG is 3.5 / 3.63 = **0.96**.
+
+If any grade above 0 counts as relevant, both systems have a recall@3 of 100% and a reciprocal rank of 1. Only nDCG shows that Y is better.
+
+## Building a judged set
+
+1. Collect about 50 real queries. A standard textbook gives 50 as a rule of thumb for the minimum.
+2. Write down what each user wanted. A document is relevant if it meets that need, not because it repeats the words.
+3. Run every system you want to compare, and put their top 10 results into one **pool**.
+4. Hide which system found each document, then grade the pool with written rules.
+5. Tune on one part of the queries. Report the score on the other part.
+
+## Common mistakes
+
+- Working out the best order from the returned results only. Use all judged documents, or a system that missed the best one can still score 1.
+- Comparing nDCG from two tools without checking the formula. Some use `2^grade - 1` in place of the grade.
+- Reading only the average. Look at the queries that got worse.
+
+## What the research shows
+
+A document that nobody judged usually counts as irrelevant. This punishes new kinds of search. The BEIR authors (2021) judged 980 missing query and document pairs in one dataset. The nDCG@10 of a vector search system, ANCE, rose from **0.654 to 0.735**. Keyword search (BM25) moved only from **0.656 to 0.668**. Before, the two looked almost equal. Afterwards, vector search was clearly ahead.
+
+# Exercise
+
+Write `ndcg(results, grades, k)`. `results` is the ranked list of document IDs, and `grades` maps each judged ID to its grade. A document without a grade counts as 0. Take the best order from **all** judged documents. Round to 2 decimals, and return 0 if no document has a grade above 0.
+
+```js starter
+function ndcg(results, grades, k) {
+  // DCG: add grade / Math.log2(position + 1) for the first k
+  // Then divide by the DCG of the best possible order
+}
+```
+
+```js solution
+function ndcg(results, grades, k) {
+  const dcg = (list) =>
+    list.slice(0, k).reduce((sum, grade, i) => sum + grade / Math.log2(i + 2), 0);
+  const best = dcg(Object.values(grades).sort((a, b) => b - a));
+  if (best === 0) return 0;
+  const actual = dcg(results.map((id) => grades[id] ?? 0));
+  return Math.round((actual / best) * 100) / 100;
+}
+```
+
+```js checks
+ndcg(["b", "c", "a"], { a: 3, b: 1, c: 0 }, 3) // => 0.69
+ndcg(["a", "c", "b"], { a: 3, b: 1, c: 0 }, 3) // => 0.96
+ndcg(["b", "x"], { a: 3, b: 1 }, 2) // => 0.28
+ndcg(["a"], { a: 0 }, 1) // => 0
+```
+
+# Learn more
+
+- video | [Evaluation Measures for Search and Recommender Systems](https://www.youtube.com/watch?v=BD9TkvEsKwM&t=368s) | James Briggs | From 6:08: recall@k, then MRR at about 10:15 and nDCG at about 19:30, with Python.
+- read | [Information retrieval system evaluation](https://web.archive.org/web/20240413222233/https://nlp.stanford.edu/IR-book/html/htmledition/information-retrieval-system-evaluation-1.html) | Manning, Raghavan and Schütze, 2008 | A short textbook section on test collections. This is an archived copy.
+- read | [BEIR: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models](https://arxiv.org/abs/2104.08663) | Thakur et al., 2021 | Section 6 has the study of missing judgements.

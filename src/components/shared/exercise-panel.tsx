@@ -6,18 +6,18 @@ import { CodeOutput } from "@/components/shared/code-output";
 import { Markdown } from "@/components/shared/markdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/input";
-import type { Exercise } from "@/lib/content/exercises";
+import { CodeEditor } from "@/components/shared/lazy-code-editor";
+import type { Exercise } from "@/lib/content/types";
 import { gradedProgram, readResults, type CheckResult } from "@/lib/exercise";
 import { JsRunner, type OutputLine } from "@/lib/js-runner";
 import { useLearnerStore } from "@/stores/learner-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
 /** A coding exercise that is checked in the browser. */
-export function ExercisePanel({ title, exercise }: { title: string; exercise: Exercise }) {
-    const solved = useLearnerStore((s) => s.solved.includes(title));
+export function ExercisePanel({ lessonId, title, exercise }: { lessonId: string; title: string; exercise: Exercise }) {
+    const solved = useLearnerStore((s) => s.solved.includes(lessonId));
     const solve = useLearnerStore((s) => s.solve);
-    const draft = useWorkspaceStore((s) => s.drafts[title]);
+    const draft = useWorkspaceStore((s) => s.drafts[lessonId]);
     const saveDraft = useWorkspaceStore((s) => s.saveDraft);
     const [runner] = useState(() => new JsRunner());
     const [running, setRunning] = useState(false);
@@ -39,7 +39,7 @@ export function ExercisePanel({ title, exercise }: { title: string; exercise: Ex
         setOutput(graded ? lines.slice(0, -1) : lines);
         setResults(graded);
         setRunning(false);
-        if (graded?.every((r) => r.pass)) solve(title);
+        if (graded?.every((r) => r.pass)) solve(lessonId, title);
     };
 
     const passed = results?.filter((r) => r.pass).length ?? 0;
@@ -51,23 +51,14 @@ export function ExercisePanel({ title, exercise }: { title: string; exercise: Ex
                 <Badge variant={solved ? "success" : "secondary"}>{solved ? "Solved" : "JavaScript"}</Badge>
             </div>
             <Markdown>{exercise.task}</Markdown>
-            <Textarea
-                aria-label="Your code"
-                spellCheck={false}
-                wrap="off"
-                rows={Math.max(6, code.split("\n").length + 1)}
+            <CodeEditor
+                label="Your code"
                 value={code}
-                onChange={(e) => {
-                    saveDraft(title, e.target.value);
+                onRun={check}
+                onChange={(value) => {
+                    saveDraft(lessonId, value);
                     setResults(null);
                 }}
-                onKeyDown={(e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-                        e.preventDefault();
-                        check();
-                    }
-                }}
-                className="font-mono text-xs leading-relaxed"
             />
             <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={check} disabled={running}><Play className="h-3.5 w-3.5" /> {running ? "Checking…" : "Check code"}</Button>
@@ -76,7 +67,7 @@ export function ExercisePanel({ title, exercise }: { title: string; exercise: Ex
                     variant="outline"
                     disabled={code === exercise.starter}
                     onClick={() => {
-                        saveDraft(title, exercise.starter);
+                        saveDraft(lessonId, exercise.starter);
                         setResults(null);
                         setOutput([]);
                     }}

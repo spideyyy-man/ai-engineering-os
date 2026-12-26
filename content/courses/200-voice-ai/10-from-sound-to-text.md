@@ -1,0 +1,92 @@
+---
+title: From sound to text
+minutes: 11
+keywords: speech recognition ASR STT speech-to-text Whisper transcription spectrogram mel sampling rate word error rate WER
+---
+
+Sound is air pressure that changes over time. A microphone measures it many times per second, and each measurement is a **sample**. Speech models often use 16,000 samples per second (16 kHz), which can hold frequencies up to 8,000 Hz. That is enough for clear speech.
+
+Raw samples are hard to learn from. So we first make a **spectrogram**:
+
+1. Take a short window of sound, for example 25 milliseconds.
+2. Measure how strong each frequency is in it.
+3. Move forward 10 milliseconds and repeat.
+
+The result is like a picture: time runs one way, frequency the other, and each value shows the strength. A **mel spectrogram** groups the frequencies into bands that match human hearing, with more detail for low sounds.
+
+**Whisper** is a transformer that reads this picture. Its encoder processes 30 seconds of sound, and its decoder writes the text one token at a time. It is a language model that listens, so it can also write fluent text that nobody said.
+
+## Measuring errors
+
+**Word error rate** (WER) compares the output with a correct transcript:
+
+```text
+WER = (substitutions + deletions + insertions) / words in the correct transcript
+```
+
+## Worked example
+
+First, the size. In 30 seconds there are 30 x 16,000 = **480,000 samples**. With a step of 10 milliseconds and 80 bands, the spectrogram has 3,000 x 80 = **240,000 values**.
+
+Now the errors. The correct text has 8 words: "please send the invoice to Anna Berg today".
+
+- Output A: "please send an invoice to Anna today". One word is wrong and one is missing: 2 / 8 = **25%**.
+- Output B: the correct text, plus "thank you very much" at the end. Four words are added: 4 / 8 = **50%**.
+
+Output B has the worse score, but output A lost the surname. WER counts all words equally, so also check the names, numbers and dates you need.
+
+## Common mistakes
+
+- Comparing raw text. "10" and "ten" count as an error, so bring both texts into the same form first.
+- Reading WER as a percentage of wrong words. With many added words it can pass 100%.
+- Sending long silence to the model. Cut it out first, and check text that appears where nobody spoke.
+- Testing only clear recordings. Use your own accents, microphones and noise.
+
+## What the research shows
+
+Radford et al. (2022) trained Whisper on 680,000 hours of audio. They compared it with a model that did equally well on one well-known test. On other test sets, Whisper made **55.2% fewer errors** on average.
+
+Koenecke et al. (2024) found invented phrases or sentences in about **1%** of the Whisper transcripts they made in 2023. Recordings with a larger share of silence were affected more often.
+
+# Exercise
+
+Write `wer(reference, output)`: the smallest number of substituted, deleted and inserted words, divided by the number of words in the reference. Ignore upper and lower case. The reference is never empty, but the output can be.
+
+```js starter
+function wer(reference, output) {
+  const ref = reference.toLowerCase().split(" ");
+  const out = output.toLowerCase().split(" ").filter(Boolean);
+  // Fill a table: the fewest edits between the first i and the first j words
+}
+```
+
+```js solution
+function wer(reference, output) {
+  const ref = reference.toLowerCase().split(" ");
+  const out = output.toLowerCase().split(" ").filter(Boolean);
+  let row = out.map((_, j) => j + 1);
+  row.unshift(0);
+  for (let i = 1; i <= ref.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= out.length; j++) {
+      const swap = row[j - 1] + (ref[i - 1] === out[j - 1] ? 0 : 1);
+      next.push(Math.min(swap, row[j] + 1, next[j - 1] + 1));
+    }
+    row = next;
+  }
+  return row[out.length] / ref.length;
+}
+```
+
+```js checks
+wer("please send the invoice to Anna Berg today", "please send an invoice to anna today") // => 0.25
+wer("please send the invoice to Anna Berg today", "please send the invoice to Anna Berg today thank you very much") // => 0.5
+wer("turn left", "") // => 1
+wer("stop now", "please do not stop right now") // => 2
+```
+
+# Learn more
+
+- video | [Mel Spectrograms Explained Easily](https://www.youtube.com/watch?v=9GHCiiDLHQ4) | Valerio Velardo - The Sound of AI | What the mel scale is, and how a mel spectrogram differs from a normal one.
+- read | [Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356) | Radford et al., 2022 | The Whisper paper. Section 3.2 explains the weak points of word error rate.
+- read | [Careless Whisper: Speech-to-Text Hallucination Harms](https://arxiv.org/abs/2402.08021) | Koenecke et al., 2024 | Examples of text that nobody said, and who is affected most.

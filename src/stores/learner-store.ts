@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { reviewCard, type Card } from "@/lib/review";
+import { migrateLearner } from "@/lib/migrate";
 import { dayKey, type Activity, type CourseProgress } from "@/lib/progress";
 
 interface LearnerState {
@@ -7,19 +9,32 @@ interface LearnerState {
     courses: Record<string, CourseProgress>;
     /** Roadmap topics marked as known by hand. */
     marked: string[];
-    /** Exercises solved, by lesson title. */
+    /** Exercises solved, as "course/lesson". */
     solved: string[];
     /** Interview question IDs. */
     practiced: string[];
     activities: Activity[];
+    /** Questions seen so far and when each is due again, by question ID (see lib/review.ts). */
+    cards: Record<string, Card>;
+    /** The learner's own notes, by "course/lesson". */
+    notes: Record<string, string>;
+    /** Saved lessons, as "course/lesson". */
+    bookmarks: string[];
+    /** Minutes to study each day. */
+    goal: number;
     setName: (name: string) => void;
-    completeLesson: (slug: string, index: number, title: string, minutes: number) => void;
-    recordQuiz: (slug: string, title: string, score: number) => void;
-    solve: (title: string) => void;
+    completeLesson: (course: string, lesson: { slug: string; title: string; minutes: number }) => void;
+    /** Also schedules every question for review. */
+    recordQuiz: (slug: string, title: string, results: { id: string; correct: boolean }[]) => void;
+    solve: (lessonId: string, title: string) => void;
+    answer: (questionId: string, correct: boolean) => void;
+    setNote: (lessonId: string, text: string) => void;
+    toggleBookmark: (lessonId: string) => void;
+    setGoal: (minutes: number) => void;
     toggleMarked: (id: string) => void;
     togglePracticed: (id: string, question: string) => void;
     /** Logs a lab or project once a day. */
-    log: (kind: "lab" | "project", label: string) => void;
+    log: (kind: "lab" | "project" | "review", label: string) => void;
 }
 
 const emptyCourse: CourseProgress = { lessons: [], scores: [], lastAt: 0 };
@@ -36,32 +51,47 @@ export const useLearnerStore = create<LearnerState>()(
             solved: [],
             practiced: [],
             activities: [],
+            cards: {},
+            notes: {},
+            bookmarks: [],
+            goal: 15,
             setName: (name) => set({ name }),
-            completeLesson: (slug, index, title, minutes) =>
+            completeLesson: (slug, { slug: lesson, title, minutes }) =>
                 set((s) => {
                     const course = s.courses[slug] ?? emptyCourse;
-                    if (course.lessons.includes(index)) return s;
+                    if (course.lessons.includes(lesson)) return s;
                     const at = Date.now();
                     return {
-                        courses: { ...s.courses, [slug]: { ...course, lessons: [...course.lessons, index], lastAt: at } },
+                        courses: { ...s.courses, [slug]: { ...course, lessons: [...course.lessons, lesson], lastAt: at } },
                         activities: [...s.activities, { at, kind: "lesson", label: title, minutes }],
                     };
                 }),
-            recordQuiz: (slug, title, score) =>
+            recordQuiz: (slug, title, results) =>
                 set((s) => {
+                    const score = Math.round((100 * results.filter((r) => r.correct).length) / results.length);
                     const course = s.courses[slug] ?? emptyCourse;
                     const at = Date.now();
                     return {
                         courses: { ...s.courses, [slug]: { ...course, scores: [...course.scores, { at, score }], lastAt: at } },
+                        cards: { ...s.cards, ...Object.fromEntries(results.map((r) => [r.id, reviewCard(s.cards[r.id], r.correct, at)])) },
                         activities: [...s.activities, { at, kind: "quiz", label: `${title} quiz`, minutes: 5 }],
                     };
                 }),
-            solve: (title) =>
+            solve: (lessonId, title) =>
                 set((s) =>
-                    s.solved.includes(title)
+                    s.solved.includes(lessonId)
                         ? s
-                        : { solved: [...s.solved, title], activities: [...s.activities, { at: Date.now(), kind: "exercise", label: title, minutes: 10 }] }
+                        : { solved: [...s.solved, lessonId], activities: [...s.activities, { at: Date.now(), kind: "exercise", label: title, minutes: 10 }] }
                 ),
+            answer: (id, correct) => set((s) => ({ cards: { ...s.cards, [id]: reviewCard(s.cards[id], correct, Date.now()) } })),
+            setNote: (id, text) =>
+                set((s) => {
+                    const notes = { ...s.notes, [id]: text };
+                    if (!text.trim()) delete notes[id];
+                    return { notes };
+                }),
+            toggleBookmark: (id) => set((s) => ({ bookmarks: toggle(s.bookmarks, id) })),
+            setGoal: (goal) => set({ goal }),
             toggleMarked: (id) => set((s) => ({ marked: toggle(s.marked, id) })),
             togglePracticed: (id, question) =>
                 set((s) => {
@@ -80,6 +110,6 @@ export const useLearnerStore = create<LearnerState>()(
                     return { activities: [...s.activities, { at, kind, label, minutes: 5 }] };
                 }),
         }),
-        { name: "aios-learner" }
+        { name: "aios-learner", version: 1, migrate: (saved) => migrateLearner(saved) as unknown as LearnerState }
     )
 );

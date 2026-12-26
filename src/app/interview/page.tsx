@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { QUESTIONS, ROUNDS, type InterviewQuestion } from "@/lib/content/interview";
+import { QUESTIONS } from "@/lib/content/generated/interview";
+import { ROUNDS, type InterviewQuestion } from "@/lib/content/types";
 import { useLearnerStore } from "@/stores/learner-store";
 
 const SECONDS = 180;
@@ -77,7 +78,7 @@ function MockInterview({ questions, onEnd }: { questions: InterviewQuestion[]; o
 
 export default function InterviewPage() {
     const practiced = useLearnerStore((s) => s.practiced);
-    const [round, setRound] = useState(ROUNDS[0]);
+    const [round, setRound] = useState<(typeof ROUNDS)[number]>(ROUNDS[0]);
     const [mock, setMock] = useState<InterviewQuestion[] | null>(null);
 
     /* One random question from each round. */

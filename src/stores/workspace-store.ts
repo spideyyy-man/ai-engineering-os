@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { PROJECT_TYPES } from "@/lib/content/types";
 import type { OutputLine } from "@/lib/js-runner";
+import { migrateWorkspace } from "@/lib/migrate";
 
-export const PROJECT_TYPES = ["Mini project", "Production", "Research", "Open source"] as const;
+export { PROJECT_TYPES };
 export const PROJECT_STATUSES = ["Idea", "Building", "Shipped"] as const;
 
 export interface Project {
@@ -40,9 +42,9 @@ interface WorkspaceState {
     saveFile: (name: string, content: string) => void;
     removeFile: (name: string) => void;
 
-    /** Exercise code in progress, by lesson title. */
+    /** Exercise code in progress, by "course/lesson". */
     drafts: Record<string, string>;
-    saveDraft: (title: string, code: string) => void;
+    saveDraft: (lessonId: string, code: string) => void;
 
     cells: Cell[];
     addCell: (type: Cell["type"]) => void;
@@ -117,7 +119,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             removeFile: (name) => set((s) => ({ files: s.files.filter((f) => f.name !== name) })),
 
             drafts: {},
-            saveDraft: (title, code) => set((s) => ({ drafts: { ...s.drafts, [title]: code } })),
+            saveDraft: (lessonId, code) => set((s) => ({ drafts: { ...s.drafts, [lessonId]: code } })),
 
             cells: STARTER_CELLS,
             addCell: (type) =>
@@ -133,6 +135,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 }),
             removeCell: (id) => set((s) => ({ cells: s.cells.filter((c) => c.id !== id) })),
         }),
-        { name: "aios-workspace" }
+        { name: "aios-workspace", version: 1, migrate: (saved) => migrateWorkspace(saved) as unknown as WorkspaceState }
     )
 );

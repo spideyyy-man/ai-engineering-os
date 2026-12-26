@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { MODEL_TIMELINE, PAPERS } from "@/lib/content/papers";
+import { PAPERS } from "@/lib/content/generated/papers";
+import { MODEL_TIMELINE } from "@/lib/content/timeline";
 import { cn } from "@/lib/utils";
 
 const TAGS = ["All", ...new Set(PAPERS.flatMap((p) => p.tags))];

@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMounted } from "@/hooks/use-mounted";
-import { COURSES } from "@/lib/content/courses";
-import { QUESTIONS } from "@/lib/content/interview";
+import { CATALOG } from "@/lib/content/generated/catalog";
+import { QUESTIONS } from "@/lib/content/generated/interview";
 import { dailyCounts, interviewReadiness, overallMastery, streak, weeklyMinutes } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
@@ -54,8 +54,8 @@ function Report() {
     }
 
     const minutes = activities.reduce((sum, a) => sum + a.minutes, 0);
-    const readiness = interviewReadiness(overallMastery(COURSES, courses), practiced.length, QUESTIONS.length);
-    const quizzes = COURSES.flatMap((c) => (courses[c.slug]?.scores ?? []).map((s) => ({ ...s, course: c.title })))
+    const readiness = interviewReadiness(overallMastery(CATALOG, courses), practiced.length, QUESTIONS.length);
+    const quizzes = CATALOG.flatMap((c) => (courses[c.slug]?.scores ?? []).map((s) => ({ ...s, course: c.title })))
         .sort((a, b) => a.at - b.at)
         .map((s, i) => ({ attempt: i + 1, score: s.score, course: s.course }));
 

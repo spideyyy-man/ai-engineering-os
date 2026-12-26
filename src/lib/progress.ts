@@ -1,6 +1,6 @@
 /* Everything shown on Roadmap, Analytics and Profile is derived here from what the learner did. */
 
-export type ActivityKind = "lesson" | "exercise" | "quiz" | "interview" | "lab" | "project";
+export type ActivityKind = "lesson" | "exercise" | "quiz" | "interview" | "lab" | "project" | "review";
 
 export interface Activity {
     at: number;
@@ -10,7 +10,8 @@ export interface Activity {
 }
 
 export interface CourseProgress {
-    lessons: number[];
+    /** Slugs of the lessons finished. */
+    lessons: string[];
     scores: { at: number; score: number }[];
     lastAt: number;
 }
@@ -25,26 +26,36 @@ export const ACTIVITY_LABELS: Record<ActivityKind, string> = {
     interview: "Practised",
     lab: "Used",
     project: "Shipped",
+    review: "Did",
 };
 
 export const PASS_SCORE = 60;
 const REVISE_AFTER_DAYS = 7;
 
-const XP: Record<ActivityKind, number> = { lesson: 20, exercise: 15, quiz: 30, interview: 5, lab: 10, project: 50 };
+const XP: Record<ActivityKind, number> = { lesson: 20, exercise: 15, quiz: 30, interview: 5, lab: 10, project: 50, review: 10 };
 
 export const bestScore = (progress?: CourseProgress) => Math.max(0, ...(progress?.scores ?? []).map((s) => s.score));
 
-export function courseStatus(lessonCount: number, progress?: CourseProgress): CourseStatus {
+type WithLessons = { lessons: { slug: string }[] };
+
+/** Counts only lessons that still exist, so removing one from a course cannot push progress past 100%. */
+export const finishedLessons = (course: WithLessons, progress?: CourseProgress) =>
+    course.lessons.filter((l) => progress?.lessons.includes(l.slug)).length;
+
+export const nextLesson = <L extends { slug: string }>(course: { lessons: L[] }, progress?: CourseProgress) =>
+    course.lessons.find((l) => !progress?.lessons.includes(l.slug));
+
+export function courseStatus(course: WithLessons, progress?: CourseProgress): CourseStatus {
     if (!progress) return "new";
-    return progress.lessons.length >= lessonCount && bestScore(progress) >= PASS_SCORE ? "completed" : "started";
+    return !nextLesson(course, progress) && bestScore(progress) >= PASS_SCORE ? "completed" : "started";
 }
 
-export const lessonPercent = (lessonCount: number, progress?: CourseProgress) =>
-    Math.round((100 * (progress?.lessons.length ?? 0)) / lessonCount);
+export const lessonPercent = (course: WithLessons, progress?: CourseProgress) =>
+    Math.round((100 * finishedLessons(course, progress)) / course.lessons.length);
 
 /** Half from lessons finished, half from the best quiz score. */
-export const mastery = (lessonCount: number, progress?: CourseProgress) =>
-    Math.round((lessonPercent(lessonCount, progress) + bestScore(progress)) / 2);
+export const mastery = (course: WithLessons, progress?: CourseProgress) =>
+    Math.round((lessonPercent(course, progress) + bestScore(progress)) / 2);
 
 export function nodeState(
     node: { id: string; requires: string[]; course?: string },
@@ -104,8 +115,8 @@ export function weeklyMinutes(activities: Activity[], now: number, weeks: number
 }
 
 /** Average mastery of all courses. */
-export const overallMastery = (courses: { slug: string; lessons: unknown[] }[], progress: Record<string, CourseProgress>) =>
-    Math.round(courses.reduce((sum, c) => sum + mastery(c.lessons.length, progress[c.slug]), 0) / courses.length);
+export const overallMastery = (courses: ({ slug: string } & WithLessons)[], progress: Record<string, CourseProgress>) =>
+    Math.round(courses.reduce((sum, c) => sum + mastery(c, progress[c.slug]), 0) / courses.length);
 
 /** Half overall mastery, half interview questions practised. */
 export const interviewReadiness = (overall: number, practiced: number, questions: number) =>

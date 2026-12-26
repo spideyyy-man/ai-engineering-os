@@ -14,7 +14,8 @@ import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { GUIDES, type Guide } from "@/lib/content/guides";
+import { GUIDES } from "@/lib/content/generated/guides";
+import type { Guide } from "@/lib/content/types";
 import { useLearnerStore } from "@/stores/learner-store";
 import { PROJECT_STATUSES, PROJECT_TYPES, useWorkspaceStore, type Project } from "@/stores/workspace-store";
 

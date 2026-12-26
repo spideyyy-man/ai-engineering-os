@@ -1,4 +1,4 @@
-import type { Exercise } from "./content/exercises.ts";
+import type { Exercise } from "./content/types.ts";
 
 export interface CheckResult {
     call: string;

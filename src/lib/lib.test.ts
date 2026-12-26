@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { COURSES } from "./content/courses.ts";
-import { EXERCISES } from "./content/exercises.ts";
-import { REFERENCES } from "./content/references.ts";
+import { COURSES } from "./content/generated/courses.ts";
+import { LEGACY_LESSONS } from "./content/legacy-lessons.ts";
+import { ContentError, parseCheck, parseLesson } from "./content/parse.ts";
+import { ROADMAP } from "./content/roadmap.ts";
+import { lessonTemplate } from "./content/templates.ts";
 import { gradedProgram, readResults } from "./exercise.ts";
 import { cosine, embed, encodeBpe, encodeWordPiece, generate, nextTokenDistribution, pca2d, search, trainBpe, trainNgram, wordPieceVocab } from "./ml.ts";
-import { courseStatus, dailyCounts, daysUntilRevision, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
+import { migrateLearner, migrateWorkspace } from "./migrate.ts";
+import { isDue, reviewCard } from "./review.ts";
+import { courseStatus, lessonPercent, dailyCounts, daysUntilRevision, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
 
 const corpus = "the token model reads the token. the model writes the next token. tokens make the model work.";
 
@@ -66,10 +70,13 @@ test("progress rules", () => {
     assert.equal(totalXp([at(1), at(1)]), 20);
     assert.deepEqual(levelFor(50), { level: 2, next: 200, percent: 0 });
 
-    const failed = { lessons: [0, 1], scores: [{ at: 1, score: 33 }], lastAt: 1 };
-    assert.equal(courseStatus(2, undefined), "new");
-    assert.equal(courseStatus(2, failed), "started");
-    assert.equal(courseStatus(2, { ...failed, scores: [{ at: 1, score: 67 }] }), "completed");
+    const course = { lessons: [{ slug: "a" }, { slug: "b" }] };
+    const failed = { lessons: ["a", "b", "removed"], scores: [{ at: 1, score: 33 }], lastAt: 1 };
+    assert.equal(courseStatus(course, undefined), "new");
+    assert.equal(courseStatus(course, failed), "started");
+    assert.equal(courseStatus(course, { ...failed, scores: [{ at: 1, score: 67 }] }), "completed");
+
+    assert.equal(lessonPercent(course, failed), 100);
 
     const nodes = [{ id: "a", requires: [] }, { id: "b", requires: ["a"], course: "x" }];
     assert.equal(nodeState(nodes[1], [], () => "new", nodes), "locked");
@@ -77,20 +84,60 @@ test("progress rules", () => {
     assert.equal(nodeState(nodes[1], [], () => "completed", nodes), "done");
 });
 
-test("every lesson has a video and something to read", () => {
-    assert.deepEqual(Object.keys(REFERENCES), COURSES.flatMap((c) => c.lessons.map((l) => l.title)));
-    for (const [title, references] of Object.entries(REFERENCES)) {
-        assert.deepEqual(new Set(references.map((r) => r.kind)), new Set(["video", "read"]), title);
-        assert.ok(references.every((r) => r.url.startsWith("https://")), title);
-    }
+test("saves from before lessons had IDs are converted", () => {
+    const old = { name: "Ada", solved: ["Arrays and shapes", "Never existed"], courses: { "python-for-ai": { lessons: [0, 2, 99], scores: [], lastAt: 5 } } };
+    assert.deepEqual(migrateLearner(old), {
+        name: "Ada",
+        solved: ["python-for-ai/arrays-and-shapes"],
+        courses: { "python-for-ai": { lessons: ["arrays-and-shapes", "generators-for-large-data"], scores: [], lastAt: 5 } },
+    });
+    assert.deepEqual(migrateWorkspace({ files: [], drafts: { "Tool calling": "code" } }), { files: [], drafts: { "agents/tool-calling": "code" } });
+    const slugs = Object.values(LEGACY_LESSONS).flat();
+    assert.equal(new Set(slugs).size, slugs.length);
 });
 
-test("every lesson has an exercise that its solution passes and its starter fails", () => {
-    const titles = COURSES.flatMap((c) => c.lessons.map((l) => l.title));
-    assert.deepEqual(Object.keys(EXERCISES), titles);
-    for (const [title, { starter, solution, checks }] of Object.entries(EXERCISES)) {
-        const run = (code: string) => readResults(runInNewContext(gradedProgram(code, checks)));
-        assert.deepEqual(run(solution).filter((r) => !r.pass), [], title);
-        assert.ok(run(starter).some((r) => !r.pass), `${title}: the starter already passes`);
+test("review spaces right answers out and brings wrong ones back", () => {
+    const day = (n: number) => new Date(2026, 2, n, 12).getTime();
+    const first = reviewCard(undefined, true, day(1));
+    assert.deepEqual(first, { box: 1, due: "2026-03-02" });
+    assert.equal(isDue(first, day(1)), false);
+    assert.equal(isDue(first, day(2)), true);
+    assert.equal(reviewCard(first, true, day(1)), first);
+    assert.deepEqual(reviewCard(first, true, day(2)), { box: 2, due: "2026-03-05" });
+    assert.deepEqual(reviewCard({ box: 5, due: "2026-03-01" }, false, day(1)), { box: 2, due: "2026-03-01" });
+});
+
+test("mistakes in a lesson file are explained", () => {
+    const good = lessonTemplate("Test");
+    assert.equal(parseLesson("test", good).exercise.checks.length, 2);
+    const broken: [from: string, to: string, message: RegExp][] = [
+        ["minutes: 10", "minutes: ten", /whole number/],
+        ["minutes: 10", "time: 10", /Unknown detail "time"/],
+        ["# Hints", "# Hint", /Unknown section/],
+        ["- [x]", "- [ ]", /no right answer/],
+        ["// => 4", "// 4", /call \/\/ => expected/],
+        ["- video |", "- film |", /each source/],
+        ["```js starter", "```js start", /js starter/],
+    ];
+    for (const [from, to, message] of broken) assert.throws(() => parseLesson("test", good.replace(from, to)), (e) => e instanceof ContentError && message.test(e.message), to);
+    /* A # inside code is a comment, not a section. */
+    assert.match(parseLesson("test", good.replace('print("A', '# Exercise\nprint("A')).body, /# Exercise/);
+    assert.throws(() => parseCheck("Question?\n- [x] a\n- [ ] a\n> why"), /same option twice/);
+});
+
+test("every course is on the roadmap", () => {
+    assert.deepEqual(new Set(ROADMAP.flatMap((n) => n.course ?? [])), new Set(COURSES.map((c) => c.slug)));
+    ROADMAP.forEach((n, i) => n.requires.forEach((id) => assert.ok(ROADMAP.slice(0, i).some((m) => m.id === id), `${n.id} is listed before ${id}, which it requires`)));
+});
+
+test("no lesson still has text from the template", () => {
+    for (const { title, references } of COURSES.flatMap((c) => c.lessons)) assert.ok(references.every((r) => !/example\.com|youtube\.com\/$/.test(r.url)), title);
+});
+
+test("every exercise is passed by its solution and failed by its starter", () => {
+    for (const { title, exercise } of COURSES.flatMap((c) => c.lessons)) {
+        const run = (code: string) => readResults(runInNewContext(gradedProgram(code, exercise.checks)));
+        assert.deepEqual(run(exercise.solution).filter((r) => !r.pass), [], title);
+        assert.ok(run(exercise.starter).some((r) => !r.pass), `${title}: the starter already passes`);
     }
 });

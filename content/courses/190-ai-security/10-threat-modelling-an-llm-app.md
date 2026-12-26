@@ -1,0 +1,85 @@
+---
+title: Threat modelling an LLM app
+minutes: 12
+keywords: threat model lethal trifecta attack surface data exfiltration indirect prompt injection untrusted content rule of two trust boundary
+---
+
+A **threat model** is a short answer to four questions: what is worth protecting, who might attack it, how could they get in, and what would happen next? Write it before you choose defences.
+
+For an app built on a language model, start from one assumption: **the model can be tricked by any text it reads**. It receives your instructions and everyone else's text as one stream of tokens. So do not ask "will it obey the attacker?". Ask "if it does, what can it reach?".
+
+## Make three lists
+
+- **Private data**: everything the model can read, such as files, customer records and earlier messages.
+- **Untrusted content**: everything that a stranger can write and the model will read, such as emails, web pages, reviews and uploaded files.
+- **Ways out**: everything that can carry data to a stranger. Sending an email is an obvious one. Loading an image is less obvious: the request goes to the image's server, and its address can contain data.
+
+If one session has all three, a stranger may be able to steal data. You met this mix in "Agent safety". Now look for it in a whole system.
+
+Add a fourth list: **actions that change something**, such as refunds. They can do harm even if no data leaves.
+
+## Follow the author, not the storage
+
+A note in your own database feels safe. But if its text came from a public form, a stranger wrote it. Mark each source by **who can write to it**, not by where it is stored.
+
+## Worked example
+
+A support assistant can read customer records. You list the rest:
+
+- Untrusted content: customer emails, attachments and product reviews. That is **3** ways in.
+- Ways out: sending email, showing images from any website, and opening any web page. That is **3** ways out.
+
+Each way in can be combined with each way out: 3 x 3 = **9** paths to check.
+
+Now you make two changes. Replies no longer show images from other websites, and "open any page" becomes "search our help pages". One way out is left, so 3 x 1 = **3** paths remain. Protect that one carefully: your code sends replies only to the customer who opened the ticket.
+
+You also limit the data. Your code gives the model the records of this one customer, not of all 40,000.
+
+## Common mistakes
+
+- Checking each tool alone. Three harmless tools can be dangerous together.
+- Forgetting ways out that do not look like sending, such as images, links and web requests.
+- Trusting all internal data, even when strangers can write into it.
+- Doing it once. A new tool or data source changes the answer.
+
+## What the research shows
+
+**EchoLeak** (2025) was a flaw in Microsoft 365 Copilot. Researchers showed that one email could make it leak internal data without a click, because an image was loaded automatically. Microsoft fixed it before the details were published, and said it saw no sign of real attacks.
+
+Meta's **Rule of Two** (2025) says that an agent working without supervision should have at most two of three things in one session: untrusted input, access to sensitive systems or data, and the power to change things or communicate outside. Meta adds that this is not a complete defence.
+
+# Exercise
+
+Write `cuts(tools)`. Each tool has a `name` and a list `can` with any of `"private"`, `"untrusted"` and `"out"`. If the tools together have all three, return the names of the tools whose removal, one at a time, breaks the mix. If the mix is not complete, return `[]`.
+
+```js starter
+function cuts(tools) {
+  // Checking each tool alone misses the danger
+  return tools.filter((t) => t.can.length === 3).map((t) => t.name);
+}
+```
+
+```js solution
+function cuts(tools) {
+  const complete = (list) =>
+    ["private", "untrusted", "out"].every((x) => list.some((t) => t.can.includes(x)));
+  if (!complete(tools)) return [];
+  return tools
+    .filter((t) => !complete(tools.filter((other) => other !== t)))
+    .map((t) => t.name);
+}
+```
+
+```js checks
+cuts([{ name: "files", can: ["private"] }, { name: "web", can: ["untrusted", "out"] }]) // => ["files","web"]
+cuts([{ name: "files", can: ["private"] }, { name: "reviews", can: ["untrusted"] }]) // => []
+cuts([{ name: "inbox", can: ["private", "untrusted"] }, { name: "send", can: ["out"] }, { name: "images", can: ["out"] }]) // => ["inbox"]
+cuts([{ name: "mail", can: ["private", "untrusted", "out"] }, { name: "clock", can: [] }]) // => ["mail"]
+```
+
+# Learn more
+
+- video | [Breaking the Lethal Trifecta: Architectural Prompt Injection Defenses](https://www.youtube.com/watch?v=cmsfzggkJ3Q&t=379s) | Andrew Bullen, Stripe, at BSidesCharm | From 6:19: the three ingredients, and which one Stripe chose to remove. At 8:24: harmful actions.
+- read | [LLM01:2026 Prompt Injection](https://genai.owasp.org/llm2026/llm012026-prompt-injection/) | OWASP | How injected text arrives and spreads, with example scenarios.
+- read | [Agents Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/) | Meta | Three example agents, and what each one gives up.
+- read | [EchoLeak](https://arxiv.org/abs/2509.10540) | Reddy and Gujral | A case study of one real flaw and why several defences failed.

@@ -8,14 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { COURSES } from "@/lib/content/courses";
+import { CATALOG } from "@/lib/content/generated/catalog";
 import { courseStatus, mastery, PASS_SCORE } from "@/lib/progress";
 import { useLearnerStore } from "@/stores/learner-store";
 
 export default function CompletedPage() {
     const progress = useLearnerStore((s) => s.courses);
     const name = useLearnerStore((s) => s.name);
-    const completed = COURSES.filter((c) => courseStatus(c.lessons.length, progress[c.slug]) === "completed");
+    const completed = CATALOG.filter((c) => courseStatus(c, progress[c.slug]) === "completed");
 
     return (
         <div className="space-y-6">
@@ -35,7 +35,7 @@ export default function CompletedPage() {
                         return (
                             <Card key={course.slug}>
                                 <CardContent className="space-y-3">
-                                    <Badge variant="success">Mastery {mastery(course.lessons.length, p)}%</Badge>
+                                    <Badge variant="success">Mastery {mastery(course, p)}%</Badge>
                                     <CardTitle className="text-base">{course.title}</CardTitle>
                                     <p className="text-xs text-foreground-muted">Last studied {date}</p>
                                     <div className="flex gap-2">
@@ -50,7 +50,7 @@ export default function CompletedPage() {
                                                     <p className="mt-2 text-sm text-foreground-muted">completed</p>
                                                     <p className="mt-2 font-semibold text-foreground">{course.title}</p>
                                                     <p className="mt-4 text-xs text-foreground-muted">
-                                                        Mastery {mastery(course.lessons.length, p)}% · {date}
+                                                        Mastery {mastery(course, p)}% · {date}
                                                     </p>
                                                 </div>
                                                 {!name && (

@@ -14,8 +14,8 @@
 
   /* Foregrounds */
   --foreground: 240 10% 4%;
-  --foreground-muted: 240 4% 46%;
-  --foreground-subtle: 240 5% 65%;
+  --foreground-muted: 240 5% 38%;
+  --foreground-subtle: 240 4% 52%;
 
   /* Surfaces (cards, panels) */
   --surface: 0 0% 100%;
@@ -47,6 +47,12 @@
   --warning-text: 38 92% 28%;
   --destructive-text: 0 84% 40%;
   --info-text: 217 91% 44%;
+
+  /* Code, in lessons and in the editor */
+  --syntax-keyword: 252 70% 50%;
+  --syntax-string: 150 70% 27%;
+  --syntax-number: 22 90% 36%;
+  --syntax-function: 214 85% 42%;
 
   /* Ring / Focus */
   --ring: 252 87% 64%;
@@ -102,8 +108,8 @@
   --background-tertiary: 240 5% 10%;
 
   --foreground: 0 0% 95%;
-  --foreground-muted: 240 5% 55%;
-  --foreground-subtle: 240 4% 40%;
+  --foreground-muted: 240 6% 68%;
+  --foreground-subtle: 240 4% 52%;
 
   --surface: 240 6% 9%;
   --surface-hover: 240 5% 12%;
@@ -118,6 +124,11 @@
   --warning-text: 38 92% 50%;
   --destructive-text: 0 84% 67%;
   --info-text: 217 91% 66%;
+
+  --syntax-keyword: 252 90% 78%;
+  --syntax-string: 146 50% 64%;
+  --syntax-number: 28 90% 68%;
+  --syntax-function: 210 90% 72%;
 
   --success-muted: 142 40% 12%;
   --warning-muted: 38 40% 12%;
@@ -216,6 +227,14 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--foreground-subtle) / 0.5);
 }
+
+/* -------- Highlighted code (rehype-highlight) -------- */
+.hljs-comment, .hljs-quote { color: hsl(var(--foreground-muted)); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-meta { color: hsl(var(--syntax-keyword)); }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-attr { color: hsl(var(--syntax-string)); }
+.hljs-number, .hljs-symbol { color: hsl(var(--syntax-number)); }
+.hljs-title, .hljs-built_in, .hljs-type { color: hsl(var(--syntax-function)); }
+.hljs-deletion { color: hsl(var(--destructive-text)); }
 
 /* -------- Utility Classes -------- */
 .glass {

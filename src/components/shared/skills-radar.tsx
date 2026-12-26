@@ -1,14 +1,14 @@
 "use client";
 
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer } from "recharts";
-import { COURSES } from "@/lib/content/courses";
+import { CATALOG } from "@/lib/content/generated/catalog";
 import { mastery } from "@/lib/progress";
 import { useLearnerStore } from "@/stores/learner-store";
 
 /** Mastery of each course topic, as a chart and as text for screen readers. */
 export function SkillsRadar() {
     const progress = useLearnerStore((s) => s.courses);
-    const data = COURSES.map((c) => ({ topic: c.topic, mastery: mastery(c.lessons.length, progress[c.slug]) }));
+    const data = CATALOG.map((c) => ({ topic: c.topic, mastery: mastery(c, progress[c.slug]) }));
     return (
         <>
             <div aria-hidden className="h-72">

@@ -1,4 +1,5 @@
-import { COURSES, type QuizQuestion } from "./content/courses";
+import { COURSES } from "./content/generated/courses";
+import type { QuizQuestion } from "./content/types";
 import { KNOWLEDGE } from "./content/corpus";
 import { contentWords, search } from "./ml";
 import { mastery, type CourseProgress } from "./progress";
@@ -24,7 +25,7 @@ function weakest(progress: Record<string, CourseProgress>): TutorReply {
         return { text: "You haven't started a course yet, so I have nothing to go on. **Python for AI Engineers** is a good first step.", source: { label: COURSES[0].title, href: `/courses/${COURSES[0].slug}` } };
     }
     const ranked = started
-        .map((course) => ({ course, score: mastery(course.lessons.length, progress[course.slug]) }))
+        .map((course) => ({ course, score: mastery(course, progress[course.slug]) }))
         .sort((a, b) => a.score - b.score);
     const { course } = ranked[0];
     return {

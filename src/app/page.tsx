@@ -27,9 +27,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatTile } from "@/components/shared/stat-tile";
 import { useMounted } from "@/hooks/use-mounted";
-import { COURSES } from "@/lib/content/courses";
-import { QUESTIONS } from "@/lib/content/interview";
+import { CATALOG } from "@/lib/content/generated/catalog";
+import { QUESTIONS } from "@/lib/content/generated/interview";
 import {
+  finishedLessons,
+  nextLesson,
   ACTIVITY_LABELS,
   courseStatus,
   dayKey,
@@ -81,20 +83,20 @@ function Overview() {
   const { activities, courses, practiced } = useLearnerStore();
   const [now] = useState(() => Date.now());
 
-  const status = (c: (typeof COURSES)[number]) => courseStatus(c.lessons.length, courses[c.slug]);
-  const started = COURSES.filter((c) => courses[c.slug]);
+  const status = (c: (typeof CATALOG)[number]) => courseStatus(c, courses[c.slug]);
+  const started = CATALOG.filter((c) => courses[c.slug]);
   const active = started.filter((c) => status(c) === "started").sort((a, b) => courses[b.slug].lastAt - courses[a.slug].lastAt);
-  const suggested = COURSES.find((c) => status(c) === "new");
+  const suggested = CATALOG.find((c) => status(c) === "new");
   const continueWith = active.length ? active.slice(0, 3) : suggested ? [suggested] : [];
 
   const xp = totalXp(activities);
   const xpToday = xp - totalXp(activities.filter((a) => dayKey(a.at) !== dayKey(now)));
-  const lessonsDone = started.reduce((sum, c) => sum + courses[c.slug].lessons.length, 0);
-  const lessonsTotal = COURSES.reduce((sum, c) => sum + c.lessons.length, 0);
-  const overall = overallMastery(COURSES, courses);
+  const lessonsDone = started.reduce((sum, c) => sum + finishedLessons(c, courses[c.slug]), 0);
+  const lessonsTotal = CATALOG.reduce((sum, c) => sum + c.lessons.length, 0);
+  const overall = overallMastery(CATALOG, courses);
 
   const weak = started
-    .map((c) => ({ ...c, score: mastery(c.lessons.length, courses[c.slug]) }))
+    .map((c) => ({ ...c, score: mastery(c, courses[c.slug]) }))
     .filter((c) => c.score < WEAK_BELOW)
     .sort((a, b) => a.score - b.score)
     .slice(0, 3);
@@ -122,8 +124,8 @@ function Overview() {
           >
             {continueWith.length === 0 && <Empty>You have completed every course. Try a mock interview or build a project.</Empty>}
             {continueWith.map((c) => {
-              const percent = lessonPercent(c.lessons.length, courses[c.slug]);
-              const next = c.lessons.find((_, i) => !courses[c.slug]?.lessons.includes(i));
+              const percent = lessonPercent(c, courses[c.slug]);
+              const next = nextLesson(c, courses[c.slug]);
               return (
                 <Link key={c.slug} href={`/courses/${c.slug}`} className={ROW}>
                   <span className="min-w-0 flex-1">
@@ -149,7 +151,7 @@ function Overview() {
               icon={CheckCircle2}
               label="Courses completed"
               value={String(started.filter((c) => status(c) === "completed").length)}
-              sub={`of ${COURSES.length}`}
+              sub={`of ${CATALOG.length}`}
             />
           </div>
 
