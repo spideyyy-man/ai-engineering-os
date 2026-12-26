@@ -100,6 +100,23 @@ test("saves from before lessons had IDs are converted", () => {
     assert.equal(new Set(slugs).size, slugs.length);
 });
 
+test("a damaged save keeps everything that can be read", () => {
+    assert.deepEqual(migrateLearner(null), { courses: {}, solved: [] });
+    assert.deepEqual(migrateWorkspace(null), { drafts: {} });
+    const damaged = { name: "Ada", marked: null, solved: ["Tool calling", 7], courses: { agents: null, "python-for-ai": { lessons: [1], scores: [null, { at: 1, score: 50 }] } } };
+    const saved = migrateLearner(damaged);
+    assert.deepEqual(saved, {
+        name: "Ada",
+        solved: ["agents/tool-calling"],
+        courses: {
+            agents: { lessons: [], scores: [], lastAt: 0 },
+            "python-for-ai": { lessons: ["vectorisation-and-broadcasting"], scores: [{ at: 1, score: 50 }], lastAt: 0 },
+        },
+    });
+    assert.deepEqual(migrateLearner(saved), saved, "converting twice changes nothing");
+    assert.deepEqual(migrateWorkspace({ files: null, cells: [], drafts: { "Tool calling": "code", "Self-attention": null } }), { cells: [], drafts: { "agents/tool-calling": "code" } });
+});
+
 test("review spaces right answers out and brings wrong ones back", () => {
     const day = (n: number) => new Date(2026, 2, n, 12).getTime();
     const first = reviewCard(undefined, true, day(1));
@@ -114,6 +131,7 @@ test("review spaces right answers out and brings wrong ones back", () => {
 test("mistakes in a lesson file are explained", () => {
     const good = lessonTemplate("Test");
     assert.equal(parseLesson("test", good).exercise.checks.length, 2);
+    assert.deepEqual(parseLesson("test", `\uFEFF${good.replaceAll("\n", "\r\n")}`), parseLesson("test", good), "files saved on Windows");
     const broken: [from: string, to: string, message: RegExp][] = [
         ["minutes: 10", "minutes: ten", /whole number/],
         ["minutes: 10", "time: 10", /Unknown detail "time"/],
