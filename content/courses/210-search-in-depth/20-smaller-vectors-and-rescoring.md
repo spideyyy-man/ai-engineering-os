@@ -1,20 +1,43 @@
 ---
 title: Smaller vectors and rescoring
-minutes: 12
+minutes: 9
 keywords: embedding quantization quantisation int8 binary Hamming distance Matryoshka truncate dimensions rerank rescore memory
 ---
 
-An embedding usually stores each number in 4 bytes (float32). With millions of vectors, memory becomes the main cost. You can store **fewer bits per number**, or **fewer numbers**.
+Ten million embeddings can need more than 40 GB of memory, only for the numbers. That often costs more than anything else in a search system.
 
-- **int8**: 1 byte per number, so 4 times smaller. Find the lowest and highest value of each dimension on sample data, and split that range into 256 levels.
+An embedding usually stores each number in 4 bytes (float32). You can store **fewer bits per number**, or **fewer numbers**.
+
+- **int8**: 1 byte per number, so 4 times smaller. Find the lowest and highest value of each dimension on sample data, and split that range into 256 levels. Values outside the range move to its edge.
 - **Binary**: 1 bit per number, so 32 times smaller. A positive number becomes 1 and the rest become 0. Compare two vectors by counting the bits that differ. This count is the **Hamming distance**, and computers calculate it very quickly.
 - **Matryoshka embeddings**: the model is trained so that the first numbers carry the most important information. You can keep the first 256 of 1,024 numbers and drop the rest. Scale the short vector to length 1 again before you use the dot product.
 
+```check
+You find the int8 range of one number from 100 short documents: -0.2 to 0.2. Later documents have 0.3 and 0.9 there. What goes wrong?
+- [ ] Both are stored as 0, so the number is ignored
+- [ ] They need 4 bytes, so memory grows
+- [ ] The search stops with an error
+- [x] Both get the top level, so their difference is lost
+> Values outside the range move to its edge. A large and typical sample gives a range that fits later data.
+```
+
 For 10 million vectors with 1,024 numbers each:
 
-- float32: 40.96 GB
-- int8: 10.24 GB
-- binary: 1.28 GB
+| Stored as | Bytes per vector | Total |
+|---|---|---|
+| float32 | 4,096 | 40.96 GB |
+| int8 | 1,024 | 10.24 GB |
+| Matryoshka, first 256 numbers in float32 | 1,024 | 10.24 GB |
+| binary | 128 | 1.28 GB |
+
+```check
+You keep the first 256 of 1,024 numbers and store them as binary. How much smaller is a vector than the full float32 version?
+- [ ] 32 times
+- [x] 128 times
+- [ ] 36 times
+- [ ] 8 times
+> The savings multiply: 4 times fewer numbers and 32 times fewer bits per number. 4,096 bytes become 32. The more you cut, the more you need rescoring and a test.
+```
 
 ## Rescoring
 
@@ -39,11 +62,25 @@ Binary search puts A first. Now take the best two and rescore them with the full
 
 B is clearly better. The signs of A match, but the sizes of its numbers do not. C was never loaded, and that is where the time is saved.
 
+The first step in NumPy:
+
+```python
+import numpy as np
+
+query = np.array([0.9, -0.1, 0.2, -0.3])
+docs = np.array([[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [-0.6, 0.5, -0.4, 0.5]])
+different = (docs > 0) != (query > 0)
+print(different.sum(axis=1))  # [0 1 4]
+```
+
+This shows the idea. Real libraries pack 8 bits into each byte, which gives the small size and the speed.
+
 ## Common mistakes
 
 - A shortlist that is too short. Rescoring can reorder the shortlist, but it cannot bring back a document that is not in it.
 - Cutting vectors from a model that was not trained for it, without testing the loss.
 - Finding the int8 ranges from a few examples. Use a large, typical sample.
+- Shrinking a small collection. If float32 fits easily in memory, you only lose accuracy.
 
 ## What the research shows
 
@@ -51,9 +88,15 @@ Hugging Face and partners (2024) tested search quality on 15 datasets. With bina
 
 Kusupati et al. (2022) introduced Matryoshka training. In an image classification test, they used short vectors first and longer ones only for hard images. On average, the vectors were up to **14 times** smaller at the same accuracy.
 
+# Objectives
+
+- compute the memory a vector collection needs in different formats
+- rank vectors by Hamming distance and rescore a shortlist
+- find out which step of a two-step search lost a document
+
 # Exercise
 
-Write `search(query, docs, shortlist, k)`. First rank the documents by Hamming distance: count the positions where one number is above 0 and the other is not. Keep the best `shortlist`. Then sort those by dot product with the full numbers, highest first, and return the positions of the best `k`.
+Write `search(query, docs, shortlist, k)`. First rank the documents by Hamming distance: count the positions where one number is above 0 and the other is not. Keep the best `shortlist`. Then sort those by dot product with the full numbers, highest first, and return the positions of the best `k`. Positions start at 0. If two documents are equal in a step, the one that came first stays first.
 
 ```js starter
 function search(query, docs, shortlist, k) {
@@ -80,6 +123,12 @@ search([0.9, -0.1, 0.2, -0.3], [[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [
 search([0.9, -0.1, 0.2, -0.3], [[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [-0.6, 0.5, -0.4, 0.5]], 2, 1) // => [1]
 search([1, 1], [[-1, -1], [0.2, 0.3], [0.9, -0.1]], 3, 3) // => [2,1,0]
 ```
+
+# Hints
+
+- Work with positions, not with the vectors: start from `docs.map((_, i) => i)` and sort that list twice.
+- The Hamming distance counts the places where `x > 0` differs from `query[i] > 0`.
+- Sort by distance, `slice(0, shortlist)`, sort by dot product from high to low, `slice(0, k)`. JavaScript's sort keeps equal items in order.
 
 # Learn more
 
