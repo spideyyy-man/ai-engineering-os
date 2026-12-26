@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, memo } from "react";
+import { InlineCode } from "@/components/shared/inline-code";
 import { Markdown } from "@/components/shared/markdown";
 import type { Lesson } from "@/lib/content/types";
 
@@ -22,41 +23,39 @@ class Boundary extends Component<{ text: string; children: React.ReactNode }, { 
 }
 
 const Part = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <section className="space-y-2 border-t border-border pt-5">
-        <h2 className="text-base font-semibold text-foreground">{title}</h2>
+    <section className="mt-12 space-y-3">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h2>
         {children}
     </section>
 );
 
-/** The lesson as learners see it. Answers given here are not saved. */
+/** The lesson as learners see it, in the styles of the lesson page. Answers given here are not saved. */
 export const Preview = memo(function Preview({ title, body, lesson }: { title: string; body: string; lesson?: Lesson }) {
     return (
-        <div className="space-y-5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">{title || "Untitled lesson"}</h1>
+        <div className="mx-auto max-w-[38rem]">
+            <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-foreground sm:text-[2rem]">{title || "Untitled lesson"}</h1>
+            {lesson && lesson.objectives.length > 0 && (
+                <section className="mt-4 rounded-[var(--radius-lg)] bg-background-secondary p-4 sm:p-5">
+                    <h2 className="text-[0.9375rem] font-semibold text-foreground">After this lesson you can</h2>
+                    <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-relaxed text-foreground/90 marker:text-foreground-muted">
+                        {lesson.objectives.map((o, i) => <li key={i}><InlineCode>{o}</InlineCode></li>)}
+                    </ul>
+                </section>
+            )}
             <Boundary text={body}>
-                {body ? <Markdown className="text-base leading-7">{body}</Markdown> : <p className="text-sm text-foreground-muted">The text of the lesson appears here.</p>}
+                {body ? <Markdown size="lesson" className="mt-6">{body}</Markdown> : <p className="mt-6 text-sm text-foreground-muted">The text of the lesson appears here.</p>}
             </Boundary>
             {lesson && (
-                <Boundary text={JSON.stringify(lesson)}>
-                    <div className="space-y-5">
-                        {lesson.objectives.length > 0 && (
-                            <Part title="After this lesson you can">
-                                <Markdown>{lesson.objectives.map((o) => `- ${o}`).join("\n")}</Markdown>
-                            </Part>
-                        )}
-                        <Part title="Exercise">
-                            <Markdown>{lesson.exercise.task}</Markdown>
-                            <Markdown>{`\`\`\`\`js\n${lesson.exercise.starter}\n\`\`\`\``}</Markdown>
-                        </Part>
-                        {lesson.exercise.hints.length > 0 && (
-                            <Part title="Hints, shown one at a time">
-                                <Markdown>{lesson.exercise.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}</Markdown>
-                            </Part>
-                        )}
-                        <Part title="Learn more">
-                            <Markdown>{lesson.references.map((r) => `- [${r.title}](${r.url}), ${r.by} (${r.kind}). ${r.note}`).join("\n")}</Markdown>
-                        </Part>
-                    </div>
+                <Boundary text={JSON.stringify([lesson.exercise, lesson.references])}>
+                    <Part title="Exercise">
+                        <Markdown>{lesson.exercise.task}</Markdown>
+                        <Markdown>{`\`\`\`\`js\n${lesson.exercise.starter}\n\`\`\`\``}</Markdown>
+                        {lesson.exercise.hints.length > 0 && <p className="text-sm font-medium text-foreground">Hints, shown one at a time</p>}
+                        <Markdown>{lesson.exercise.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}</Markdown>
+                    </Part>
+                    <Part title="Learn more">
+                        <Markdown>{lesson.references.map((r) => `- [${r.title}](${r.url}), ${r.by} (${r.kind}). ${r.note}`).join("\n")}</Markdown>
+                    </Part>
                 </Boundary>
             )}
         </div>

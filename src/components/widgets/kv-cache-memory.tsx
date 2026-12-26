@@ -27,7 +27,7 @@ export default function KvCacheMemory() {
         <>
             <Instruction>Fill a GPU with {GPU} GB. Try one more conversation first.</Instruction>
             <Controls className="grid-cols-2">
-                <Range label="Conversations at once" min={1} max={40} value={conversations} onChange={set("conversations")} />
+                <Range label="Conversations" min={1} max={40} value={conversations} onChange={set("conversations")} />
                 <Range label="Tokens in each" values={[1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000]} value={tokens} onChange={set("tokens")} />
                 <Range label="Parameters" values={[1, 3, 8, 14, 32, 70]} value={settings.parameters} show={(v) => `${v} billion`} onChange={set("parameters")} />
                 <Range label="Layers" values={[16, 24, 32, 40, 64, 80]} value={settings.layers} onChange={set("layers")} />

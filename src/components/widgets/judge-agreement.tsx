@@ -17,7 +17,7 @@ export default function JudgeAgreement() {
         !failed ? `The judge agrees with you on ${percent(agreement)} of the traces and still finds none of the ${FAILS} failures. The overall number hides this.`
             : onFails < 0.7 ? `The judge misses ${FAILS - failed} of the ${FAILS} failures. The overall agreement of ${percent(agreement)} does not show that.`
                 : onPasses < 0.7 ? `The judge finds most failures, but it also rejects ${PASSES - passed} good answers.`
-                    : `The judge is right on ${percent(onPasses)} of your passes and ${percent(onFails)} of your fails. ${onPasses === 1 && onFails === 1 ? "It agrees with every label." : "Now you know which mistakes it makes."}`;
+                    : `Pass accuracy is ${percent(onPasses)} and fail accuracy ${percent(onFails)}. ${onPasses === 1 && onFails === 1 ? "It agrees with every label." : "Now you know which mistakes it makes."}`;
 
     return (
         <>
@@ -51,7 +51,7 @@ export default function JudgeAgreement() {
                 </tbody>
             </table>
             <div className="space-y-2">
-                {([["Overall agreement", agreement, true], ["Right on your passes", onPasses, false], ["Right on your fails", onFails, false]] as const).map(([name, share, muted]) => (
+                {([["Overall agreement", agreement, true], ["Pass accuracy", onPasses, false], ["Fail accuracy", onFails, false]] as const).map(([name, share, muted]) => (
                     <div key={name} className="flex items-center gap-3 text-foreground">
                         <span className="w-36 shrink-0">{name}</span>
                         <Bar share={share} muted={muted} />
