@@ -92,7 +92,7 @@ export function encodeWordPiece(text: string, vocab: Set<string>): string[] {
 
 export type NgramModel = { order: number; next: Map<string, Map<string, number>> };
 
-const lmTokens = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}'-]+|[.,;:?!]/gu) ?? [];
+export const lmTokens = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}'-]+|[.,;:?!]/gu) ?? [];
 
 export function trainNgram(corpus: string, order: number): NgramModel {
     const tokens = lmTokens(corpus);
@@ -132,16 +132,20 @@ export function nextTokenDistribution(counts: Map<string, number>, temperature: 
     return kept.map(({ token, p }) => ({ token, p: p / mass }));
 }
 
+/** How often each word followed the end of the prompt in training. Backs off to a shorter context until one was seen. */
+export function nextCounts(model: NgramModel, history: string[]): Map<string, number> {
+    for (let n = Math.min(model.order - 1, history.length); n >= 0; n--) {
+        const counts = model.next.get(history.slice(history.length - n).join(" "));
+        if (counts) return counts;
+    }
+    return new Map();
+}
+
 export function generate(model: NgramModel, prompt: string, options: SamplingOptions, random = Math.random) {
     const history = lmTokens(prompt);
     const output: string[] = [];
     while (output.length < options.maxTokens) {
-        let counts: Map<string, number> | undefined;
-        /* Back off to a shorter context until one was seen in training. */
-        for (let n = Math.min(model.order - 1, history.length); n >= 0 && !counts; n--) {
-            counts = model.next.get(history.slice(history.length - n).join(" "));
-        }
-        const options_ = nextTokenDistribution(counts ?? new Map(), options.temperature, options.topP);
+        const options_ = nextTokenDistribution(nextCounts(model, history), options.temperature, options.topP);
         if (!options_.length) break;
         let r = random();
         const pick = options_.find(({ p }) => (r -= p) < 0) ?? options_[options_.length - 1];

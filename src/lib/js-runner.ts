@@ -5,15 +5,22 @@ export interface OutputLine {
 
 const TIMEOUT_MS = 3000;
 
-/* Runs in a Web Worker: no access to the page, and an endless loop can be stopped. */
-const WORKER_SOURCE = `
+/** Runs in a Web Worker: no access to the page, and an endless loop can be stopped. Exported for the tests. */
+export const WORKER_SOURCE = `
 const MAX_LINES = 500;
 let lines = 0;
 const send = (level, text) => { if (level === "result" || lines++ < MAX_LINES) postMessage({ level, text }); };
 const format = (value) => {
     if (typeof value === "string") return value;
-    if (value instanceof Error) return String(value);
-    try { return JSON.stringify(value) ?? String(value); } catch { return String(value); }
+    if (value instanceof Error || typeof value === "number") return String(value);
+    // JSON has no NaN, Infinity, Map, Set or typed arrays, and learners meet all of them.
+    const plain = (key, v) => {
+        if (typeof v === "number" && !Number.isFinite(v)) return "\\0" + v;
+        if (v instanceof Map) return Object.fromEntries(v);
+        if (v instanceof Set || (ArrayBuffer.isView(v) && !(v instanceof DataView))) return Array.from(v);
+        return v;
+    };
+    try { return JSON.stringify(value, plain)?.replace(/"\\\\u0000(-?\\w+)"/g, "$1") ?? String(value); } catch { return String(value); }
 };
 for (const name of ["log", "info", "warn", "error"]) {
     console[name] = (...args) => send(name === "info" ? "log" : name, args.map(format).join(" "));
@@ -60,6 +67,13 @@ export class JsRunner {
             /* shortcut: top-level const/let/class become var by line, so later cells can see them; use a parser if a multi-line string ever needs such a line. */
             worker.postMessage(code.replace(/^(?:const|let)\s+/gm, "var ").replace(/^class\s+(\w+)/gm, "var $1 = class $1"));
         });
+    }
+
+    /** Also says how long the run took, and whether it ended in an error. */
+    async runTimed(code: string) {
+        const start = performance.now();
+        const lines = await this.run(code);
+        return { lines, ms: performance.now() - start, failed: lines.at(-1)?.level === "error" };
     }
 
     reset() {

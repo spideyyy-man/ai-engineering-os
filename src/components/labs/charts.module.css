@@ -1,0 +1,6 @@
+/* Chart colours. Checked for colour-blind readers and for contrast on the light and the dark surface. */
+.colors {
+  --series-1: var(--accent);
+  --series-2: 25 88% 40%;
+  --series-3: 166 80% 30%;
+}

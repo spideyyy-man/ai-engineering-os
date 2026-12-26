@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/lib.test.ts",
+    "test": "node --test src/lib/lib.test.ts src/lib/labs/labs.test.ts",
     "content": "node --no-warnings scripts/content.ts",
     "new:lesson": "node --no-warnings scripts/content.ts new-lesson",
     "new:course": "node --no-warnings scripts/content.ts new-course",
