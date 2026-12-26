@@ -82,40 +82,41 @@ Chroma (2025) tested **18 models** on simple tasks and changed only the length o
 
 # Exercise
 
-Write `trimHistory(messages, limit)`. Each message has a number of `tokens`. Always keep the first message, because it holds the task, and count its tokens. Then keep the newest messages that still fit in `limit`. Stop at the first one that does not fit, even if an older one would. Return the kept messages in their original order.
+Write `trim_history(messages, limit)`. Each message is a dict with an `id` and a number of `tokens`. Always keep the first message, because it holds the task, and count its tokens. Then keep the newest messages that still fit in `limit`. Stop at the first one that does not fit, even if an older one would. Return the kept messages in their original order. There is always at least one message.
 
-```js starter
-function trimHistory(messages, limit) {
-  const [task, ...rest] = messages;
-  // Walk backwards from the newest message
-}
+```python starter
+def trim_history(messages, limit):
+    task, *rest = messages
+    left = limit - task["tokens"]
+    # Walk backwards from the newest message
+    ...
 ```
 
-```js solution
-function trimHistory(messages, limit) {
-  const [task, ...rest] = messages;
-  let left = limit - task.tokens;
-  let start = rest.length;
-  while (start > 0 && rest[start - 1].tokens <= left) {
-    start -= 1;
-    left -= rest[start].tokens;
-  }
-  return [task, ...rest.slice(start)];
-}
+```python solution
+def trim_history(messages, limit):
+    task, *rest = messages
+    left = limit - task["tokens"]
+    kept = []
+    for message in reversed(rest):
+        if message["tokens"] > left:
+            break
+        left -= message["tokens"]
+        kept.append(message)
+    return [task, *reversed(kept)]
 ```
 
-```js checks
-trimHistory([{ id: 1, tokens: 10 }, { id: 2, tokens: 50 }, { id: 3, tokens: 20 }, { id: 4, tokens: 5 }], 40).map((m) => m.id) // => [1,3,4]
-trimHistory([{ id: 1, tokens: 10 }, { id: 2, tokens: 5 }], 100).map((m) => m.id) // => [1,2]
-trimHistory([{ id: 1, tokens: 10 }, { id: 2, tokens: 1 }, { id: 3, tokens: 99 }], 50).map((m) => m.id) // => [1]
-trimHistory([{ id: 1, tokens: 10 }], 10).map((m) => m.id) // => [1]
+```python checks
+[m["id"] for m in trim_history([{"id": 1, "tokens": 10}, {"id": 2, "tokens": 50}, {"id": 3, "tokens": 20}, {"id": 4, "tokens": 5}], 40)]  # => [1, 3, 4]
+[m["id"] for m in trim_history([{"id": 1, "tokens": 10}, {"id": 2, "tokens": 5}], 15)]  # => [1, 2]
+[m["id"] for m in trim_history([{"id": 1, "tokens": 10}, {"id": 2, "tokens": 1}, {"id": 3, "tokens": 99}], 50)]  # => [1]
+[m["id"] for m in trim_history([{"id": 1, "tokens": 10}], 10)]  # => [1]
 ```
 
 # Hints
 
 - Take the task message out first and subtract its tokens from the limit. The rest is about the other messages.
-- Walk from the last message towards the first. Keep going while the message fits in what is left, and stop at the first one that does not.
-- Remember only where the kept part starts. Then `rest.slice(start)` is already in the right order.
+- Loop over `reversed(rest)`. Keep a message while it fits in what is left, and `break` at the first one that does not.
+- You collect the messages from newest to oldest, so turn them round at the end. If you count them and slice with `rest[-count:]` instead, beware of 0: `rest[-0:]` is the whole list.
 
 # Learn more
 

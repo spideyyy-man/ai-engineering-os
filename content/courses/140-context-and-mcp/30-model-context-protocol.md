@@ -100,51 +100,61 @@ If one application uses one tool that you wrote, a plain function is simpler. MC
 
 # Exercise
 
-Write the core of a tool server. `handle(request, tools)` gets a JSON-RPC request and an object of functions. Return a reply with `jsonrpc`, the same `id` and one of these:
+Write the core of a tool server. `handle(request, tools)` gets a JSON-RPC request as a dict, and a dict from tool names to functions. JSON's `true` and `false` are `True` and `False` here. Return a dict with `jsonrpc`, the same `id` and one of these:
 
-- For `tools/list`: `result` is `{ tools: [{ name }, …] }`, in the order of the object.
-- For `tools/call`: call the function with `params.arguments`. `result` is `{ content: [{ type: "text", text }], isError: false }`, where `text` is the returned value as a string. If the function throws an `Error`, `text` is its message and `isError` is `true`.
-- For a tool that does not exist: `error` is `{ code: -32602, message: "Unknown tool: NAME" }`.
-- For any other method: `error` is `{ code: -32601, message: "Method not found" }`.
+- For `tools/list`: `result` is `{"tools": [{"name": ...}, ...]}`, in the order of the dict. This request has no `params`.
+- For `tools/call`: call the function with `params["arguments"]`, passed by name. `result` is `{"content": [{"type": "text", "text": ...}], "isError": False}`, where the text is the returned value as a string. If the function raises an exception, the text is its message and `isError` is `True`.
+- For a tool that does not exist: `error` is `{"code": -32602, "message": "Unknown tool: NAME"}`.
+- For any other method: `error` is `{"code": -32601, "message": "Method not found"}`.
 
 (Real messages carry more fields, such as `resultType` and the input schema of each tool.)
 
-```js starter
-function handle({ id, method, params }, tools) {
-  const reply = (body) => ({ jsonrpc: "2.0", id, ...body });
-  const text = (value, isError) => reply({ result: { content: [{ type: "text", text: String(value) }], isError } });
-  // return reply({ result: ... }), text(...) or reply({ error: { code: ..., message: ... } })
-}
+```python starter
+def handle(request, tools):
+    def reply(**body):
+        return {"jsonrpc": "2.0", "id": request["id"], **body}
+
+    def text(value, is_error):
+        return reply(result={"content": [{"type": "text", "text": str(value)}], "isError": is_error})
+
+    # return reply(result=...), text(...) or reply(error={"code": ..., "message": ...})
 ```
 
-```js solution
-function handle({ id, method, params }, tools) {
-  const reply = (body) => ({ jsonrpc: "2.0", id, ...body });
-  const text = (value, isError) => reply({ result: { content: [{ type: "text", text: String(value) }], isError } });
-  if (method === "tools/list") return reply({ result: { tools: Object.keys(tools).map((name) => ({ name })) } });
-  if (method !== "tools/call") return reply({ error: { code: -32601, message: "Method not found" } });
-  if (!Object.hasOwn(tools, params.name)) return reply({ error: { code: -32602, message: "Unknown tool: " + params.name } });
-  try {
-    return text(tools[params.name](params.arguments), false);
-  } catch (error) {
-    return text(error.message, true);
-  }
-}
+```python solution
+def handle(request, tools):
+    def reply(**body):
+        return {"jsonrpc": "2.0", "id": request["id"], **body}
+
+    def text(value, is_error):
+        return reply(result={"content": [{"type": "text", "text": str(value)}], "isError": is_error})
+
+    if request["method"] == "tools/list":
+        return reply(result={"tools": [{"name": name} for name in tools]})
+    if request["method"] != "tools/call":
+        return reply(error={"code": -32601, "message": "Method not found"})
+
+    params = request["params"]
+    if params["name"] not in tools:
+        return reply(error={"code": -32602, "message": f"Unknown tool: {params['name']}"})
+    try:
+        return text(tools[params["name"]](**params["arguments"]), False)
+    except Exception as error:
+        return text(error, True)
 ```
 
-```js checks
-handle({ id: 1, method: "tools/list" }, { add: () => 0, now: () => 0 }) // => {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"add"},{"name":"now"}]}}
-handle({ id: 2, method: "tools/call", params: { name: "add", arguments: { a: 2, b: 3 } } }, { add: ({ a, b }) => a + b }) // => {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"5"}],"isError":false}}
-handle({ id: 3, method: "tools/call", params: { name: "find", arguments: {} } }, { find: () => { throw new Error("No order 812"); } }) // => {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"No order 812"}],"isError":true}}
-handle({ id: 4, method: "tools/call", params: { name: "fly", arguments: {} } }, {}) // => {"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"Unknown tool: fly"}}
-handle({ id: 5, method: "tools/delete" }, {}) // => {"jsonrpc":"2.0","id":5,"error":{"code":-32601,"message":"Method not found"}}
+```python checks
+handle({"id": 1, "method": "tools/list"}, {"now": lambda: 0, "add": lambda: 0})  # => {"jsonrpc": "2.0", "id": 1, "result": {"tools": [{"name": "now"}, {"name": "add"}]}}
+handle({"id": 2, "method": "tools/call", "params": {"name": "add", "arguments": {"a": 2, "b": 3}}}, {"add": lambda a, b: a + b})  # => {"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text", "text": "5"}], "isError": False}}
+handle({"id": 3, "method": "tools/call", "params": {"name": "share", "arguments": {"total": 90, "people": 0}}}, {"share": lambda total, people: total // people})  # => {"jsonrpc": "2.0", "id": 3, "result": {"content": [{"type": "text", "text": "division by zero"}], "isError": True}}
+handle({"id": 4, "method": "tools/call", "params": {"name": "fly", "arguments": {}}}, {})  # => {"jsonrpc": "2.0", "id": 4, "error": {"code": -32602, "message": "Unknown tool: fly"}}
+handle({"id": 5, "method": "tools/delete"}, {})  # => {"jsonrpc": "2.0", "id": 5, "error": {"code": -32601, "message": "Method not found"}}
 ```
 
 # Hints
 
-- Handle the methods one after another, and return as soon as one matches. The last line is the unknown method.
-- For `tools/list`, turn the names into objects: `Object.keys(tools).map((name) => ({ name }))`.
-- For `tools/call`, check first that the tool exists, with `Object.hasOwn`. Then call it inside `try`. `catch` returns a `result`, not an `error`.
+- Handle the methods one after another, and return as soon as one matches. Read `request["params"]` only for `tools/call`, because the other requests may not have it.
+- For `tools/list`, turn the names into dicts: `[{"name": name} for name in tools]`. A dict keeps the order in which its keys were added.
+- For `tools/call`, check first that the name is in `tools`. Then call the function with `**params["arguments"]` inside `try`. `except Exception as error` returns a `result`, not an `error`.
 
 # Learn more
 
