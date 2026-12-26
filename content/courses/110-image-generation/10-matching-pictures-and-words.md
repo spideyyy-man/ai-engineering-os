@@ -1,12 +1,12 @@
 ---
 title: Matching pictures and words
-minutes: 9
+minutes: 8
 keywords: CLIP contrastive learning zero-shot image text embedding
 ---
 
-Before a model can draw what you describe, it needs a link between words and pictures. **CLIP** (2021) learned one from 400 million images with captions.
+You type "a red bicycle in the snow" and want a picture. But a picture is a grid of colour values and your prompt is a list of words. Nothing in the two formats says that they belong together. Before a model can draw what you describe, it needs a link between words and pictures.
 
-It has two encoders, one for images and one for text. Both give a vector of the same size, and training pulls matching pairs together:
+**CLIP** (2021) learned such a link from 400 million images with captions. It has two encoders, one for images and one for text. Both give a vector of the same size, and training pulls matching pairs together:
 
 - Take a batch of images and their captions.
 - Compare **every** image with **every** caption, using cosine similarity.
@@ -14,7 +14,24 @@ It has two encoders, one for images and one for text. Both give a vector of the 
 
 This is **contrastive learning**. No one labels anything beyond the captions, and the wrong pairs in the batch serve as the bad examples.
 
-The result is one space for both kinds of input. You can search photos with a sentence, or classify an image without training: write a caption for each class and pick the closest one. That is called **zero-shot** classification.
+```python
+# images and texts: one row per pair, every row scaled to length 1
+scores = scale * images @ texts.T  # row i, column j: image i with caption j
+
+# For image i the right caption is number i, and the other way round
+answers = range(len(images))
+loss = (cross_entropy(scores, answers) + cross_entropy(scores.T, answers)) / 2
+```
+
+So each image takes a multiple-choice test: which of the captions in this batch is mine? Each caption takes the same test with the images.
+
+## What you can do with it
+
+The result is one space for both kinds of input:
+
+- **Search photos with a sentence.** Embed the sentence and find the nearest images.
+- **Classify without training.** Write a caption for each class and pick the closest one. That is called **zero-shot** classification.
+- **Guide an image generator.** Several of them, including the first Stable Diffusion, use CLIP's text encoder to read the prompt.
 
 ## Worked example
 
@@ -25,20 +42,47 @@ Now classify a photo. Its similarities are 0.30 with "a photo of a cat", 0.22 wi
 - The gaps look small, but CLIP multiplies the scores, by up to 100, before softmax: 30, 22 and 15.
 - Softmax then gives the cat more than **99.9%**.
 
+```check
+Another photo scores 0.30 for "cat" and 0.29 for "dog", and these are the only captions. The scores are multiplied by 100. How much does softmax give to "cat"?
+- [ ] About 30%
+- [ ] About 51%
+- [x] About 73%
+- [ ] More than 99%
+> The scaled scores are 30 and 29, a difference of 1, and softmax of two values depends only on their difference: 1 / (1 + e^-1) is about 0.73. Without the scaling it would be about 50%.
+```
+
+## Where it falls short
+
+CLIP looks for a caption that fits the picture as a whole. Captions rarely say how many things there are or what is on the left, so it is weak at counting and at positions. "A dog chasing a man" and "a man chasing a dog" get similar vectors. For questions about details, use a model that reads images and answers in words.
+
+```check
+You give the cat and dog classifier a photo of a train. The captions are only "cat" and "dog". What can happen?
+- [ ] Both captions get a value close to 0%
+- [ ] The two always share the value 50 to 50
+- [ ] CLIP answers with the caption "train"
+- [x] One of them gets a high value, even though both are wrong
+> Softmax makes the values add up to 100%, so it only says which caption fits less badly. Add a caption such as "a photo of something else", or set a lower limit for the similarity itself, and test it on photos that belong to no class.
+```
+
 ## Common mistakes
 
 - Reading a similarity of 0.30 as "30% sure". Only the comparison between captions means something.
 - Using a bare word as the caption. "A photo of a crane, a type of bird" is clearer than "crane".
-- Expecting it to count or to understand positions. Captions rarely say how many things there are or what is on the left.
-- Forgetting that it learned from the web, with the stereotypes that are found there.
+- Forgetting that it learned from the web, with the stereotypes that are found there. Test it on the groups of people your product serves.
 
 ## What the research shows
 
-Radford et al. (2021) reported that CLIP matched the accuracy of the original ResNet-50 on ImageNet **without** using any of the labelled examples that ResNet-50 was trained on.
+Radford et al. (2021) reported that CLIP matched the accuracy of the original ResNet-50 on ImageNet **without** using any of the 1.28 million labelled examples that ResNet-50 was trained on.
+
+# Objectives
+
+- count the real and wrong pairs in a contrastive batch
+- turn similarities into class probabilities, and say what they leave out
+- write captions for a zero-shot classifier and predict where it fails
 
 # Exercise
 
-Write `classify(image, labels)`. `labels` maps each caption to its vector. Return the caption whose vector has the highest cosine similarity to `image`. The vectors do not all have the same length, so divide by it.
+Write `classify(image, labels)`. `image` is a vector, and `labels` is an object that maps each caption to its vector. Return the caption whose vector has the highest cosine similarity to `image`. The vectors do not all have length 1, so divide by their lengths. No vector is all zeros.
 
 ```js starter
 function classify(image, labels) {
@@ -63,6 +107,12 @@ classify([1, 0], { cat: [1, 0], dog: [5, 5] }) // => "cat"
 classify([3, 4], { car: [10, 0], tree: [0.6, 0.8] }) // => "tree"
 classify([-1, 2], { sun: [1, 1], moon: [-2, 4] }) // => "moon"
 ```
+
+# Hints
+
+- The starter compares dot products, so a long vector can win although it points elsewhere. Look at the second check: `[5, 5]` beats `[1, 0]`.
+- Write a `cosine` helper: the dot product of the two vectors, divided by the product of their lengths.
+- The squared length of a vector is its dot product with itself, so the divisor is `Math.sqrt(dot(a, a) * dot(b, b))`.
 
 # Learn more
 
