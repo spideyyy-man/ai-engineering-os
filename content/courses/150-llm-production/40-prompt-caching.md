@@ -96,34 +96,36 @@ The security company ProjectDiscovery (2026) described how it moved changing tex
 
 # Exercise
 
-Write `inputCost(previous, next)`. Both are lists of tokens, and `previous` is already in the cache. Tokens at the start of `next` that match `previous` one by one cost 10 each. From the first difference on, every token of `next` costs 125, even if it appears in `previous`. Return the total for `next`.
+Write `input_cost(cached, prompt)`. Both are lists of tokens, and `cached` is the prompt of the last request, already in the cache. Tokens at the start of `prompt` that match `cached` one by one cost 10 each. From the first difference on, every token of `prompt` costs 125, even if it appears in `cached`. Return the total for `prompt`.
 
-```js starter
-function inputCost(previous, next) {
-  return next.length * 125;
-}
+```python starter
+def input_cost(cached, prompt):
+    return len(prompt) * 125
 ```
 
-```js solution
-function inputCost(previous, next) {
-  let same = 0;
-  while (same < next.length && same < previous.length && next[same] === previous[same]) same++;
-  return same * 10 + (next.length - same) * 125;
-}
+```python solution
+def input_cost(cached, prompt):
+    same = 0
+    for old, new in zip(cached, prompt):
+        if old != new:
+            break
+        same += 1
+    return same * 10 + (len(prompt) - same) * 125
 ```
 
-```js checks
-inputCost(["tools", "rules", "hi"], ["tools", "rules", "hi", "hello"]) // => 155
-inputCost(["9:00", "tools", "rules"], ["9:01", "tools", "rules"]) // => 375
-inputCost(["tools", "rules", "9:00"], ["tools", "rules", "9:01"]) // => 145
-inputCost(["a", "b", "c"], ["a", "b"]) // => 20
+```python checks
+input_cost(["tools", "rules", "hi"], ["tools", "rules", "hi", "hello"])  # => 155
+input_cost(["9:00", "tools", "rules"], ["9:01", "tools", "rules"])  # => 375
+input_cost(["tools", "rules", "9:00"], ["tools", "rules", "9:01"])  # => 145
+input_cost(["a", "b", "c"], ["a", "b"])  # => 20
+input_cost([], ["a", "b"])  # => 250
 ```
 
 # Hints
 
 - Count how many tokens at the start are the same in both lists. Stop at the first difference.
-- A `while` loop with a counter works well. It must also stop at the end of the shorter list.
-- Tokens after the first difference are never cheap, even if they match again later. So the total is `same * 10` plus the rest times 125.
+- `zip(cached, prompt)` walks through both lists together and ends with the shorter one, so you cannot run past the end. Use `break` when two tokens differ.
+- Tokens after the first difference are never cheap, even if they match again later. So counting all equal pairs is wrong. The total is `same * 10` plus the rest times 125.
 
 # Learn more
 

@@ -78,32 +78,40 @@ A page makes 3 model calls at the same time and waits for all of them. Each is s
 
 # Exercise
 
-Write `percentile(values, p)` using the nearest-rank method: sort the numbers from small to large and take the one at position `ceil(p / 100 * n)`, counting from 1. `n` is how many values there are, at least 1, and `p` is between 1 and 100. Do not change the input array.
+Write `percentile(values, p)` using the nearest-rank method: sort the numbers from small to large and take the one at position `p * n / 100`, rounded up, counting from 1. `n` is how many values there are, at least 1, and `p` is a whole number from 1 to 100. Do not change the input list.
 
-```js starter
-function percentile(values, p) {
-}
+```python starter
+import math
+
+
+def percentile(values, p):
+    values.sort()
+    return values[len(values) * p // 100]
 ```
 
-```js solution
-function percentile(values, p) {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)];
-}
+```python solution
+import math
+
+
+def percentile(values, p):
+    position = math.ceil(p * len(values) / 100)
+    return sorted(values)[position - 1]
 ```
 
-```js checks
-percentile([100, 9, 20], 50) // => 20
-percentile([1, 1, 1, 1, 1, 1, 1, 1, 1, 50], 95) // => 50
-percentile([1, 1, 1, 1, 1, 1, 1, 1, 1, 50], 50) // => 1
-(() => { const v = [3, 1, 2]; percentile(v, 50); return v; })() // => [3,1,2]
+```python checks
+percentile([100, 9, 20], 50)  # => 20
+percentile([3, 1, 2, 5, 4, 9, 7, 6, 8, 50], 95)  # => 50
+percentile([3, 1, 2, 5, 4, 9, 7, 6, 8, 50], 50)  # => 5
+percentile([4, 8, 6, 2], 10)  # => 2
+percentile(list(range(1, 101)), 7)  # => 7
+(times := [3, 1, 2], percentile(times, 50), times)[-1]  # => [3, 1, 2]
 ```
 
 # Hints
 
-- Sorting changes an array, so make a copy first, for example with `[...values]`.
-- JavaScript sorts numbers as text unless you say otherwise: 100 comes before 9. Give `sort` a function that compares numbers.
-- The formula counts positions from 1, and arrays count from 0. Subtract 1 at the end.
+- `values.sort()` changes the caller's list. `sorted(values)` returns a new one.
+- Round up with `math.ceil`. The formula counts positions from 1 and lists count from 0, so subtract 1 at the end. With `round`, a small `p` can give position 0, and then index -1 silently returns the largest value.
+- Multiply before you divide. `7 / 100 * 100` is 7.000000000000001 in Python, which rounds up to 8.
 
 # Learn more
 

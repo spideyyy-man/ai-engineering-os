@@ -76,39 +76,40 @@ Zheng et al. (2023) found that a strong model agreed with human preferences in o
 
 # Exercise
 
-Write `runEvals(app, cases)`. Each case is `{ input, check }`, where `check(output)` returns true or false. Return `{ passRate, failed }`: the share that passed, from 0 to 1, and a list of the inputs that failed, in order. An app that throws counts as a failure. There is always at least one case.
+Write `run_evals(app, cases)`. `app` is a function. Each case is a dict `{"input": ..., "check": ...}`, where `check(output)` returns `True` or `False`. Return `{"pass_rate": ..., "failed": [...]}`: the share that passed, from 0 to 1, and the inputs that failed, in order. If the app raises an exception, that case counts as a failure and the run goes on. There is always at least one case.
 
-```js starter
-function runEvals(app, cases) {
-}
+```python starter
+def run_evals(app, cases):
+    failed = [case["input"] for case in cases if not case["check"](app(case["input"]))]
+    ...
 ```
 
-```js solution
-function runEvals(app, cases) {
-  const failed = cases
-    .filter(({ input, check }) => {
-      try {
-        return !check(app(input));
-      } catch {
-        return true;
-      }
-    })
-    .map(({ input }) => input);
-  return { passRate: 1 - failed.length / cases.length, failed };
-}
+```python solution
+def passes(app, case):
+    try:
+        output = app(case["input"])
+    except Exception:
+        return False
+    return case["check"](output)
+
+
+def run_evals(app, cases):
+    failed = [case["input"] for case in cases if not passes(app, case)]
+    return {"pass_rate": (len(cases) - len(failed)) / len(cases), "failed": failed}
 ```
 
-```js checks
-runEvals((x) => x.toUpperCase(), [{ input: "a", check: (o) => o === "A" }, { input: "b", check: (o) => o === "b" }]) // => {"passRate":0.5,"failed":["b"]}
-runEvals((x) => x + 1, [{ input: 1, check: (o) => o === 2 }]) // => {"passRate":1,"failed":[]}
-runEvals(() => { throw new Error(); }, [{ input: 1, check: () => true }]) // => {"passRate":0,"failed":[1]}
+```python checks
+run_evals(str.upper, [{"input": "a", "check": lambda out: out == "A"}, {"input": "b", "check": lambda out: out == "b"}])  # => {"pass_rate": 0.5, "failed": ["b"]}
+run_evals(lambda x: x + 1, [{"input": 1, "check": lambda out: out == 2}])  # => {"pass_rate": 1, "failed": []}
+run_evals(lambda x: 10 // x, [{"input": 0, "check": lambda out: True}, {"input": 5, "check": lambda out: out == 2}])  # => {"pass_rate": 0.5, "failed": [0]}
+run_evals(lambda x: 10 // x, [{"input": 0, "check": lambda out: out is None}])  # => {"pass_rate": 0, "failed": [0]}
 ```
 
 # Hints
 
 - Find the failed cases first. The pass rate follows from how many there are.
-- `filter` can keep the cases that fail. Inside it, `app(input)` may throw, so use `try` and `catch`.
-- The pass rate is 1 minus failed divided by all. Turn the failed cases into inputs with `map`.
+- A list comprehension cannot catch an exception. Write a small function that says whether one case passes, with `try` and `except Exception` around the call to `app`.
+- Return `False` as soon as the app raises. If you set the output to `None` instead and grade that, a check can pass by accident, as the last check shows.
 
 # Learn more
 
