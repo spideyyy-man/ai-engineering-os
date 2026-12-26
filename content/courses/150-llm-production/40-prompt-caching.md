@@ -1,10 +1,10 @@
 ---
 title: Prompt caching
-minutes: 11
+minutes: 10
 keywords: prompt caching cache hit rate prefix cached tokens cache breakpoint
 ---
 
-A model keeps nothing between calls, so an agent sends its whole history again at **every step**. Most of that text was already processed a moment ago.
+A model keeps nothing between calls, so an agent sends its whole history again at **every step**. Most of that text was already processed a moment ago, and you pay for it again.
 
 A **prompt cache** keeps the model's work on the start of a prompt: the keys and values from attention, not the answer. If the next request begins with exactly the same tokens, that part is read from the cache. It costs less, and the first word arrives sooner. The answer itself is still generated fresh.
 
@@ -20,38 +20,83 @@ Put what never changes first and what changes most last:
 4. The conversation, where you only add to the end
 5. The date, the user's name and other changing details
 
+```check
+Many users ask different questions about the same 50-page manual. Which order lets them share the cache?
+- [x] The instructions, the manual, the question
+- [ ] The question, the manual, the instructions
+- [ ] The instructions, the question, the manual
+- [ ] Any order, because the manual is the same text
+> The match runs from the first token to the first difference. If the question comes before the manual, the match ends there, and the 50 pages are processed again for every user.
+```
+
 ## Worked example
 
-Prices differ by provider and model. Here, writing to the cache costs 1.25 times the normal input price and reading costs 0.1 times, which are common rates on Claude.
+Prices differ by provider and model. Here, writing to the cache costs 1.25 times the normal input price and reading costs 0.1 times.
 
-An agent starts with 10,000 tokens of tools and instructions. It takes 10 steps, and each step after the first adds 1,000 tokens. In total it sends **145,000** input tokens:
+An agent starts with 10,000 tokens of tools and instructions. It takes 10 steps, and each step after the first adds 1,000 tokens. In total it sends 10,000 + 11,000 + … + 19,000 = **145,000** input tokens:
 
 - **Without a cache**: 145,000 tokens at the full price.
-- **With a cache**: it writes 19,000 tokens and reads 126,000. That costs as much as 19,000 x 1.25 + 126,000 x 0.1 = **36,350** normal tokens, or 75% less.
+- **With a cache**: it writes 19,000 tokens once and reads 126,000. That costs as much as 19,000 x 1.25 + 126,000 x 0.1 = **36,350** normal tokens, or 75% less.
 - **With the current time in the first line**: nothing ever matches, and every step writes everything again. That costs as much as 145,000 x 1.25 = **181,250** tokens, or 25% **more** than no cache.
 
 One changing line decides between the best and the worst case.
 
+## Rules differ
+
+These are the rules in December 2026. Check the documentation before you count on them.
+
+| | Claude | OpenAI, GPT-5.6 |
+|---|---|---|
+| Writing | 1.25 times the input price, or 2 times for one hour | 1.25 times the input price |
+| Reading | 0.025 to 0.1 times, depending on the model | 0.1 times |
+| How long it lasts | 5 minutes, renewed by each use, or one hour | 30 minutes by default |
+| Shortest prompt | 512 to 4,096 tokens, depending on the model | 1,024 tokens |
+
+On Claude you have to ask for caching with a `cache_control` field. On OpenAI it is on by default.
+
+## When it does not pay
+
+A write costs more than normal input, so a prompt that is used once gets more expensive. One read already pays for it: 1.25 + 0.1 = 1.35, against 2 for sending it twice. If the next request with the same start comes after the entry has expired, you pay for the write again.
+
 ## Check that it works
 
-A cache miss gives no error. The answer looks the same, and only the bill changes. The response reports how many input tokens were read from the cache, so log that number and watch the **hit rate**: cached tokens divided by all input tokens.
+A cache miss gives no error. The answer looks the same, and only the bill changes. The response reports how many tokens were read, so log the **hit rate**: cached tokens divided by all input tokens. On Claude, three separate numbers add up to the whole input:
+
+```python
+u = response.usage
+total = u.input_tokens + u.cache_creation_input_tokens + u.cache_read_input_tokens
+hit_rate = u.cache_read_input_tokens / total
+```
+
+```check
+An agent has a hit rate of 85%. After a release it is 0%, and all answers are still right. What is the most likely cause?
+- [ ] The model has become worse at reading long prompts
+- [ ] The users now ask questions that nobody has asked before
+- [ ] The answers are now too long to be cached
+- [x] Something near the start of the prompt now changes each time
+> New questions come at the end, so they do not affect the start. A drop to 0% means that even the beginning no longer matches. Compare two requests and look for the first difference: a date, a random ID or tools in another order.
+```
 
 ## Common mistakes
 
 - Adding or removing tools in the middle of a task. Tools come first, so everything after them is lost.
 - Building the prompt in a random order, for example from an unsorted list. The same content in another order is a different prefix.
 - Shortening old messages at every step. Each change breaks the match, so compact rarely and in one go.
-- Forgetting that entries expire. The default on Claude is 5 minutes, and a pause for lunch means paying for the write again.
-- Expecting short prompts to be cached. Providers set a minimum, often between 512 and 4,096 tokens.
 - Sending 20 parallel requests at once with a cold cache. Send one, wait until its answer starts, and then send the rest.
 
 ## What the research shows
 
 The security company ProjectDiscovery (2026) described how it moved changing text out of the start of its agent's prompts. Its hit rate went from **7% to 84%**, and its model costs fell by **59%**. This is one company's own report, so measure your own case.
 
+# Objectives
+
+- order a prompt so that most of it can be read from a cache
+- compute what a run costs with a cache, without one and with a broken one
+- find the cause of a low hit rate
+
 # Exercise
 
-Write `inputCost(previous, next)`. Both are lists of tokens, and `previous` is already in the cache. Tokens at the start of `next` that match `previous` one by one cost 10 each. From the first difference on, every token costs 125. Return the total for `next`.
+Write `inputCost(previous, next)`. Both are lists of tokens, and `previous` is already in the cache. Tokens at the start of `next` that match `previous` one by one cost 10 each. From the first difference on, every token of `next` costs 125, even if it appears in `previous`. Return the total for `next`.
 
 ```js starter
 function inputCost(previous, next) {
@@ -73,6 +118,12 @@ inputCost(["9:00", "tools", "rules"], ["9:01", "tools", "rules"]) // => 375
 inputCost(["tools", "rules", "9:00"], ["tools", "rules", "9:01"]) // => 145
 inputCost(["a", "b", "c"], ["a", "b"]) // => 20
 ```
+
+# Hints
+
+- Count how many tokens at the start are the same in both lists. Stop at the first difference.
+- A `while` loop with a counter works well. It must also stop at the end of the shorter list.
+- Tokens after the first difference are never cheap, even if they match again later. So the total is `same * 10` plus the rest times 125.
 
 # Learn more
 
