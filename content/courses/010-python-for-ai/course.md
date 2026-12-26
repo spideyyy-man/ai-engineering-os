@@ -26,6 +26,24 @@ tags: Python, NumPy
 
 > The first colon keeps all 16 sentences, and -1 picks the last of the 50 tokens. x[-1] is the last sentence instead.
 
+## A project worked in March. In June, a colleague installs it from scratch and it fails, although the code is the same. What would have prevented this?
+
+- [ ] Sharing the .venv folder together with the code
+- [ ] Installing the packages again in the same order
+- [x] Sharing a lock file with the exact versions
+- [ ] Writing the project as a notebook
+
+> Without exact versions, the colleague gets whatever is newest in June. The .venv folder is made for one computer and does not travel well.
+
+## You pushed a file with an API key to a public repository two minutes ago. What do you do first?
+
+- [ ] Delete the key from the file and push again
+- [x] Cancel the key at the provider and create a new one
+- [ ] Add the file to .gitignore
+- [ ] Make the repository private
+
+> The key must count as stolen, because the old version stays in the history and may already be copied. Clean up the repository after the key is dead.
+
 ## Which shapes can be broadcast together?
 
 - [ ] (4, 3) and (4,)
