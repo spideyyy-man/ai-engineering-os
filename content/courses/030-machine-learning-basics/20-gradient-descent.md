@@ -48,6 +48,10 @@ In the example, w starts at 0 and the learning rate is 1. The gradient is 2 * (w
 > The first gradient is -6, so w becomes 6. There the gradient is 6, so w goes back to 0. The step is always exactly twice as long as it should be. Above 1, the jumps would grow.
 ```
 
+```widget
+gradient-descent
+```
+
 ## Mini-batches
 
 Working out the gradient on all the data for each step is slow. In practice we estimate it on a small random sample, a **mini-batch** of perhaps 32 or 256 examples. The estimate is noisy but far cheaper, so you can take many more steps in the same time.

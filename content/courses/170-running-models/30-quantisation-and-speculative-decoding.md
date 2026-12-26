@@ -37,6 +37,10 @@ A group of weights is stored in the same 4-bit way. Its largest value is 7.0, an
 
 One very large weight would raise the scale and make all the others less exact. That is why real methods often use a separate scale for each small group of weights.
 
+```widget
+quantisation
+```
+
 ## Worked example: speculation
 
 The small model guesses 4 tokens. The large model agrees with the first 3 and corrects the fourth. One step of the large model produced **4 tokens instead of 1**. If the first guess is already wrong, you still get 1 token, but the guessing was wasted.

@@ -80,6 +80,10 @@ A model with a causal mask reads 6 tokens. What are the attention weights of the
 > All later tokens are masked, so only its own score is left. Softmax over a single score is always 1, whatever the score is.
 ```
 
+```widget
+self-attention
+```
+
 ## Why divide by the square root?
 
 The dot product of two random vectors tends to grow with their length: with 512 numbers it is typically about 16 times larger than with 2. Large scores push softmax to almost 0 and 1, where its slope is nearly flat and training stalls. Dividing by `sqrt(d_k)` cancels this growth.

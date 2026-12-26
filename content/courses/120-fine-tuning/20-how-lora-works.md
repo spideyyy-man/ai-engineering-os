@@ -25,6 +25,10 @@ A matrix is 1,000 x 1,000, which is 1,000,000 numbers. With rank 4, `A` is 1,000
 
 For a 4096 x 4096 matrix at rank 8, it is 65,536 numbers instead of about 16.8 million: 0.4%. The larger the matrix, the smaller the share.
 
+```widget
+lora-parameters
+```
+
 ```check
 A feed-forward matrix has 4,096 rows and 16,384 columns. How many numbers does LoRA train for it at rank 8?
 - [ ] 32,768

@@ -49,6 +49,10 @@ An 8-billion-parameter model has 32 layers, 8 key-value heads and a head size of
 
 The model fits easily. The number of users is what runs into the limit.
 
+```widget
+kv-cache-memory
+```
+
 The same calculation in Python:
 
 ```python

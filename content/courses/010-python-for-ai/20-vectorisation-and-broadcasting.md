@@ -37,6 +37,10 @@ In `scores - 0.5`, an array meets a single number. NumPy **broadcasts** the numb
 | `(4, 3)` and `(4, 1)` | 4 and 4, 3 and 1 | `(4, 3)` |
 | `(4, 3)` and `(4,)` | 3 and 4 | error |
 
+```widget
+broadcasting
+```
+
 ## Worked example
 
 Subtract each row's mean from that row:

@@ -32,6 +32,10 @@ A document has 1,000 tokens. With chunks of 300 and an overlap of 50, each chunk
 - Chunk 1 covers tokens 0 to 300, chunk 2 covers 250 to 550, chunk 3 covers 500 to 800 and chunk 4 covers 750 to 1,000.
 - A sentence that runs from token 290 to 310 is cut in chunk 1 but whole in chunk 2.
 
+```widget
+chunking-overlap
+```
+
 ```check
 A document has 2,000 tokens. You use chunks of 400 tokens with an overlap of 100. How many chunks do you get?
 - [ ] 5

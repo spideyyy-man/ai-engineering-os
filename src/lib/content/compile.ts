@@ -1,8 +1,8 @@
 /* Reads /content, checks it, and writes typed modules to src/lib/content/generated. Runs in Node.js only. */
 import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ContentError, parseCourse, parseGuide, parseInterviewQuestion, parseLesson, parsePaper, slugOf } from "./parse.ts";
-import { DIFFICULTIES, ROUNDS, type CourseMeta } from "./types.ts";
+import { ContentError, problemLine, parseCourse, parseGuide, parseInterviewQuestion, parseLesson, parsePaper, slugOf } from "./parse.ts";
+import { DIFFICULTIES, ROUNDS, type CourseFiles, type CourseMeta } from "./types.ts";
 
 export const CONTENT = "content";
 const OUT = "src/lib/content/generated";
@@ -14,11 +14,13 @@ const files = (dir: string) => names(dir).filter((n) => n.endsWith(".md") && n !
 export function readContent() {
     const errors: string[] = [];
     const read = <T>(path: string, parse: (source: string) => T): T[] => {
+        const source = readFileSync(path, "utf8");
         try {
-            return [parse(readFileSync(path, "utf8"))];
+            return [parse(source)];
         } catch (error) {
             if (!(error instanceof ContentError)) throw error;
-            errors.push(`${path}: ${error.message}`);
+            const line = problemLine(source, error);
+            errors.push(`${path}${line ? `:${line}` : ""}: ${error.message}`);
             return [];
         }
     };
@@ -59,6 +61,10 @@ export function compileContent() {
         slug: c.slug, title: c.title, topic: c.topic, level: c.level, description: c.description, tags: c.tags,
         lessons: c.lessons.map(({ slug, title, minutes }) => ({ slug, title, minutes })),
     }));
+    /* The studio needs the numbers in the file names to put a new lesson in the right place. */
+    const folders: CourseFiles[] = names(join(CONTENT, "courses"))
+        .filter((dir) => dir !== "README.md")
+        .map((dir) => ({ course: slugOf(dir), folder: dir, files: files(join(CONTENT, "courses", dir)).filter((n) => n !== "course.md") }));
     mkdirSync(OUT, { recursive: true });
     const write = (name: string, constant: string, type: string, data: unknown) => {
         const path = join(OUT, `${name}.ts`);
@@ -67,6 +73,7 @@ export function compileContent() {
         if (!existsSync(path) || readFileSync(path, "utf8") !== text) writeFileSync(path, text);
     };
     write("catalog", "CATALOG", "CourseMeta", catalog);
+    write("files", "COURSE_FILES", "CourseFiles", folders);
     write("courses", "COURSES", "Course", courses);
     write("interview", "QUESTIONS", "InterviewQuestion", questions);
     write("papers", "PAPERS", "Paper", papers);
