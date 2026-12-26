@@ -27,44 +27,33 @@ export interface NavItem {
 
 export const REVIEW_HREF = "/review";
 
-export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-    {
-        label: "Learn",
-        items: [
-            { label: "Home", href: "/", icon: House, key: "H", words: "dashboard start continue bookmarks saved" },
-            { label: "Roadmap", href: "/roadmap", icon: Map, key: "R", words: "path plan order" },
-            { label: "Courses", href: "/courses", icon: BookOpen, key: "C", words: "lessons catalogue" },
-            { label: "Review", href: REVIEW_HREF, icon: RotateCcw, key: "V", words: "spaced repetition flashcards quiz due" },
-        ],
-    },
-    {
-        label: "Practise",
-        items: [
-            { label: "Labs", href: "/labs", icon: SquareTerminal, key: "L", words: "code" },
-            { label: "Playground", href: "/playground", icon: FlaskConical, key: "P", words: "experiment visualise" },
-            { label: "Projects", href: "/projects", icon: FolderKanban, words: "build portfolio" },
-            { label: "Interview", href: "/interview", icon: MessagesSquare, words: "questions job" },
-        ],
-    },
-    {
-        label: "Look up",
-        items: [
-            { label: "Ask the course", href: "/ai-tutor", icon: MessageCircleQuestion, key: "A", words: "ai tutor question help" },
-            { label: "Research", href: "/research", icon: FileText, words: "papers arxiv" },
-        ],
-    },
+/** What a learner does here, first in the sidebar. */
+export const MAIN_NAV_ITEMS: NavItem[] = [
+    { label: "Home", href: "/", icon: House, key: "H", words: "dashboard start continue bookmarks saved" },
+    { label: "Courses", href: "/courses", icon: BookOpen, key: "C", words: "lessons catalogue subjects topics" },
+    { label: "Playground", href: "/playground", icon: FlaskConical, key: "P", words: "experiment visualise" },
+    { label: "Labs", href: "/labs", icon: SquareTerminal, key: "L", words: "code practise" },
+    { label: "Projects", href: "/projects", icon: FolderKanban, words: "build portfolio" },
+    { label: "Review", href: REVIEW_HREF, icon: RotateCcw, key: "V", words: "spaced repetition flashcards quiz due" },
 ];
 
-export const BOTTOM_NAV_ITEMS: NavItem[] = [
+/** What some learners need some of the time. */
+export const MORE_NAV_ITEMS: NavItem[] = [
+    { label: "Roadmaps", href: "/roadmaps", icon: Map, key: "R", words: "path plan order goal" },
+    { label: "Interview", href: "/interview", icon: MessagesSquare, words: "questions job" },
+    { label: "Ask the course", href: "/ai-tutor", icon: MessageCircleQuestion, key: "A", words: "ai tutor question help" },
+    { label: "Research", href: "/research", icon: FileText, words: "papers arxiv" },
     { label: "Progress", href: "/analytics", icon: ChartNoAxesColumn, words: "analytics statistics streak xp mastery" },
     { label: "Lesson studio", href: "/studio", icon: PencilLine, words: "write contribute add lesson" },
     { label: "Settings", href: "/settings", icon: Settings, words: "theme dark light data export" },
 ];
 
-export const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...BOTTOM_NAV_ITEMS];
+export const NAV_ITEMS = [...MAIN_NAV_ITEMS, ...MORE_NAV_ITEMS];
 
 /** Pages reached from another page. Search and breadcrumbs know them, the sidebar does not list them. */
 const SUB_PAGES: { label: string; href: string; words?: string }[] = [
+    { label: "AI engineering roadmap", href: "/roadmap", words: "path plan order" },
+    { label: "Array playground", href: "/playground/arrays", words: "numpy cells reshape" },
     { label: "Profile", href: "/profile", words: "name certificate" },
     { label: "Code lab", href: "/labs/code", words: "python javascript editor" },
     { label: "Notebook", href: "/labs/notebook", words: "python cells jupyter" },

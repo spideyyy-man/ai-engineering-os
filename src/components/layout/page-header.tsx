@@ -13,8 +13,8 @@ export function PageHeader({ title, description, children, className }: PageHead
     return (
         <div className={cn("flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-8", className)}>
             <div className="min-w-0">
-                <h1 className="text-balance text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
-                {description && <p className="mt-1.5 max-w-[68ch] text-pretty text-base text-foreground-muted">{description}</p>}
+                <h1 className="text-balance text-3xl font-bold tracking-tight text-foreground">{title}</h1>
+                {description && <p className="mt-2 max-w-[68ch] text-pretty text-base text-foreground-muted">{description}</p>}
             </div>
             {children && <div className="shrink-0">{children}</div>}
         </div>
