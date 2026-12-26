@@ -4,7 +4,8 @@ Thanks for wanting to help! This guide explains how to get a change from your ma
 
 ## Ways to contribute
 
-- **Build a feature page.** The RAG Lab and Fine-Tuning Lab still render an `EmptyState` placeholder, and the other pages are first versions that can go further. Open an issue saying which one you'd like to take, so two people don't build the same thing.
+- **Write or correct a lesson.** Open the [lesson studio](https://spideyyy-man.github.io/ai-engineering-os/studio/) in your browser, or read the [author guide](content/README.md). No code changes are needed.
+- **Build a feature.** Open an issue first that says what you'd like to do, so two people don't build the same thing.
 - **Fix a bug** or improve accessibility, responsiveness or performance.
 - **Improve docs** — README, code comments, setup notes.
 - **Propose an idea** by opening a feature-request issue.
@@ -19,7 +20,7 @@ Thanks for wanting to help! This guide explains how to get a change from your ma
    ```
 2. Create a branch from `main`:
    ```bash
-   git checkout -b feat/roadmap-page
+   git checkout -b feat/short-name
    ```
 3. Run the dev server with `npm run dev` and open http://localhost:3000.
 
@@ -29,7 +30,7 @@ Thanks for wanting to help! This guide explains how to get a change from your ma
 - **TypeScript everywhere**, no `any` unless there is a good reason.
 - **Reuse the design system** in `src/components/ui` and the layout pieces in `src/components/layout` (e.g. `PageHeader`) rather than adding new one-off styles.
 - **Use theme tokens** (`text-foreground`, `bg-accent`, `border-border`…) instead of hard-coded colors, so light and dark mode both work.
-- **New routes** go in `src/app/<route>/page.tsx`; register them in `NAV_ITEMS` / `COMMAND_ACTIONS` in `src/lib/constants.ts`.
+- **New routes** go in `src/app/<route>/page.tsx`; register them in `src/lib/constants.ts`.
 - **No secrets in code.** Use `.env.local` (git-ignored) and document any new variable in the README.
 - Keep pull requests focused — one feature or fix per PR.
 
@@ -37,11 +38,12 @@ Thanks for wanting to help! This guide explains how to get a change from your ma
 
 ```bash
 npm run lint
+npm run typecheck
 npm test        # needs Node.js 22.18+
 npm run build
 ```
 
-All three must pass. Then:
+All four must pass. Then:
 
 - Write a clear PR title, e.g. `feat(roadmap): add interactive learning roadmap`.
 - Describe what changed and why, and add screenshots for UI changes (light and dark mode if you can).

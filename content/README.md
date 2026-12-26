@@ -22,6 +22,7 @@ The page `/studio` needs no set-up. It shows the lesson as learners will see it 
 
 - The **number** sets the order. Numbers go up in tens, so `25-…` fits between `20-…` and `30-…`.
 - The **rest** is the address of the page, and the learner's progress is saved under it. Changing the number or the title is fine. Do not rename the rest once a lesson is published.
+- **Questions** work the same way: a learner's review schedule is saved under the text of the question. Rewording a question starts it afresh for everyone, so do that only when it is wrong or unclear.
 
 ## A lesson
 

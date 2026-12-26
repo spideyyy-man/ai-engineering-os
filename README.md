@@ -4,44 +4,50 @@
 
 **[▶ Live demo](https://spideyyy-man.github.io/ai-engineering-os/)** · [Good first issues](https://github.com/spideyyy-man/ai-engineering-os/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Contributing guide](CONTRIBUTING.md)
 
-AI Engineering OS is an open-source learning platform for developers who want to go from "I've used ChatGPT" to "I build production AI systems." It brings a learning roadmap, courses, an AI tutor, hands-on labs (RAG, fine-tuning, notebooks), model/embedding/tokenizer playgrounds, research notes, interview prep and progress analytics into one app.
+AI Engineering OS is a free, open-source course for developers who want to go from "I've used ChatGPT" to "I build production AI systems". It has 77 short lessons in 21 courses, from Python to agents. Each lesson explains one idea with a worked example, asks questions as you read, and ends with a coding exercise that is checked in your browser.
 
-> 🚧 **Early stage — contributors wanted!** Most pages now have a working first version that runs entirely in your browser. The RAG Lab and Fine-Tuning Lab are still placeholders, and every page has room to grow.
+There is no account and no backend. Your progress, notes and code stay in your browser's local storage. Clearing site data removes them, so export a backup in Settings first.
 
 ## Features
 
-| Area | Route | Status |
+| Area | Route | What it does |
 |---|---|---|
-| Dashboard | `/` | ✅ Built |
-| Settings | `/settings` | ✅ Built |
-| Learning Roadmap | `/roadmap` | ✅ Built |
-| Courses (all / in progress / completed) | `/courses` | ✅ Built (21 courses with quizzes, and a checked coding exercise and sources in every lesson) |
-| AI Tutor | `/ai-tutor` | ✅ Built (searches the app's content, no LLM) |
-| Labs — Code, Notebook | `/labs/*` | ✅ Built (runs JavaScript) |
-| Labs — RAG, Fine-Tuning | `/labs/rag`, `/labs/fine-tuning` | 🟡 Placeholder |
-| Playground — Model, Embedding, Tokenizer | `/playground/*` | ✅ Built (small in-browser models) |
-| Projects | `/projects` | ✅ Built (8 guided projects, or add your own) |
-| Research | `/research` | ✅ Built |
-| Interview Prep | `/interview` | ✅ Built |
-| Analytics | `/analytics` | ✅ Built |
-| Profile | `/profile` | ✅ Built |
+| Home | `/` | Continues where you stopped, and shows today's goal, streak and reviews |
+| Roadmap | `/roadmap` | The order to study in, with what depends on what |
+| Courses | `/courses` | Lessons with quick checks, interactive widgets, exercises, sources and notes. A quiz ends each course |
+| Review | `/review` | Brings questions back after 1 to 90 days, so that you remember them |
+| Labs | `/labs` | Build a RAG pipeline, fine-tune a small model, and write JavaScript in an editor or a notebook. All of it runs in the browser |
+| Playground | `/playground` | Small models that show tokens, embeddings and sampling at work |
+| Projects | `/projects` | 8 guided projects, or track your own |
+| Interview | `/interview` | 50 questions with model answers, and a timed mock interview |
+| Ask the course | `/ai-tutor` | Searches lessons, papers and interview answers. It is not a language model |
+| Research | `/research` | 24 papers, and what each one means for your work |
+| Progress | `/analytics` | Study time, mastery by course, and what to do next |
+| Lesson studio | `/studio` | Write a lesson with a live preview, test its exercise, and propose it on GitHub |
 
-Progress, projects and code are saved in your browser's local storage. There is no backend, so clearing site data removes them.
+Search everything with `Ctrl/⌘ + K`.
 
-Also included: a command palette (`Ctrl/⌘ + K`), collapsible sidebar, mobile navigation and light/dark themes.
+**Known limits:** exercises and labs run JavaScript, although the lessons show Python. The models in the labs and the playground are small ones made for teaching.
+
+## Add a lesson
+
+Lessons, quizzes, interview questions, papers and projects are Markdown files in [`content/`](content/README.md). You don't need to change any code.
+
+- **In the browser:** open the [lesson studio](https://spideyyy-man.github.io/ai-engineering-os/studio/).
+- **On your computer:** `npm run new:lesson -- agents "Planning ahead"`, then edit the file it creates. The page updates as you save, and mistakes are reported by file and line.
+
+The [author guide](content/README.md) covers the format, the widgets and the writing style.
 
 ## Tech stack
 
-- [Next.js 16](https://nextjs.org) (App Router) + React 19 + TypeScript
-- Tailwind CSS v4
-- Radix UI primitives, `cmdk`, `lucide-react`
-- Framer Motion for animation, Recharts for charts
-- Zustand (client state), TanStack Query (server state)
-- React Hook Form + Zod (forms & validation)
+- [Next.js 16](https://nextjs.org) (App Router, static export) + React 19 + TypeScript
+- Tailwind CSS v4, Radix UI primitives, `cmdk`, `lucide-react`
+- `react-markdown` and `rehype-highlight` for lessons, CodeMirror for the editors
+- Zustand for saved state, React Hook Form + Zod for forms and backups
 
 ## Getting started
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node.js 22.18+ and npm.
 
 ```bash
 git clone https://github.com/spideyyy-man/ai-engineering-os.git
@@ -58,29 +64,34 @@ Other scripts:
 npm run build   # production build
 npm run start   # serve the production build
 npm run lint    # ESLint
-npm test        # unit tests (needs Node.js 22.18+)
+npm run typecheck  # TypeScript
+npm test        # unit tests
+npm run content # check every file in /content
 ```
 
 ## Project structure
 
 ```
+content/                 # courses, interview questions, papers and projects, in Markdown
+scripts/content.ts       # npm run content, new:lesson and new:course
 src/
-├── app/                 # App Router pages, one folder per feature route
+├── app/                 # App Router pages, one folder per route
 ├── components/
-│   ├── layout/          # App shell, sidebar, topbar, command palette
-│   ├── providers/       # Theme + React Query providers
-│   ├── shared/          # Cross-feature components (e.g. EmptyState)
-│   └── ui/              # Design-system primitives (button, card, badge…)
-├── lib/                 # constants, utils, progress rules and playground algorithms
-│   └── content/         # courses, exercises, references, guided projects, roadmap, interview questions, papers
-└── stores/              # Zustand stores
+│   ├── layout/          # App shell, sidebar, topbar, search
+│   ├── labs/            # Charts and panels of the labs
+│   ├── shared/          # Markdown, questions, code editor
+│   ├── ui/              # Design-system primitives (button, card, badge…)
+│   └── widgets/         # Interactive parts of lessons
+├── lib/                 # Rules for progress and review, small in-browser models
+│   └── content/         # Reads /content into typed modules (generated/ is not committed)
+└── stores/              # Saved state (Zustand)
 ```
 
-Navigation and command-palette entries live in `src/lib/constants.ts` — add your route there when you build a new page.
+Navigation and search entries live in `src/lib/constants.ts`. Add your route there when you build a new page.
 
 ## Contributing
 
-Contributions of every size are welcome — a new feature page, a bug fix, docs, or design polish. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and look for issues labelled **good first issue**.
+Contributions of every size are welcome — a lesson, a correction, a bug fix, docs, or design polish. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and look for issues labelled **good first issue**.
 
 > **Note for AI coding agents:** this project uses a recent Next.js with breaking changes. See [AGENTS.md](AGENTS.md).
 
