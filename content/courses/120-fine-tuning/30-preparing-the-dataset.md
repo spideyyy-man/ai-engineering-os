@@ -1,16 +1,17 @@
 ---
 title: Preparing the dataset
-minutes: 10
+minutes: 9
+keywords: training data JSONL evaluation split leakage deduplication
 ---
+
+Two teams fine-tune the same model with the same settings. One gets a clear gain, and the other gets a model that is worse than before. The difference is nearly always the data. A fine-tuned model copies its examples, including the mistakes, the odd phrases and the gaps.
 
 Quality beats quantity. A few hundred careful examples often do more than thousands of noisy ones.
 
-- Use the exact format the model will see in production.
+- Use the exact format the model will see in production, including the system prompt.
 - Remove duplicates and contradictory answers.
-- Cover the hard cases, including when to refuse.
+- Cover the hard cases, including when to refuse or to ask back.
 - Hold out an evaluation set **before** you start, with no overlap.
-
-Always compare against the base model with a good prompt. If fine-tuning does not beat that, you have saved yourself a model to maintain.
 
 ## Worked example
 
@@ -19,31 +20,89 @@ A training example for a support model, as one line of a JSONL file, shown here 
 ```json
 {
   "messages": [
-    { "role": "user", "content": "Where is order 104512?" },
+    { "role": "user", "content": "Where is order 104512? <order>shipped 3 May</order>" },
     { "role": "assistant", "content": "It left our warehouse on 3 May. Most orders arrive within 5 days." }
   ]
 }
 ```
 
-The model learns everything in the answer, including tone and length. If half of your answers start with "Great question!", so will the model.
+The model learns everything in the answer, including tone and length. If half of your answers start with "Great question!", so will about half of the model's.
 
-## A quick review
+Note where the date comes from: it is in the input. If the answer contained a date that the input does not give, you would teach the model to invent dates.
 
-Read 50 random examples yourself before training. For each one, ask whether you would be happy if the model wrote exactly this.
+```check
+You have 300 examples of refund requests. In 290 of them the refund is granted. In real life, 40% should be refused. What will the tuned model most likely do?
+- [ ] Refuse about 40%, because it knows the usual rules
+- [ ] Refuse almost everything, because refusals stand out
+- [x] Grant too many refunds, because it rarely saw a refusal
+- [ ] Decide at random, because the examples contradict each other
+> The model picks up how often each outcome appears as well as how it is written. Add real refusals, with the reasons for them, until the mix is close to what the model will meet.
+```
+
+## Splitting without leaks
+
+The evaluation set must answer one question: how does the model do on something **new**? Removing exact copies is not enough. Look for what several examples share:
+
+| Data | Split by |
+|---|---|
+| Several tickets from each customer | customer |
+| Questions about the same document | document |
+| The same question in other words | group of similar questions |
+| Data collected over time | date: train on older, test on newer |
+
+```check
+You have 1,000 tickets, 5 from each of 200 customers. The bot will mostly serve new customers. How do you split?
+- [ ] Shuffle all tickets and hold out 200 of them
+- [ ] Hold out one ticket from each customer
+- [ ] Use all 1,000 for both, since there are few
+- [x] Hold out all tickets of 40 customers
+> New customers are the real situation, so the test needs customers the model has never seen. If tickets are shuffled, or one is taken from each customer, the model has read other tickets by the same people, and the score looks better than it should.
+```
+
+## A review before training
+
+First let a script find the obvious faults:
+
+```python
+import json
+
+seen = set()
+for number, line in enumerate(open("train.jsonl"), start=1):
+    messages = json.loads(line)["messages"]
+    question, answer = messages[-2]["content"], messages[-1]["content"]
+    if messages[-1]["role"] != "assistant" or not answer.strip():
+        print(number, "no answer")
+    if question.strip().lower() in seen:
+        print(number, "question appears twice")
+    seen.add(question.strip().lower())
+```
+
+Then read 50 random examples yourself. For each one, ask whether you would be happy if the model wrote exactly this. If you find 5 bad ones among the 50, about one in ten is bad, so clean the whole set before you train.
+
+## Is it better than before?
+
+Always compare against the base model with a good prompt, on the same evaluation set. If fine-tuning does not beat that, you have saved yourself a model to maintain. If it does, also test a few ordinary tasks, because a model can get better at yours and worse at the rest.
 
 ## Common mistakes
 
 - Near-duplicates between training and evaluation. The score looks great and means little.
 - Generating all the data with one model and never checking it. You train on its mistakes too.
 - Leaving personal data in. A model can repeat what it was trained on.
+- Training for too long. When the loss on held-out examples starts to rise, the model has begun to learn your examples by heart.
 
 ## What the research shows
 
 Zhou et al. (2023) fine-tuned a 65-billion-parameter model on only **1,000 carefully chosen** examples. In a study with human judges, its answers were as good as or better than GPT-4's in 43% of cases. Careful selection can matter more than quantity.
 
+# Objectives
+
+- write a training example in the chat format that does not teach the model to invent facts
+- split a dataset so that the evaluation measures new cases
+- review a dataset with a script and a sample, and decide whether it is ready
+
 # Exercise
 
-Write `cleanSplit(train, evaluation)`. Return `train` without duplicates and without any text that is also in `evaluation`. Ignore case and spaces at the ends when comparing, but return the original text.
+Write `cleanSplit(train, evaluation)`. Both are arrays of strings. Return `train` without duplicates and without any text that is also in `evaluation`. When you compare, ignore capital letters and spaces at both ends. Keep the first copy of a duplicate, exactly as it was, and keep the order.
 
 ```js starter
 function cleanSplit(train, evaluation) {
@@ -68,6 +127,12 @@ cleanSplit(["Hi", "hi ", "Bye"], []) // => ["Hi","Bye"]
 cleanSplit(["Refund me", "Track order"], ["refund me"]) // => ["Track order"]
 cleanSplit([], ["x"]) // => []
 ```
+
+# Hints
+
+- Decide first when two texts count as the same, and write a small function that turns a text into its key for comparison.
+- Texts in `evaluation` are not allowed in the result. You can treat them as if you had seen them already.
+- Start a `Set` with the keys of `evaluation`. Then filter `train`: drop a text if its key is in the set, otherwise add the key and keep the original text.
 
 # Learn more
 

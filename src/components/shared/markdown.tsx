@@ -1,6 +1,6 @@
 "use client";
 
-import { isValidElement, useState } from "react";
+import { isValidElement, memo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Check, Copy, Info, Lightbulb } from "lucide-react";
 import ReactMarkdown, { type Components } from "react-markdown";
@@ -22,7 +22,7 @@ function CodeBlock({ language, code, children }: { language: string; code: strin
     const [copied, setCopied] = useState(false);
     return (
         <figure className="group overflow-hidden rounded-[var(--radius-md)] border border-border bg-background-secondary">
-            <figcaption className="flex items-center justify-between border-b border-border px-3 py-1 text-xs text-foreground-muted">
+            <figcaption className="flex items-center justify-between border-b border-border py-1 pl-3 pr-1 text-xs text-foreground-muted">
                 <span>{language || "text"}</span>
                 <button
                     type="button"
@@ -31,12 +31,12 @@ function CodeBlock({ language, code, children }: { language: string; code: strin
                         setCopied(true);
                         setTimeout(() => setCopied(false), 1500);
                     }}
-                    className="flex cursor-pointer items-center gap-1 rounded px-1.5 py-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex cursor-pointer items-center gap-1 rounded px-2 py-1.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied ? "Copied" : "Copy"}
                 </button>
             </figcaption>
-            <pre tabIndex={0} className="overflow-x-auto p-3 font-mono text-[0.8125rem] leading-relaxed text-foreground">{children}</pre>
+            <pre tabIndex={0} className="overflow-x-auto p-3 font-mono text-[0.8125rem] leading-relaxed text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring in-data-[size=lesson]:p-4 in-data-[size=lesson]:text-sm in-data-[size=lesson]:leading-relaxed">{children}</pre>
         </figure>
     );
 }
@@ -59,7 +59,7 @@ function Quote({ children }: { children?: React.ReactNode }) {
     };
     return (
         <aside className={cn("space-y-1 rounded-[var(--radius-md)] border-l-4 px-4 py-3 text-foreground", style)}>
-            <p className={cn("flex items-center gap-1.5 text-xs font-semibold", text)}><Icon className="h-3.5 w-3.5" /> {label}</p>
+            <p className={cn("flex items-center gap-1.5 text-xs font-semibold in-data-[size=lesson]:text-sm", text)}><Icon className="h-4 w-4" /> {label}</p>
             {strip(children)}
         </aside>
     );
@@ -67,7 +67,7 @@ function Quote({ children }: { children?: React.ReactNode }) {
 
 const heading = (Tag: "h2" | "h3") =>
     function Heading({ children }: { children?: React.ReactNode }) {
-        return <Tag id={slugify(textOf(children))} className={cn("scroll-mt-20 font-semibold text-foreground", Tag === "h2" ? "pt-3 text-lg" : "pt-1 text-base")}>{children}</Tag>;
+        return <Tag id={slugify(textOf(children))} className={cn("scroll-mt-20 font-semibold text-foreground", Tag === "h2" ? "pt-3 text-lg in-data-[size=lesson]:pt-6 in-data-[size=lesson]:text-2xl in-data-[size=lesson]:tracking-tight" : "pt-1 text-base in-data-[size=lesson]:pt-3 in-data-[size=lesson]:text-lg")}>{children}</Tag>;
     };
 
 const COMPONENTS: Components = {
@@ -78,7 +78,7 @@ const COMPONENTS: Components = {
     ol: ({ children }) => <ol className="list-decimal space-y-1.5 pl-5">{children}</ol>,
     strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
     code: ({ children, className }) =>
-        className ? <code className={className}>{children}</code> : <code className="rounded bg-foreground/5 px-1 py-0.5 font-mono text-[0.85em] text-foreground">{children}</code>,
+        className ? <code className={className}>{children}</code> : <code className="rounded bg-foreground/5 px-1 py-0.5 font-mono text-[0.85em] text-foreground [overflow-wrap:anywhere]">{children}</code>,
     blockquote: Quote,
     table: ({ children }) => <div tabIndex={0} role="region" aria-label="Table" className="overflow-x-auto"><table className="w-full text-left text-[0.9em]">{children}</table></div>,
     th: ({ children }) => <th scope="col" className="border-b border-border-hover py-2 pr-4 font-semibold text-foreground">{children}</th>,
@@ -94,10 +94,11 @@ const COMPONENTS: Components = {
 /**
  * Renders GitHub-flavoured Markdown, with callouts and ```check questions. HTML in the text is shown, not run.
  * `course` ties the answers to checks to the learner's review schedule; without it they are not saved.
+ * `size="lesson"` is for long reading. Memoised, because rendering again would reset the questions inside.
  */
-export function Markdown({ children, className, course }: { children: string; className?: string; course?: string }) {
+export const Markdown = memo(function Markdown({ children, className, course, size }: { children: string; className?: string; course?: string; size?: "lesson" }) {
     return (
-        <div className={cn("space-y-3 text-sm leading-relaxed text-foreground-muted", className)}>
+        <div data-size={size} className={cn(size === "lesson" ? "space-y-5 text-[1.0625rem] leading-[1.7] text-foreground/90" : "space-y-3 text-sm leading-relaxed text-foreground-muted", className)}>
             <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[[rehypeHighlight, { plainText: ["check"] }]]}
@@ -124,4 +125,4 @@ export function Markdown({ children, className, course }: { children: string; cl
             </ReactMarkdown>
         </div>
     );
-}
+});

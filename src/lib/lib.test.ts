@@ -10,7 +10,7 @@ import { gradedProgram, readResults } from "./exercise.ts";
 import { cosine, embed, encodeBpe, encodeWordPiece, generate, nextTokenDistribution, pca2d, search, trainBpe, trainNgram, wordPieceVocab } from "./ml.ts";
 import { migrateLearner, migrateWorkspace } from "./migrate.ts";
 import { isDue, reviewCard } from "./review.ts";
-import { courseStatus, lessonPercent, dailyCounts, daysUntilRevision, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
+import { courseStatus, withCompletion, lessonPercent, dailyCounts, daysUntilRevision, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
 
 const corpus = "the token model reads the token. the model writes the next token. tokens make the model work.";
 
@@ -77,6 +77,8 @@ test("progress rules", () => {
     assert.equal(courseStatus(course, { ...failed, scores: [{ at: 1, score: 67 }] }), "completed");
 
     assert.equal(lessonPercent(course, failed), 100);
+    const passed = withCompletion(course, { ...failed, scores: [{ at: 1, score: 67 }] });
+    assert.equal(courseStatus({ lessons: [...course.lessons, { slug: "added later" }] }, passed), "completed");
 
     const nodes = [{ id: "a", requires: [] }, { id: "b", requires: ["a"], course: "x" }];
     assert.equal(nodeState(nodes[1], [], () => "new", nodes), "locked");
@@ -91,6 +93,8 @@ test("saves from before lessons had IDs are converted", () => {
         solved: ["python-for-ai/arrays-and-shapes"],
         courses: { "python-for-ai": { lessons: ["arrays-and-shapes", "generators-for-large-data"], scores: [], lastAt: 5 } },
     });
+    const done = migrateLearner({ courses: { "python-for-ai": { lessons: [0, 1, 2], scores: [{ at: 3, score: 80 }], lastAt: 5 } } }) as { courses: Record<string, { completedAt?: number }> };
+    assert.equal(done.courses["python-for-ai"].completedAt, 5);
     assert.deepEqual(migrateWorkspace({ files: [], drafts: { "Tool calling": "code" } }), { files: [], drafts: { "agents/tool-calling": "code" } });
     const slugs = Object.values(LEGACY_LESSONS).flat();
     assert.equal(new Set(slugs).size, slugs.length);

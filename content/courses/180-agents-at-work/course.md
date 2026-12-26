@@ -10,10 +10,10 @@ tags: Coding agents, Computer use, Multi-agent
 
 ## Which task gives a coding agent the best start?
 
-- [ ] "Make the login better"
-- [ ] "Fix all the bugs you can find"
+- [ ] "Improve the login, write clean code and be very careful"
+- [ ] "Fix all the bugs in src/auth, and add tests where useful"
 - [x] "Login fails after a timeout. Add a failing test, then fix src/auth"
-- [ ] "Be very careful with the login"
+- [ ] "Users say that login is broken. Rewrite src/auth from the start"
 
 > It names the symptom, the place and a check that shows when the work is finished.
 
@@ -21,7 +21,7 @@ tags: Coding agents, Computer use, Multi-agent
 
 - [x] Find out why before you accept it
 - [ ] Merge it, because the tests pass
-- [ ] Delete the other tests too
+- [ ] Raise the number of new tests
 - [ ] Ask the agent whether it is sure
 
 > A weakened test can hide a broken feature. Passing tests count only if the tests still check the right thing.
@@ -29,8 +29,8 @@ tags: Coding agents, Computer use, Multi-agent
 ## A program offers a good API for your task. What should the agent use?
 
 - [ ] Screenshots, because they work everywhere
-- [ ] The mouse only
-- [ ] Two agents that watch the screen
+- [ ] The page structure, because it is exact
+- [ ] Screenshots and the page structure together
 - [x] The API
 
 > One API call can replace many clicks, and every click is another chance to fail. Keep the screen for steps without an API.
@@ -46,8 +46,8 @@ tags: Coding agents, Computer use, Multi-agent
 
 ## A click on "Pay" gives no visible answer. What should the agent do next?
 
-- [ ] Click again at once
-- [ ] Report success
+- [ ] Click again, because the first click failed
+- [ ] Report success, because there was no error
 - [x] Check whether the payment went through
 - [ ] Restart the whole task
 
@@ -56,17 +56,17 @@ tags: Coding agents, Computer use, Multi-agent
 ## Which job suits several agents best?
 
 - [x] Researching ten separate companies
-- [ ] Fixing one small bug
-- [ ] Writing one short poem
+- [ ] Fixing one bug that nobody can explain yet
+- [ ] Rewriting one file in a consistent style
 - [ ] A chain where each step needs the last
 
 > The ten parts do not depend on each other, so workers can do them at the same time.
 
 ## Two workers edit the same file in parallel. What is the main risk?
 
-- [ ] The model forgets its training
-- [ ] The file becomes read-only
-- [ ] They use too few tokens
+- [ ] They read the file too often
+- [ ] One of them has nothing to do
+- [ ] The orchestrator runs out of tokens
 - [x] Their choices do not fit together
 
 > Neither worker sees the decisions of the other. Let one agent write, or give each worker its own files.

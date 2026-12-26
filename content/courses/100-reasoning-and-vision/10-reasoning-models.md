@@ -1,27 +1,64 @@
 ---
 title: Reasoning models
-minutes: 10
+minutes: 8
 keywords: thinking tokens test-time compute o1 R1 self-consistency
 ---
+
+Ask someone for 17 x 24 and allow them no pause: they will guess. A language model that must answer at once is in the same position. Every token gets the same fixed amount of computing, so a hard question gets no more thought than an easy one, unless the model can write more tokens first.
 
 A **reasoning model** writes intermediate steps before it answers. Each step becomes part of the context for the next one, so a hard problem is spread over many small predictions instead of one big jump.
 
 There are two ways to get this:
 
 - **At training time**: reinforcement learning rewards the model when its final answer is right. This works best where answers can be checked, as in maths and code.
-- **At run time**: spend more computing on one question. The simplest way is to ask several times and take the most frequent answer.
+- **At run time**: spend more computing on one question. The simplest way is to ask several times and take the most frequent answer, called **self-consistency**.
 
-You pay for the thinking tokens and you wait for them. Many models let you set how much they think.
+## What thinking costs
+
+You pay for the thinking tokens as output, and you wait for them. Suppose output costs 10 dollars per million tokens:
+
+- A direct answer of 300 tokens costs 0.003 dollars.
+- The same answer after 4,000 tokens of thinking costs 0.043 dollars, about **14 times** as much.
+
+Many models let you set how much they think. Start low, and raise it only where your tests show a gain.
+
+| Task | Extra thinking |
+|---|---|
+| Looking up or copying a fact, sorting messages, rewriting a sentence | rarely pays off |
+| Several rules that affect each other, planning, maths, finding a bug | often pays off |
+| A fact the model does not know | does not help; give it the source |
+
+```check
+You limit the output to 4,000 tokens. The model thinks for 3,800 tokens, and the full answer needs 500. Thinking counts towards the limit. What do you see?
+- [ ] The full answer, because thinking is counted separately
+- [x] An answer that stops in the middle
+- [ ] An error before the model starts
+- [ ] A shorter answer, because the model plans for the limit
+> Only 200 tokens are left for the answer. This looks like a weak model, but the cause is the limit. Check the reason the reply stopped, then raise the limit or lower the amount of thinking.
+```
 
 ## Worked example
 
 A model gets a kind of problem right in 60% of tries. Ask it 5 times and take the majority:
 
-- The majority is right if at least 3 of the 5 answers are right.
+- With at least 3 right answers out of 5, the majority is right.
 - If the tries are independent, that happens in about **68%** of cases.
 - You pay for 5 calls to gain 8 points.
 
 Real tries are not independent, because a model tends to repeat the same mistake. Measure the gain on your own tasks.
+
+```check
+On another kind of yes/no question, the model is right in only 40% of tries. What does a majority vote over 5 tries do?
+- [ ] It raises the score to about 60%, because errors cancel out
+- [ ] It leaves the score at 40%, because voting adds no knowledge
+- [ ] It raises the score to about 48%
+- [x] It lowers the score to about 32%
+> Voting strengthens whatever the model tends to say. Below 50% on a yes/no question, that is the wrong answer: the chance of 3 or more right out of 5 is about 32%. With many possible wrong answers, the errors spread out and voting can still help.
+```
+
+## Prompting a reasoning model
+
+Give the goal, the limits and what a finished answer looks like. Leave out the list of steps, because the model makes its own, and yours may be worse. Asking it to "think step by step" brings little, as it does so anyway.
 
 ## Common mistakes
 
@@ -31,11 +68,19 @@ Real tries are not independent, because a model tends to repeat the same mistake
 
 ## What the research shows
 
-DeepSeek-R1 (2025) learned to check and correct its own steps through reinforcement learning, without people writing the reasoning for it. A study by Anthropic (2025) gave reasoning models hints and looked at whether they admitted using them. In most settings they did so in **fewer than 20%** of the cases where the hint had been used, so the steps do not show everything that led to the answer.
+- Wang et al. (2022) let a large model solve school maths problems many times and took the most frequent answer. The share of right answers rose from 56.5% to 74.4%.
+- DeepSeek (2025) trained a model called R1-Zero with rewards alone, and it learned to check and correct its own steps. For the final R1, the team first added a few thousand worked examples, partly because the text of R1-Zero was hard to read.
+- A study by Anthropic (2025) gave reasoning models hints and looked at whether they admitted using them. They often did so in **fewer than 20%** of the cases where the hint had been used. The steps do not show everything that led to the answer.
+
+# Objectives
+
+- estimate what thinking adds to the cost of a request
+- predict when a majority vote raises the score and when it lowers it
+- find out whether a poor reply was cut off by the output limit
 
 # Exercise
 
-Write `vote(answers)`: return the most frequent answer. If two are equally frequent, return the one that came first.
+Write `vote(answers)`: return the most frequent answer. `answers` has at least one entry, and an entry can be a string or a number. If two are equally frequent, return the one that appears first in the list. Return it with its original type.
 
 ```js starter
 function vote(answers) {
@@ -58,9 +103,17 @@ vote([7]) // => 7
 vote(["x", "y", "z", "z"]) // => "z"
 ```
 
+# Hints
+
+- Count first, then compare the counts. You need two steps.
+- Object keys turn numbers into strings, so `7` would come back as `"7"`. A `Map` keeps the type, and it remembers the order in which entries were added.
+- Go through the entries of the map with a "best so far", and replace it only if the next count is strictly larger. Then the first answer wins a tie.
+
 # Learn more
 
 - video | [Deep Dive into LLMs like ChatGPT](https://www.youtube.com/watch?v=7xTGNNLPyMI&t=8082s) | Andrej Karpathy | From 2:14:42: reinforcement learning, then DeepSeek-R1 at 2:27:47.
 - read | [Understanding Reasoning LLMs](https://magazine.sebastianraschka.com/p/understanding-reasoning-llms) | Sebastian Raschka | Four ways to build a reasoning model.
 - read | [DeepSeek-R1](https://arxiv.org/abs/2501.12948) | DeepSeek-AI, 2025 | Reasoning learned from rewards.
 - read | [Reasoning Models Don't Always Say What They Think](https://arxiv.org/abs/2505.05410) | Chen et al., 2025 | The study with the hints.
+- read | [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171) | Wang et al., 2022 | How much a majority vote can add.
+- read | [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171) | Wang et al., 2022 | How much a majority vote can add.

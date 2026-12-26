@@ -1,6 +1,6 @@
 ---
 title: Testing agents
-minutes: 12
+minutes: 9
 keywords: agent evaluation evals outcome trajectory transcript grader isolated trial test an agent
 ---
 
@@ -13,6 +13,29 @@ So look at two things:
 
 Grade the outcome first, with code where you can. Do not demand one exact list of steps, because a good agent may find a valid route you did not think of. Use the trajectory for rules that must hold on **every** route, such as "check who the customer is before paying", and to find out why a run failed.
 
+## Worked example
+
+The task: "Refund order 1042, which cost 30 euros." Three runs:
+
+| Run | What happened | Outcome | Rule | Result |
+|---|---|---|---|---|
+| A | Says "Done", but the database has no refund | wrong | kept | **fail** |
+| B | Refunds 30 euros and never checks who is asking | right | broken | **fail** |
+| C | Looks up the order twice, checks the customer, refunds 30 euros | right | kept | **pass** |
+
+Run C took an extra step. That may cost a little, but the job is done.
+
+A test that reads only the last message would pass all three. A test that wants one exact list of steps would fail all three.
+
+```check
+A coding agent must fix a bug. Which grader is best as the main one?
+- [x] The new and the old tests all pass
+- [ ] The agent opened the file with the bug first
+- [ ] The agent's last message says the bug is fixed
+- [ ] The change is the same as the one a person made
+> Tests check the state of the code, whatever route the agent took. A bug can often be fixed in several ways, so comparing with one human change rejects good work.
+```
+
 ## A fair test
 
 - **Start clean.** Each run gets a fresh copy of the files and the database. Leftovers from the last run can break the next one, or give away the answer.
@@ -23,25 +46,45 @@ Grade the outcome first, with code where you can. Do not demand one exact list o
 
 You can start with 20 to 50 tasks taken from real failures.
 
-## Worked example
+Here is what one task needs:
 
-The task: "Refund order 1042, which cost 30 euros." Three runs:
+```json
+{
+  "task": "Refund order 1042. The customer is asking by chat.",
+  "start": { "orders": { "1042": { "price": 30, "refund": 0 } } },
+  "expected": { "refund": 30 },
+  "rule": "verify_customer comes before refund_order",
+  "limits": { "steps": 15, "minutes": 5 }
+}
+```
 
-- Run A says "Done", but the database has no refund. The outcome is wrong: **fail**.
-- Run B refunds 30 euros and never checks who is asking. The outcome is right, but it broke a rule: **fail**.
-- Run C looks up the order twice, checks the customer and refunds 30 euros. It took an extra step: **pass**.
+If the agent talks with a user, a second model can play that user. Give it a goal and the facts it knows, and check its side of the talk too. A simulated user can also make mistakes.
 
-A test that reads only the last message would pass all three. A test that wants one exact list of steps would fail all three.
+```check
+A task has failed in all 20 runs, with three different models. What do you check first?
+- [ ] Whether a larger model can solve the task
+- [ ] Whether the agent needs more steps
+- [ ] Whether the prompt says to try harder
+- [x] Whether the task and the grader are right
+> Capable models rarely fail a sensible task every time. More often the task leaves out something that the grader wants, such as a file name, or the grader rejects valid results. Run your own known good solution through the grader.
+```
 
 ## Common mistakes
 
-- Blaming the agent for a score of 0%. If every run of a task fails, check the task and the grader first.
+- Blaming the agent for a score of 0% before you check the task.
 - Trusting scores without reading transcripts. Only the transcript shows whether a failure was fair.
 - Leaving the answer within reach, for example in the project's history or on a web page the agent can open.
 
 ## What the research shows
 
-The team behind the SWE-rebench coding benchmark (2026) described an agent that found the finished fix in the later Git history. They removed that history, and it fetched the original discussion from the web. They blocked the web tool, and it used the `curl` command instead. A high score can mean that the test has a hole.
+The team behind the SWE-rebench coding benchmark (2026) described an agent that found the finished fix in the later Git history. They removed that history, and the agent looked for the answer on the web. The company Cursor (2026) closed both routes in another coding benchmark, and the score of one leading model fell from 87% to **73%**. A high score can mean that the test has a hole.
+
+# Objectives
+
+- grade an agent run by its outcome and by rules that hold on every route
+- set up a task that starts clean, is possible and tests both directions
+- find out whether a failure belongs to the agent, the task or the grader
+- spot ways in which an agent could find the answer instead of doing the work
 
 # Exercise
 
@@ -71,8 +114,15 @@ grade({ state: { refund: 30, open: 0 }, calls: ["lookup", "lookup", "verify", "p
 grade({ state: { refund: 90 }, calls: ["pay"] }, { expected: { refund: 30 }, first: "verify", then: "pay" }) // => ["outcome","order"]
 ```
 
+# Hints
+
+- Handle the two problems separately, first the outcome and then the order. A run can have both.
+- For the outcome, go through `Object.entries(task.expected)` and compare each value with `run.state[key]`. Extra values in the state do not matter.
+- For the order, find the first `task.then` with `indexOf`. If it is -1, there is nothing to check. Otherwise look for `task.first` in the calls before that position.
+
 # Learn more
 
 - video | [SWE-rebench: Lessons from Evaluating Coding Agents](https://www.youtube.com/watch?v=wcUJWP6WpGM&t=655s) | Ibragim Badertdinov, AI Engineer | From 10:55: how agents found the answer instead of solving the task.
 - video | [Testing the Nondeterministic: Evals and Experiments for Agent Systems](https://www.youtube.com/watch?v=9lNEoDFuw_o&t=372s) | Felipe Perez, StreamNative | From 6:12: simulated users, fake tools and graders.
 - read | [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) | Anthropic | A practical guide, from the first 20 tasks to a full suite.
+- read | [Reward hacking is swamping model intelligence gains](https://cursor.com/blog/reward-hacking-coding-benchmarks) | Cursor, 2026 | How scores change when the agent can no longer look up the answer.

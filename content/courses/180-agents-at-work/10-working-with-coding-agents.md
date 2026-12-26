@@ -1,8 +1,10 @@
 ---
 title: Working with coding agents
-minutes: 12
+minutes: 9
 keywords: coding agent Claude Code Codex Cursor Copilot vibe coding plan tests diff code review pull request small changes
 ---
+
+An agent can work for ten minutes, report success, and still hand you a change that breaks something you never mentioned. The way you give the task and check the result prevents most of this.
 
 A **coding agent** reads your project, edits files and runs commands until it thinks the job is done. Two things are hard for it: knowing what you want, and knowing when it has finished. Your work moves to those two places.
 
@@ -13,6 +15,17 @@ A **coding agent** reads your project, edits files and runs commands until it th
 3. **Make tests the finish line.** Without a check, the agent stops when the work looks done. For a bug, ask for a test that fails now and passes after the fix.
 4. **Keep changes small.** One change should do one thing. It is easier to review and easier to undo.
 5. **Read the diff.** The diff shows what changed. The agent's summary only says what it believes it changed.
+
+```check
+You ask for a bug fix. The agent changes the code, then writes a test, and the test passes at once. What is still missing?
+- [ ] A second agent that agrees with the first
+- [ ] A longer summary of the change
+- [ ] A test for every other function in the file
+- [x] Proof that the test fails without the fix
+> A test that would also pass on the old code proves nothing. Undo the fix, or run the test on the old version, and see it fail first.
+```
+
+Put rules that apply to every task, such as the test command and folders that must not change, in the instruction file that your tool reads at the start. Then you do not repeat them.
 
 ## Worked example
 
@@ -35,6 +48,18 @@ Two agents return a diff, and all tests pass in both:
 
 Diff B edited a file you had excluded and removed lines from an old test. Green tests mean little if the tests were weakened. Send it back.
 
+Git shows you these numbers. This command compares your branch with `main`:
+
+```bash
+git diff --stat main
+```
+
+## When to do it yourself
+
+- The change is one line and you know where it goes. Describing it takes longer.
+- You cannot say what "right" means yet. Decide that first, perhaps with a quick prototype that you throw away.
+- Nobody on the team could review the result, for example in code that protects passwords.
+
 ## Common mistakes
 
 - Accepting "all tests pass" without the command and its output.
@@ -46,11 +71,26 @@ Diff B edited a file you had excluded and removed lines from an old test. Green 
 
 **Passing tests is not enough.** In a METR note (2026), project maintainers reviewed 296 AI-written changes. Roughly **half** of those that passed the benchmark's tests would not have been merged, even after allowing for differences between reviewers. The agents had one attempt and no feedback, so the result shows the value of review, not a fixed limit.
 
-**Speed is hard to judge.** METR's 2025 trial had 16 experienced developers do 246 tasks in projects they knew well. With AI they took **19% longer**, but believed they had been 20% faster. In a later study, developers from the first trial took about 18% less time with AI. For newly recruited developers it was only about 4%. Both results are uncertain enough to include no gain at all, and METR calls this data weak, partly because some developers refused to work without AI. So measure your own work.
+**Speed is hard to judge.** METR's 2025 trial had 16 experienced developers do 246 tasks in projects they knew well. With AI they took **19% longer**, but believed they had been 20% faster. In a later study, developers from the first trial took about 18% less time with AI. For newly recruited developers it was only about 4%. Both results are uncertain enough to include no gain at all, and METR calls this data weak, partly because some developers refused to work without AI.
+
+```check
+Your team feels about 30% faster since it started to use an agent. What is the best next step?
+- [ ] Report 30%, because the team knows its own work
+- [x] Time similar tasks with and without the agent
+- [ ] Report 19% slower, because a trial found that
+- [ ] Count the lines of code the agent wrote
+> In the 2025 trial, people felt faster while they were slower, so a feeling is weak evidence. A result from other people and older tools is not yours either. More lines are not more value.
+```
+
+# Objectives
+
+- write a task that a coding agent can finish and check
+- decide from a diff whether to accept a change
+- judge whether AI saves you time without relying on a feeling
 
 # Exercise
 
-Write `reviewDiff(files, allowed, maxLines)`. Each file has `path`, `added` and `removed` (numbers of lines). Return a list of warnings in this order: `"scope"` if any path is not in `allowed`, `"tests"` if a path that contains `.test.` has removed lines, and `"size"` if all added and removed lines together are more than `maxLines`.
+Write `reviewDiff(files, allowed, maxLines)`. Each file has `path`, `added` and `removed` (numbers of lines). Return a list of warnings in this order: `"scope"` if any path is not exactly in `allowed`, `"tests"` if a path that contains `.test.` has removed lines, and `"size"` if all added and removed lines together are more than `maxLines`.
 
 ```js starter
 function reviewDiff(files, allowed, maxLines) {
@@ -76,6 +116,12 @@ reviewDiff([{ path: "price.js", added: 1, removed: 1 }, { path: "price.test.js",
 reviewDiff([{ path: "a.js", added: 60, removed: 40 }], ["a.js"], 100) // => []
 reviewDiff([{ path: "a.js", added: 60, removed: 41 }], ["a.js"], 100) // => ["size"]
 ```
+
+# Hints
+
+- Each warning is a separate yes or no question about the whole list. `some` answers whether at least one file matches.
+- Ask the three questions in the order of the task, and push the word when the answer is yes.
+- For the size, add `added` and `removed` over all files, then compare with `>`. Exactly `maxLines` is still allowed.
 
 # Learn more
 

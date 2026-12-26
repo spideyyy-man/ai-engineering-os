@@ -1,41 +1,104 @@
 ---
 title: Generating text
-minutes: 10
-keywords: temperature top-p sampling KV cache decoding inference
+minutes: 13
+keywords: temperature top-p top-k nucleus sampling greedy KV cache decoding inference
 ---
 
-The model outputs a probability for every token in its vocabulary. We pick one, append it and repeat.
+You ask the same question twice and get two different answers. This is normal. A language model never outputs a sentence. It outputs a probability for every token in its vocabulary, and something outside the model has to pick one. How you pick decides whether the text is dull, lively or nonsense.
 
-- **Temperature** below 1 sharpens the distribution; above 1 flattens it. At 0 we always take the most likely token.
-- **Top-p** keeps the smallest set of tokens whose probabilities add up to `p`, then samples from those.
+## The loop
 
-A **KV cache** stores the keys and values of earlier tokens, so each step only computes the new one. It saves a lot of time and costs memory that grows with the length of the text. Compare settings in the [Model playground](/playground/model).
+1. Run the model on the text so far. It gives a probability for each possible next token.
+2. Pick one token and add it to the text.
+3. Repeat until the model picks its special end token, or a length limit is reached.
 
-## Worked example
+If your answers stop in the middle of a sentence, the length limit came first.
 
-The model gives these probabilities for the next word: "blue" 0.5, "clear" 0.3, "grey" 0.15, "falling" 0.05.
+## Ways to pick
 
-- **Greedy** always writes "blue".
-- **Top-p with p = 0.8** keeps "blue" and "clear" and rescales them to 0.625 and 0.375.
-- **Temperature 0.5** squares the probabilities and rescales them. "blue" rises to about 0.68 and "falling" drops below 0.01.
+The model gives these probabilities for the next word after "The sky is": "blue" 0.5, "clear" 0.3, "grey" 0.15, "falling" 0.05.
+
+- **Greedy** always takes the most likely token: "blue".
+- **Sampling** draws at random, so "grey" comes up in 15% of cases.
+- **Temperature** changes the shape of the distribution before drawing. Below 1 it becomes sharper, above 1 flatter. At 0 it is greedy.
+- **Top-p** keeps the smallest set of likely tokens whose probabilities add up to at least `p`, and drops the rest.
+- **Top-k** keeps a fixed number of tokens, `k`.
+
+| | blue | clear | grey | falling |
+|---|---|---|---|---|
+| Original (temperature 1) | 0.50 | 0.30 | 0.15 | 0.05 |
+| Temperature 0.5 | 0.68 | 0.25 | 0.06 | 0.01 |
+| Temperature 2 | 0.38 | 0.29 | 0.21 | 0.12 |
+| Top-p 0.8 | 0.625 | 0.375 | 0 | 0 |
+
+Temperature divides the model's raw scores before softmax. That has the same effect as raising each probability to the power `1 / temperature` and rescaling:
+
+```python
+import numpy as np
+
+def with_temperature(probs, temperature):
+    p = np.array(probs) ** (1 / temperature)
+    return p / p.sum()
+
+print(with_temperature([0.5, 0.3, 0.15, 0.05], 0.5).round(2))   # [0.68 0.25 0.06 0.01]
+```
+
+Compare settings yourself in the [Model playground](/playground/model).
+
+```check
+The most likely token has a probability of 0.95. You sample with top-p = 0.9 and temperature 1. What can come out?
+- [ ] Any token, but the first one in 95% of cases
+- [ ] The first token in 90% of cases, and others in 10%
+- [x] Only the most likely token
+- [ ] No token, because 0.95 is above the limit
+> The first token alone already reaches 0.9, so the set has only one member. Top-p adapts: it keeps few tokens when the model is sure and many when it is not. Top-k always keeps the same number.
+```
 
 ## Choosing settings
 
-- Extracting data or classifying: temperature 0 or close to it.
-- Brainstorming: a higher temperature, with top-p to cut off the unlikely tail.
+| Task | Start with |
+|---|---|
+| extracting data, classifying, code | temperature 0 or close to it |
+| chat, summaries | the provider's default |
+| ideas, fiction | temperature around 1, with top-p to cut off the unlikely tail |
+
+> [!NOTE]
+> Not every model lets you choose. Some newer hosted models, especially those that think before they answer, reject or ignore temperature and top-p. Check the documentation of your model. With such a model, ask for variety or for short, factual answers in the prompt.
+
+```check
+A model at temperature 0 gives a wrong date for an event. You ask 10 more times. What do you expect?
+- [ ] The right date in most answers, because temperature 0 is the most accurate
+- [x] The same wrong date in nearly every answer
+- [ ] Ten different dates, because the model does not know the answer
+- [ ] No date, because the model now notices its doubt
+> Temperature 0 makes the choice repeatable, not true. If the wrong date has the highest probability, it wins every time. To fix the fact, give the model a source to read.
+```
+
+## The KV cache
+
+Each step needs the keys and values of all earlier tokens. They do not change, so the model stores them in a **KV cache** and computes only the new token's. Without it, every step would process the whole text again.
+
+The price is memory that grows with the text. Take a model with 32 layers that stores 1,024 numbers for the key and 1,024 for the value, per token and layer, at 2 bytes each. That is 32 x 2,048 x 2 = 131,072 bytes, or 128 KB for each token. A chat of 8,000 tokens needs about 1 GB, and so does every other chat running at the same time.
 
 ## Common mistakes
 
-- Expecting identical output at temperature 0. It is much more repeatable, but hosted models can still vary slightly.
-- Changing temperature and top-p together. Change one at a time, or you will not know which one helped.
+- **Expecting identical output at temperature 0.** It is much more repeatable, but hosted models can still vary slightly.
+- **Changing temperature and top-p together.** Change one at a time, or you will not know which one helped.
+- **Using a high temperature to get "smarter" answers.** It gives more varied ones, and more errors.
 
 ## What the research shows
 
-Holtzman et al. (2019) found that always aiming for the most likely text makes output bland and repetitive, even with a good model. Their fix was to sample only from the likeliest group of tokens, which is what top-p does today.
+Holtzman et al. (2019) found that always aiming for the most likely text makes long passages bland and repetitive, even with a good model. Their fix was to sample only from the likeliest group of tokens, which is what top-p does today.
+
+# Objectives
+
+- compute the effect of temperature and top-p on a small distribution
+- choose sampling settings for a task
+- estimate the memory a KV cache needs
 
 # Exercise
 
-Write `topP(probs, p)`. Keep the most likely tokens until their probabilities add up to at least `p`, set the rest to 0, and rescale so the result adds up to 1. Always keep at least one token.
+Write `topP(probs, p)`. Go through the tokens from most to least likely and keep them until their probabilities add up to at least `p`. Set the rest to 0, and rescale so that the result adds up to 1. The result keeps the original order. Always keep at least one token, even if `p` is 0. If two tokens are equally likely, take the one that comes first.
 
 ```js starter
 function topP(probs, p) {
@@ -59,10 +122,17 @@ function topP(probs, p) {
 
 ```js checks
 topP([0.25, 0.5, 0.25], 0.5) // => [0,1,0]
+topP([0.25, 0.5, 0.25], 0.75).map((x) => Number(x.toFixed(3))) // => [0.333,0.667,0]
 topP([0.125, 0.5, 0.25, 0.125], 0.75).map((x) => Number(x.toFixed(3))) // => [0,0.667,0.333,0]
 topP([0.5, 0.25, 0.25], 1) // => [0.5,0.25,0.25]
 topP([0.25, 0.75], 0) // => [0,1]
 ```
+
+# Hints
+
+- Sorting the probabilities themselves loses their places. Sort the positions 0, 1, 2… by their probability instead.
+- Start with a result full of zeros. Fill in one kept token at a time, and keep a running total.
+- Check the total *before* you add the next token, and stop if it has reached `p`. The first token is always added. At the end, divide everything by the total.
 
 # Learn more
 

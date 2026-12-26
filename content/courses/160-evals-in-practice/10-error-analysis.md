@@ -1,31 +1,70 @@
 ---
 title: Error analysis
-minutes: 12
+minutes: 9
 keywords: error analysis traces failure modes labelling labeling
 ---
 
-Public benchmarks compare general models. They are like a school exam: a good score is a good sign, but it does not tell you whether someone can do *your* job. For your product, you need tests about your own tasks.
+Your assistant scores "87% helpful" on a dashboard. Users still complain, and nobody can say what to fix. The number was made for assistants in general. Your failures are your own.
 
-Do not start with a ready-made "hallucination score". Start with **error analysis**: read what your system really did, and write down what went wrong.
+Public benchmarks have the same limit. They are like a school exam: a good score is a good sign, but it does not tell you whether someone can do *your* job.
 
-1. **Collect traces.** A trace is the full record of one request: the input, each step and tool call, and the answer.
+So do not start with a ready-made "hallucination score". Start with **error analysis**: read what your system really did, and write down what went wrong.
+
+## The four steps
+
+1. **Collect traces.** A **trace** is the full record of one request: the input, each step and tool call, and the answer.
 2. **Take notes.** For each trace, decide pass or fail. For a fail, describe the first thing that went wrong.
 3. **Group the notes** into a short list of failure types. A model can help you group them, but check its groups.
 4. **Count.** Fix the most common or most harmful type first.
 
+Why the **first** thing? Errors cause other errors. If a search returned the wrong document, the wrong answer that follows is not a second problem.
+
+Write what you see, not what you think the cause is. "Offered Tuesday, but the calendar shows Tuesday full" is a useful note. "Hallucination" is not.
+
+```check
+An assistant looks up the wrong customer. Then it quotes a wrong price, and then it sends the quote in the wrong language. What do you note?
+- [ ] Wrong price, because that costs the most money
+- [x] Wrong customer, because the rest may follow from it
+- [ ] All three, so that no failure is missed
+- [ ] Hallucination, because that word covers all three
+> The price and the language probably belong to the other customer. Fix the lookup, and see what is left the next time you read. Counting all three makes one problem look like three.
+```
+
+## Which traces to read
+
+- **A random sample** shows how often each failure happens.
+- **Suspicious traces** show failures faster: thumbs down, very long runs, users who asked the same thing again.
+
+Use both, and keep them apart. Counts from suspicious traces say nothing about how common a failure is. If you have no users yet, write varied requests yourself and run them.
+
 ## When to stop reading
 
-Stop when new traces no longer show new kinds of failure. Researchers who study interviews call this **saturation**. It often comes sooner than people expect. A few dozen traces already give you things to fix, and the guide below recommends reading at least 100.
+Stop when new traces no longer show new kinds of failure. Researchers who study interviews call this **saturation**. A few dozen traces already give you things to fix, and the guide below recommends reading at least 100.
 
 ## Worked example
 
 You read 40 traces of a support assistant. 26 pass and 14 fail:
 
-- wrong date format: 7
-- did not offer to pass the user to a person: 4
-- invented a refund rule: 3
+| Failure type | Count | Share of failures |
+|---|---|---|
+| Wrong date format | 7 | 50% |
+| Did not offer to pass the user to a person | 4 | 29% |
+| Invented a refund rule | 3 | 21% |
 
 A generic score would have told you "65% good". The list tells you what to do. The date bug is half of all failures and is a small fix in code. The invented rule is less common, but it can cost money, so it may deserve to go first.
+
+```check
+You fix the date format, and nothing else changes. What pass rate do you expect on similar traces?
+- [ ] 65%, because the other failures are still there
+- [ ] 100%, because the main cause is gone
+- [x] About 82%, because 7 more of 40 traces now pass
+- [ ] 50%, because half of the failures are gone
+> 26 + 7 = 33 of 40, or 82.5%. This is an upper guess: some of these traces may have had a second problem behind the first. That is why you read again after a fix.
+```
+
+## Fix first, then measure
+
+Not each failure needs an eval. If the prompt never said which date format to use, say it. Build a check for failures that remain after the obvious fix, or that would be bad if they came back.
 
 ## Who should do the reading
 
@@ -39,9 +78,16 @@ Make it easy for them. Show an email as an email and a chart as a chart, with a 
 - Leaving the labels to people who do not know the subject.
 - Reading traces only once. Do it again after each large change.
 
+# Objectives
+
+- turn a pile of traces into a short, counted list of failure types
+- write a note that says what went wrong first, without guessing the cause
+- choose what to fix first from how often and how badly it fails
+- decide when you have read enough
+
 # Exercise
 
-`traces` is a list with the failure types noted for each trace. An empty list means the trace passed. Write `topFailures(traces)`, which returns `[type, count]` pairs, the most common first. Sort equal counts by name.
+`traces` is a list with the failure types noted for each trace. An empty list means the trace passed. No trace has the same type twice. Write `topFailures(traces)`, which returns `[type, count]` pairs, the most common first. Sort equal counts by name, from a to z.
 
 ```js starter
 function topFailures(traces) {
@@ -63,6 +109,12 @@ topFailures([["date"], [], ["tone", "date"], ["tone"], ["date"]]) // => [["date"
 topFailures([["refund"], ["handoff"]]) // => [["handoff",1],["refund",1]]
 topFailures([[], []]) // => []
 ```
+
+# Hints
+
+- You need one flat list of all failure types before you can count. `traces.flat()` gives you that, and empty lists disappear.
+- For each type, take the current count or 0, and add 1: `counts[type] ?? 0`.
+- The sort function compares the counts first. If they are equal, the difference is 0, so `||` can go on to compare the names.
 
 # Learn more
 

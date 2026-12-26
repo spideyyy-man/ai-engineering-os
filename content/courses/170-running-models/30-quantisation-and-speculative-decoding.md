@@ -1,14 +1,14 @@
 ---
 title: Quantisation and speculative decoding
-minutes: 10
+minutes: 9
 keywords: quantization 4-bit int8 GPTQ draft model faster
 ---
 
-Two ideas make a model cheaper to run without training it again.
+The model you want may be too large for your GPU, or it may write too slowly. Two ideas help without training it again: one makes it smaller, and the other makes it write faster.
 
 **Quantisation** stores numbers with fewer bits. Divide each weight by a **scale**, round to a whole number, and keep the scale to undo it later. The model gets smaller, and often faster, because less data moves through memory.
 
-**Speculative decoding** uses a small, fast model to guess the next few tokens. The large model checks all the guesses in one step, keeps those it agrees with, and corrects the first wrong one. With the right method the output follows exactly the large model's own probabilities: you gain speed, not a different answer.
+**Speculative decoding** uses a small, fast model to guess the next few tokens. The large model checks all the guesses in one step, keeps those it accepts, and replaces the first wrong one. If all are right, it adds one more token of its own. With the right method the output follows exactly the large model's own probabilities: you gain speed, not a different answer.
 
 ## Worked example: quantisation
 
@@ -18,11 +18,57 @@ Store `[-1.0, 0.2, 0.6]` in 4 bits, using whole numbers from -7 to 7:
 - Dividing gives -7, 1.4 and 4.2. Rounding gives **-7, 1 and 4**.
 - Restored: -1.0, 0.143 and 0.571. The largest error is about 0.06.
 
-One very large weight would raise the scale and make all the others less exact. That is why real methods use a separate scale for each small group.
+```python
+values = [-1.0, 0.2, 0.6]
+scale = max(abs(v) for v in values) / 7
+stored = [round(v / scale) for v in values]
+print(stored)                                # [-7, 1, 4]
+print([round(q * scale, 3) for q in stored]) # [-1.0, 0.143, 0.571]
+```
+
+```check
+A group of weights is stored in the same 4-bit way. Its largest value is 7.0, and another weight is 0.4. What does 0.4 become after restoring?
+- [ ] 0.4
+- [x] 0
+- [ ] 1.0
+- [ ] 0.057
+> The scale is 7.0 / 7 = 1. So 0.4 / 1 rounds to 0, and the weight is lost. The answer 0.057 is 0.4 / 7, which divides by the number of levels and forgets the scale.
+```
+
+One very large weight would raise the scale and make all the others less exact. That is why real methods often use a separate scale for each small group of weights.
 
 ## Worked example: speculation
 
 The small model guesses 4 tokens. The large model agrees with the first 3 and corrects the fourth. One step of the large model produced **4 tokens instead of 1**. If the first guess is already wrong, you still get 1 token, but the guessing was wasted.
+
+```check
+The small model guesses 5 tokens. The large model accepts the first and rejects the second. How many tokens does this step add to the answer?
+- [ ] 1
+- [ ] 4
+- [x] 2
+- [ ] 5
+> One accepted guess plus the large model's replacement for the second. Guesses 3 to 5 are dropped, because they continued from a wrong token.
+```
+
+How often guesses are accepted decides the gain. If each guess is accepted with the same independent chance, the average for 4 guesses is:
+
+| Chance that a guess is accepted | Tokens per step of the large model |
+|---|---|
+| 50% | 1.9 |
+| 80% | 3.4 |
+| 90% | 4.1 |
+
+The real speed-up is smaller, because the small model also takes time.
+
+## Which one to use
+
+| Problem | Try first |
+|---|---|
+| The model does not fit in memory | Quantisation |
+| One user waits too long for each token | Speculative decoding |
+| Many users, and the GPU is already busy | Batching and quantisation |
+
+Speculative decoding needs extra memory for the small model, so it does not help a model that barely fits.
 
 ## Common mistakes
 
@@ -31,11 +77,17 @@ The small model guesses 4 tokens. The large model agrees with the first 3 and co
 
 ## What the research shows
 
-GPTQ (Frantar et al., 2022) reduced models with 175 billion parameters to **3 or 4 bits** per weight in about four GPU hours, with very little loss in accuracy. Leviathan et al. (2022) made a large model **2 to 3 times faster** with speculative decoding and identical outputs.
+GPTQ (Frantar et al., 2022) reduced models with 175 billion parameters to **3 or 4 bits** per weight in about four GPU hours, with very little loss in accuracy. Leviathan et al. (2022) made an 11-billion-parameter model **2 to 3 times faster** with speculative decoding, without changing its output.
+
+# Objectives
+
+- quantise a short list of numbers by hand and find the error
+- predict how many tokens one speculative step produces
+- choose between quantisation, speculation and batching for a given problem
 
 # Exercise
 
-Write `quantise(values, bits)`. The largest whole number is `2 ** (bits - 1) - 1`, and the scale maps the largest absolute value to it. Return the rounded whole numbers.
+Write `quantise(values, bits)`. The largest whole number is `2 ** (bits - 1) - 1`, and the scale maps the largest absolute value to it. Return the whole numbers, rounded with `Math.round`. If every value is 0, return only zeros. The list is never empty.
 
 ```js starter
 function quantise(values, bits) {
@@ -59,6 +111,12 @@ quantise([-1, 0.2, 0.6], 8) // => [-127,25,76]
 quantise([0, 0], 4) // => [0,0]
 quantise([10, 0.2, 0.6], 4) // => [7,0,0]
 ```
+
+# Hints
+
+- Find the largest absolute value first. `Math.abs` removes the sign.
+- Each result is the value divided by the largest, times `top`, rounded.
+- Dividing by a largest value of 0 gives `NaN`, so handle that case before you divide.
 
 # Learn more
 

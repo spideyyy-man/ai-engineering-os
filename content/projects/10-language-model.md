@@ -29,7 +29,7 @@ Build one attention head with a causal mask, then several heads side by side.
 
 Add the feed-forward network, normalisation, residual connections and position information. Start with 2 blocks.
 
-> Done when: Before training, the loss is close to log(number of different characters).
+> Done when: Before training, the loss is close to the natural logarithm of the number of different characters. For 65 characters, that is about 4.17.
 
 ## Overfit one batch
 
