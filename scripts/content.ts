@@ -56,7 +56,7 @@ if (command === "new-lesson") {
     mkdirSync(dir);
     create(join(dir, "course.md"), courseTemplate(title));
     create(join(dir, "10-first-lesson.md"), lessonTemplate("First lesson"));
-    console.log(`\nAdd it to the roadmap in src/lib/content/roadmap.ts, then see it with: npm run dev\nhttp://localhost:3000/courses/${slug}`);
+    console.log(`\nGive it a subject in src/lib/stages.ts, then see it with: npm run dev\nhttp://localhost:3000/courses/${slug}`);
 }
 
 try {

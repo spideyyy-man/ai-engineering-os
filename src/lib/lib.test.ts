@@ -7,6 +7,8 @@ import { LEGACY_LESSONS } from "./content/legacy-lessons.ts";
 import { ContentError, parseCheck, parseLesson } from "./content/parse.ts";
 import { courseQuestions } from "./content/questions.ts";
 import { ROADMAP } from "./content/roadmap.ts";
+import { ROADMAPS } from "./content/roadmaps.ts";
+import { STAGES } from "./stages.ts";
 import { EXAMPLE_NOTE, lessonTemplate } from "./content/templates.ts";
 import { crumbs } from "./crumbs.ts";
 import { activeCourses, minutesByDay, suggestCourse } from "./home.ts";
@@ -216,8 +218,10 @@ test("mistakes in a lesson file are explained", () => {
     assert.throws(() => parseCheck("Question?\n- [x] a\n- [ ] a\n> why"), /same option twice/);
 });
 
-test("every course is on the roadmap", () => {
-    assert.deepEqual(new Set(ROADMAP.flatMap((n) => n.course ?? [])), new Set(COURSES.map((c) => c.slug)));
+test("every course has one subject, and the roadmaps name real courses", () => {
+    const slugs = COURSES.map((c) => c.slug);
+    assert.deepEqual(Object.values(STAGES).flat().sort(), slugs.toSorted());
+    for (const slug of [...ROADMAP.flatMap((n) => n.course ?? []), ...ROADMAPS.flatMap((r) => r.courses.map((c) => c.slug))]) assert.ok(slugs.includes(slug), slug);
     ROADMAP.forEach((n, i) => n.requires.forEach((id) => assert.ok(ROADMAP.slice(0, i).some((m) => m.id === id), `${n.id} is listed before ${id}, which it requires`)));
 });
 

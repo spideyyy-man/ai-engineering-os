@@ -3,7 +3,7 @@
 /* ============================================================
    AI Engineering OS: theme tokens and base styles.
    The picture language is the array: grids of coloured cells, cold for low and warm for high.
-   Cobalt is for the main action. Each stage of the roadmap has its own colour, used wherever it appears.
+   Cobalt is for the main action. Each subject has its own colour, used wherever it appears.
    ============================================================ */
 
 /* -------- CSS Custom Properties (Light) -------- */
@@ -51,7 +51,7 @@
   --destructive-text: 0 84% 40%;
   --info-text: 217 91% 44%;
 
-  /* Stages of the roadmap (lib/stages.ts). -text has at least 4.5:1 on the background */
+  /* Subjects of the catalogue (lib/stages.ts). -text has at least 4.5:1 on the background */
   --stage-foundations: 187 85% 43%;
   --stage-deep-learning: 16 92% 58%;
   --stage-llm-applications: 42 98% 52%;

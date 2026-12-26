@@ -134,4 +134,4 @@ Put it right after the text or worked example it belongs to; the first values ma
 5. **Simple words.** Short sentences. Explain a term the first time.
 6. **Honest claims.** Give a source for research findings. Leave out numbers you cannot source, and say when something may change.
 
-`npm test` checks that every solution passes, every starter fails and every course is on the roadmap.
+`npm test` checks that every solution passes, every starter fails and every course has a subject in `src/lib/stages.ts`.
