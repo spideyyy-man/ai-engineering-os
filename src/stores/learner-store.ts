@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { CATALOG } from "@/lib/content/generated/catalog";
 import { reviewCard, type Card } from "@/lib/review";
 import { migrateLearner } from "@/lib/migrate";
-import { dayKey, type Activity, type CourseProgress } from "@/lib/progress";
+import { dayKey, withCompletion, type Activity, type CourseProgress } from "@/lib/progress";
 
 interface LearnerState {
     name: string;
@@ -39,6 +40,11 @@ interface LearnerState {
 
 const emptyCourse: CourseProgress = { lessons: [], scores: [], lastAt: 0 };
 
+const save = (slug: string, progress: CourseProgress) => {
+    const course = CATALOG.find((c) => c.slug === slug);
+    return course ? withCompletion(course, progress) : progress;
+};
+
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** What the learner has done, saved in this browser. */
@@ -62,7 +68,7 @@ export const useLearnerStore = create<LearnerState>()(
                     if (course.lessons.includes(lesson)) return s;
                     const at = Date.now();
                     return {
-                        courses: { ...s.courses, [slug]: { ...course, lessons: [...course.lessons, lesson], lastAt: at } },
+                        courses: { ...s.courses, [slug]: save(slug, { ...course, lessons: [...course.lessons, lesson], lastAt: at }) },
                         activities: [...s.activities, { at, kind: "lesson", label: title, minutes }],
                     };
                 }),
@@ -72,7 +78,7 @@ export const useLearnerStore = create<LearnerState>()(
                     const course = s.courses[slug] ?? emptyCourse;
                     const at = Date.now();
                     return {
-                        courses: { ...s.courses, [slug]: { ...course, scores: [...course.scores, { at, score }], lastAt: at } },
+                        courses: { ...s.courses, [slug]: save(slug, { ...course, scores: [...course.scores, { at, score }], lastAt: at }) },
                         cards: { ...s.cards, ...Object.fromEntries(results.map((r) => [r.id, reviewCard(s.cards[r.id], r.correct, at)])) },
                         activities: [...s.activities, { at, kind: "quiz", label: `${title} quiz`, minutes: 5 }],
                     };

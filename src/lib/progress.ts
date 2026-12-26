@@ -14,6 +14,8 @@ export interface CourseProgress {
     lessons: string[];
     scores: { at: number; score: number }[];
     lastAt: number;
+    /** When the course was first completed. It stays completed when lessons are added later. */
+    completedAt?: number;
 }
 
 export type CourseStatus = "new" | "started" | "completed";
@@ -47,8 +49,12 @@ export const nextLesson = <L extends { slug: string }>(course: { lessons: L[] },
 
 export function courseStatus(course: WithLessons, progress?: CourseProgress): CourseStatus {
     if (!progress) return "new";
-    return !nextLesson(course, progress) && bestScore(progress) >= PASS_SCORE ? "completed" : "started";
+    return progress.completedAt || (!nextLesson(course, progress) && bestScore(progress) >= PASS_SCORE) ? "completed" : "started";
 }
+
+/** Remembers the moment a course is completed. */
+export const withCompletion = (course: WithLessons, progress: CourseProgress): CourseProgress =>
+    !progress.completedAt && courseStatus(course, progress) === "completed" ? { ...progress, completedAt: progress.lastAt } : progress;
 
 export const lessonPercent = (course: WithLessons, progress?: CourseProgress) =>
     Math.round((100 * finishedLessons(course, progress)) / course.lessons.length);

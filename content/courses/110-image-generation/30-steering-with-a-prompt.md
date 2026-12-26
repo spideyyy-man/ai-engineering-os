@@ -1,12 +1,16 @@
 ---
 title: Steering with a prompt
-minutes: 10
+minutes: 8
 keywords: classifier-free guidance scale CFG negative prompt text-to-image conditioning
 ---
 
-So far the model draws *something* realistic. To make it draw what you want, the prompt becomes vectors, and the network receives them at every step, usually through **cross-attention**: the image parts ask, and the words answer.
+You ask for "a cat in a blue hat" and get a lovely cat without a hat. The image is realistic, so the model has done most of its job. It just did not take your words seriously enough. This lesson shows how a prompt enters the process, and the setting that controls how hard it pulls.
 
-That alone is often too weak. The model can make a realistic picture and quietly ignore half of the prompt. **Classifier-free guidance** fixes this by asking twice:
+First, the prompt becomes vectors, and the network receives them at every step. In Stable Diffusion this happens through **cross-attention**: the image parts ask, and the words answer. Some newer models put image and text in one sequence, so that each can attend to the other.
+
+## Asking twice
+
+That alone is often too weak. **Classifier-free guidance** strengthens it by asking twice:
 
 - once **with** the prompt,
 - once **without** it.
@@ -29,25 +33,59 @@ For one value, the network predicts 0.2 without the prompt and 0.5 with it:
 - Scale 1 gives 0.5: ordinary conditioning.
 - Scale 7.5 gives 0.2 + 7.5 x 0.3 = **2.45**: far past both, in the direction of the prompt.
 
-Each step now needs two predictions. An image with 30 steps takes **60** of them, which is why some newer models are trained to need fewer steps or no second pass.
+```check
+You set the scale to 1 and write "blurry" as the negative prompt. What does the negative prompt do?
+- [ ] It works at full strength, because 1 means 100%
+- [ ] It makes the image blurry, because the word is now used
+- [x] Nothing, because it cancels out of the formula
+- [ ] It works at half strength, together with the main prompt
+> With scale 1 the formula is negative + (prompt - negative), which is just the prediction for the prompt. A negative prompt needs a scale above 1. Many programs even skip the second prediction at scale 1.
+```
+
+Each step now needs two predictions. An image with 30 steps takes **60** of them. That is why some models are trained to copy the guided result in a single pass, and others to need only a few steps. In such models a negative prompt often has no effect, so read the model's page.
+
+```check
+Model A uses 30 steps with guidance. Model B was trained to need 4 steps and only one prediction in each. If one prediction takes the same time in both, how much faster is B?
+- [ ] 4 times
+- [ ] 7.5 times
+- [x] 15 times
+- [ ] 30 times
+> A needs 30 x 2 = 60 predictions and B needs 4. Counting only the steps gives 7.5 and misses the second prediction.
+```
 
 ## Choosing a scale
 
-For Stable Diffusion, 7 to 8.5 is a common choice. Lower values give more variety and follow the prompt less. Very high values give harsh colours and images that look alike. Other models use other ranges, so start from the documented default.
+For Stable Diffusion, 7 to 8.5 is a common choice. Other models use other ranges, so start from the documented default.
+
+| Scale | Effect |
+|---|---|
+| Too low | varied images that follow the prompt loosely |
+| About right | follows the prompt and looks natural |
+| Too high | harsh colours, and images that look alike |
+
+Papers sometimes write the formula differently, so that their 0 is the 1 used here. Check which version a program means before you copy a number.
+
+To find a good value, fix the seed and create the same image with 4 or 5 scales side by side. Change nothing else.
 
 ## Common mistakes
 
 - Raising the scale to repair an unclear prompt. Say what should be in the picture first.
-- Writing "no people" in the main prompt. The word "people" can bring them in. Put it in the negative prompt, if the model has one.
+- Writing "no people" in the main prompt. The word "people" can bring them in. Put "people" in the negative prompt, if the model has one.
 - Publishing results without checks. Look at text and hands, and at whether the image copies a real person or a brand. Label generated images where people could be misled.
 
 ## What the research shows
 
 Ho and Salimans (2022) showed that this mix of two predictions trades variety for quality, much as a low temperature does for text. Before that, the same effect needed a separately trained image classifier.
 
+# Objectives
+
+- compute a guided prediction for any scale
+- predict what a scale of 0, 1 or a very high value does to an image
+- count the network runs an image costs with and without guidance
+
 # Exercise
 
-Write `guide(without, withPrompt, scale)`. For each value, start from the prediction without the prompt and add `scale` times the difference that the prompt makes.
+Write `guide(without, withPrompt, scale)`. The first two are arrays of the same length: the predictions without and with the prompt. For each value, start from the prediction without the prompt and add `scale` times the difference that the prompt makes. Return a new array.
 
 ```js starter
 function guide(without, withPrompt, scale) {
@@ -68,8 +106,16 @@ guide([1, 2], [3, 1], 1) // => [3,1]
 guide([4, 0], [4, 1], 8) // => [4,8]
 ```
 
+# Hints
+
+- Scale 0 must return the first array and scale 1 the second. Use these two cases to test your formula.
+- The difference that the prompt makes is `withPrompt[i] - without[i]`.
+- Use `without.map((x, i) => …)`, so you have the value and the position you need for the other array.
+
 # Learn more
 
 - video | [But how do AI images and videos actually work?](https://www.youtube.com/watch?v=iv-5mZ_9CPY&t=1665s) | Welch Labs for 3Blue1Brown | From 27:45: why the prompt alone is not enough, and how guidance helps.
 - read | [Stable Diffusion with Diffusers](https://huggingface.co/blog/stable_diffusion) | Hugging Face | Seeds, steps and guidance scale in code.
 - read | [Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598) | Ho and Salimans, 2022 | The paper behind the guidance scale.
+- read | [Scaling Rectified Flow Transformers](https://arxiv.org/abs/2403.03206) | Esser et al., 2024 | The design behind Stable Diffusion 3, where words and image parts attend to each other.
+- read | [Scaling Rectified Flow Transformers](https://arxiv.org/abs/2403.03206) | Esser et al., 2024 | The design behind Stable Diffusion 3, where words and image parts attend to each other.

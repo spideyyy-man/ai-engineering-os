@@ -1,24 +1,50 @@
 ---
 title: Vectors and matrices
-minutes: 10
-keywords: linear algebra dot product matrix multiplication
+minutes: 11
+keywords: linear algebra dot product matrix multiplication cosine similarity unit vector
 ---
 
-A **vector** is a list of numbers, such as `[3, 4]`. A **matrix** is a table of numbers. Models store their knowledge in matrices and pass vectors through them.
+How does a program know that "puppy" is closer in meaning to "dog" than to "invoice"? Models answer by turning words into lists of numbers and comparing the lists. That comparison, and almost everything else a model computes, comes down to two operations: the dot product and matrix multiplication.
 
-The **dot product** multiplies two vectors position by position and adds the results: `[1, 2] · [10, 1] = 10 + 2 = 12`. It is large when the vectors point the same way, and 0 when they are at right angles.
+A **vector** is a list of numbers, such as `[3, 4]`. You can picture it as an arrow with a length and a direction. A **matrix** is a table of numbers. Models store what they have learned in matrices and pass vectors through them.
+
+## The dot product
+
+Multiply two vectors position by position and add the results:
+
+`[1, 2] · [10, 1] = 1 x 10 + 2 x 1 = 12`
+
+The sign tells you how the directions relate: positive when they roughly agree, 0 when they are at a right angle, negative when they point away from each other.
+
+The size also depends on the **length** of the vectors. The length of `[3, 4]` is `sqrt(9 + 16) = 5`. To compare directions only, divide each vector by its length first. That gives a **unit vector**, with length 1. The dot product of two unit vectors is their **cosine similarity**, from -1 to 1.
+
+```check
+a = [1, 0], b = [0.9, 0.1] and c = [10, 10]. Which one is more similar to a?
+- [ ] c by dot product and by cosine similarity
+- [x] c by dot product, but b by cosine similarity
+- [ ] b by dot product, but c by cosine similarity
+- [ ] b by dot product and by cosine similarity
+> The dot products are 0.9 for b and 10 for c, because c is long. The cosines are about 0.99 for b and 0.71 for c, because b points almost the same way as a.
+```
+
+## Matrix times vector
 
 Multiplying a matrix by a vector takes the dot product of **each row** with the vector. So a matrix turns one vector into another, often of a different length.
 
 ```python
+import numpy as np
 W = np.array([[1, 2], [3, 4], [5, 6]])  # shape (3, 2)
 x = np.array([10, 1])                   # shape (2,)
 print(W @ x)                            # [12 34 56]
 ```
 
+The first result is the dot product from above. In a neural network, the numbers in `W` are the **weights**: training changes them until the results are useful.
+
 ## The shape rule
 
 `(a, b) @ (b, c)` gives `(a, c)`. The inner sizes must match, and they disappear. If you remember one rule from linear algebra, take this one.
+
+Each number in the result is one dot product: a row of the first matrix with a column of the second.
 
 ## Worked example
 
@@ -26,14 +52,30 @@ A layer turns 2 numbers into 3, and you have a batch of 100 inputs:
 
 - The inputs have shape `(100, 2)` and the weights `(2, 3)`.
 - `inputs @ weights` has shape `(100, 3)`: one row of 3 results for each input.
-- It takes 100 x 3 dot products of length 2, so 600 multiplications.
+- That is 100 x 3 dot products of length 2, so 600 multiplications.
 
-The length of `[3, 4]` is `sqrt(9 + 16) = 5`. Divide a vector by its length and you get a **unit vector** with the same direction.
+Here the inputs are rows, so they come first. In `W @ x` above, the input came second. Both styles are used, and the shape rule tells you which one you are looking at.
+
+```check
+inputs has shape (100, 768) and you want 10 scores for each input. Which weights and order work?
+- [x] inputs @ weights, with weights of shape (768, 10)
+- [ ] weights @ inputs, with weights of shape (768, 10)
+- [ ] inputs @ weights, with weights of shape (10, 768)
+- [ ] inputs * weights, with weights of shape (100, 10)
+> (100, 768) @ (768, 10) gives (100, 10). In the other @ options the inner sizes do not match, and * does not combine rows with columns.
+```
 
 ## Common mistakes
 
-- Using `*` for `@`. In NumPy, `*` multiplies position by position, and broadcasting can hide the error.
-- Changing the order. `A @ B` and `B @ A` are usually different, and often only one of them is allowed.
+- **Using `*` for `@`.** In NumPy, `*` multiplies position by position, and broadcasting can hide the error.
+- **Changing the order.** `A @ B` and `B @ A` are usually different, and often only one of them is allowed.
+- **Comparing raw dot products when lengths vary.** A long vector can win by its length alone. Use unit vectors when only the direction should count.
+
+# Objectives
+
+- compute a dot product and a matrix-vector product by hand
+- predict the shape of `A @ B`, or say that it is not allowed
+- decide when to compare vectors by cosine similarity
 
 # Exercise
 
@@ -58,6 +100,12 @@ matmul([[1, 0], [0, 1]], [[5, 6], [7, 8]]) // => [[5,6],[7,8]]
 matmul([[1, 2, 3]], [[4], [5], [6]]) // => [[32]]
 matmul([[1, 2]], [[1, 2]]) // => null
 ```
+
+# Hints
+
+- Check the sizes first: the length of a row in `a` must equal the number of rows in `b`.
+- The result has one row for each row of `a`, and one column for each column of `b`.
+- For one position, go along the row of `a` and down the column of `b` together. The numbers of that column are `b[0][col]`, `b[1][col]` and so on.
 
 # Learn more
 

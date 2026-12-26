@@ -15,9 +15,9 @@ Choose something you can grade in code, such as sorting messages into 5 labels.
 
 ## Build the data
 
-Collect 300 to 1,000 examples. Remove duplicates, and hold out 100 for the final test.
+Collect 300 to 1,000 examples. Remove duplicates. Hold out 100 for the final test and about 50 more for validation during training.
 
-> Done when: No test example, or close copy of one, is in the training data.
+> Done when: No test example, or close copy of one, is in the training or validation data.
 
 ## Set the baseline
 
@@ -27,7 +27,7 @@ Test the original model with your best prompt, with and without examples.
 
 ## Train an adapter
 
-Start with rank 8. Watch the loss on a small validation set and stop when it no longer improves.
+Start with rank 8. Watch the loss on the validation set and stop when it no longer improves.
 
 > Done when: You have loss curves and a saved adapter.
 

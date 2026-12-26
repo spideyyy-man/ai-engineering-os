@@ -1,8 +1,10 @@
 ---
 title: When to build an agent
-minutes: 10
+minutes: 9
 keywords: agent or workflow checklist decide cost autonomy multi-agent
 ---
+
+Teams often build an agent because the task feels important, and then find that a simple script would have been cheaper, faster and easier to trust.
 
 An agent chooses its own steps. That freedom costs tokens and time, and makes errors harder to predict. Barry Zhang of Anthropic suggests four questions before you build one:
 
@@ -11,9 +13,29 @@ An agent chooses its own steps. That freedom costs tokens and time, and makes er
 - **Can the model do the hard parts?** Test each critical skill first. If one is weak, make the task smaller.
 - **Are errors cheap and easy to notice?** If not, give the agent read-only access or let a person approve its actions.
 
-Writing code passes all four: the path is unclear, the result is valuable, models are good at it, and tests show whether it works.
+Here are four tasks with these questions:
 
-If you do build one, start with three parts only: an **environment**, a set of **tools** and a **system prompt**. Optimise after it behaves well.
+| Task | Path unclear? | Errors easy to notice? | Build |
+|---|---|---|---|
+| Fix a bug, with tests | yes | yes | An agent |
+| Turn invoices into JSON | no | yes | One model call per invoice |
+| Answer a question with company documents | mostly no | partly | A workflow: search, then answer |
+| Move money between accounts | no | too late | A workflow with approval |
+
+Writing code passes all four questions: the path is unclear, the result is valuable, models are good at it, and tests show whether it works.
+
+```check
+A legal team wants every new contract checked for the same 12 clauses. The work is very valuable. What should you build first?
+- [ ] An agent, because the task is valuable
+- [ ] An agent for each clause, with one that leads them
+- [x] A workflow that checks the 12 clauses one by one
+- [ ] An agent with a very strict system prompt
+> The steps are known: 12 checks, the same each time. Value alone does not call for an agent. It is one of four questions, and the first one already gives the answer.
+```
+
+## Start small
+
+If you do build one, start with three parts only: an **environment**, a set of **tools** and a **system prompt**. The environment is what the agent acts on, such as a code folder or a browser. Optimise after it behaves well.
 
 ## Worked example
 
@@ -24,6 +46,15 @@ A support task may cost 10 cents. At 2 dollars per million input tokens, that bu
 - A seventh step would send 13,000 more and break the budget.
 
 So this agent gets six steps, before you count its output. If the most common questions need the same three steps each time, build a workflow for those and send only the rest to an agent. Prompt caching makes repeated history cheaper, but does not make it free.
+
+```check
+You want this agent to get further on the same 50,000 tokens. Which change helps most?
+- [ ] Cut the first call from 4,000 to 3,000 tokens
+- [x] Cut what each step adds from 1,500 to 500 tokens
+- [ ] Raise the step limit from 6 to 12
+- [ ] Remove the budget check, so that it is never stopped
+> With 500 added per step, eight steps send 46,000 tokens. With a first call of 3,000, six steps send 40,500 and a seventh does not fit. What each step adds is paid again in every later call, so trimming tool results usually wins.
+```
 
 ## Look through the agent's eyes
 
@@ -39,9 +70,15 @@ When an agent does something strange, read exactly what it received: the prompt,
 
 Anthropic (2025) reported that its agents use about **4 times** as many tokens as a chat, and its multi-agent research system about **15 times** as many. That system paid off for broad research with many independent searches. It fitted tasks such as coding less well, because their parts depend on each other.
 
+# Objectives
+
+- apply four questions to a task and choose between one model call, a workflow and an agent
+- compute how many steps fit in a token budget
+- find the missing fact behind a strange action by reading only what the agent received
+
 # Exercise
 
-Write `stepsWithinBudget(budget, first, added)`. The first call sends `first` tokens, and each later call sends `added` more than the one before. Return how many calls fit in the token budget.
+Write `stepsWithinBudget(budget, first, added)`. The first call sends `first` tokens, and each later call sends `added` more than the one before. Return how many whole calls fit in the token budget. A call that uses the budget exactly still fits. `first` is at least 1.
 
 ```js starter
 function stepsWithinBudget(budget, first, added) {
@@ -69,6 +106,12 @@ stepsWithinBudget(59500, 4000, 1500) // => 7
 stepsWithinBudget(10000, 1000, 0) // => 10
 stepsWithinBudget(3000, 4000, 1500) // => 0
 ```
+
+# Hints
+
+- The cost of a call grows each time, so one division cannot give the answer. Go through the calls one by one.
+- Keep two numbers: what is left of the budget, and the size of the next call.
+- While the next call still fits, subtract it, make the next call bigger by `added`, and count one more step.
 
 # Learn more
 

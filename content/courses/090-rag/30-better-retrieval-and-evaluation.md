@@ -1,16 +1,22 @@
 ---
 title: Better retrieval and evaluation
-minutes: 11
+minutes: 9
+keywords: hybrid search BM25 reranker reciprocal rank fusion recall faithfulness evaluation
 ---
 
-Vector search can miss exact terms such as error codes and product names. **Hybrid search** combines it with keyword search (BM25). A **reranker** then rescores the top results with a slower, more accurate model.
+Your RAG system gives a wrong answer. Is the search to blame, or the model? If you do not know, you will change prompts for a week while the right text never reaches the model. This lesson shows how to measure the two halves separately, and the two most useful ways to improve the search.
 
-Measure the two halves separately:
+## Hybrid search and reranking
 
-- **Retrieval**: is the right chunk in the top k? (recall@k)
-- **Generation**: is the answer supported by the retrieved text? (faithfulness)
+Vector search can miss exact terms such as error codes and product names. **BM25** is a classic keyword method: it scores a document by the query words it contains, and rare words count more. **Hybrid search** runs both and combines the results.
 
-If retrieval missed the chunk, no prompt change can fix the answer. Write 30 to 50 real questions with known sources before tuning anything.
+A **reranker** then takes the top results, reads the query together with each one, and sorts them again. It is more accurate than comparing two vectors that were made separately, and much slower. So it only sees the best 50 or so.
+
+| Step | Looks at | Good at |
+|---|---|---|
+| Vector search | all chunks | different words, same meaning |
+| Keyword search (BM25) | all chunks | codes, names, exact terms |
+| Reranker | the top 50 or so | putting the best few first |
 
 ## Worked example
 
@@ -19,26 +25,73 @@ Hybrid search has to combine two rankings whose scores are on different scales. 
 - Document A is 1st in vector search and 3rd in keyword search: 1/61 + 1/63, about 0.0323.
 - Document B is 2nd in vector search and is not found by keyword search: 1/62, about 0.0161.
 
-A wins, because both methods found it.
+A wins, because both methods found it. In code:
 
-## Finding the fault
+```python
+def fuse(rankings):
+    scores = {}
+    for ranking in rankings:
+        for rank, doc in enumerate(ranking, start=1):
+            scores[doc] = scores.get(doc, 0) + 1 / (60 + rank)
+    return sorted(scores, key=scores.get, reverse=True)
+```
 
-- The right chunk is not in the top 50: fix chunking or search.
-- It is in the top 50 but not in the 5 you send: add a reranker.
-- It was sent, but the answer is wrong: fix the prompt or the model.
+```check
+Document C is 5th in both lists. Document D is 1st in vector search and missing from keyword search. Which one ranks higher after fusion?
+- [ ] D, because a first place always beats a fifth
+- [x] C, because two fifth places add up to more than one first
+- [ ] They tie, because each has one weakness
+- [ ] It depends on the similarity scores of the two methods
+> C gets 2/65, about 0.031, and D gets 1/61, about 0.016. The 60 makes the difference between ranks small, so agreement between the methods counts more than one top place. The original scores are never used.
+```
+
+## Measure the two halves
+
+- **Retrieval**: what share of the relevant chunks is in the top k? This is **recall@k**. If a question needs 2 chunks and 1 of them is in the top 5, recall@5 is 0.5.
+- **Generation**: is every claim in the answer supported by the retrieved text? This is **faithfulness**. Read answers yourself first, and only then let a model judge.
+
+Write 30 to 50 real questions with known sources before tuning anything. For each question, note which chunks hold the answer. Then a fault is easy to locate:
+
+| What you see | Where the fault is | What to try |
+|---|---|---|
+| The right chunk is not in the top 50 | search | chunking, headings, hybrid search |
+| It is in the top 50 but not among the 5 you send | order | a reranker |
+| It was sent, but the answer is wrong | generation | the prompt or the model |
+
+```check
+You measure recall@50 = 0.96 and recall@5 = 0.58. You send 5 chunks to the model. What do you try first?
+- [x] A reranker on the top 50, because the order is the weak part
+- [ ] A stricter prompt, because the model ignores its sources
+- [ ] Another embedding model, because the search finds too little
+- [ ] A larger generator model, because it reasons better
+> The right chunk is nearly always found, but in 4 of 10 cases it sits too low to be sent. A reranker works on exactly that. No prompt or model can use text it did not receive.
+```
+
+## When to stop
+
+Each part adds delay, cost and something that can break. Start with vector or hybrid search, measure, and add a reranker only if the numbers show that the order is the problem.
 
 ## Common mistakes
 
 - Testing only with questions that have an answer. Add some that do not, and check that the system says so.
 - Writing test questions with the document's own words. Real users phrase things differently.
+- Reporting one score for the whole system. It drops, and nobody can tell why.
 
 ## What the research shows
 
-Liu et al. (2023) moved the relevant passage around in a long input. Models did best when it was at the **beginning or the end**, and clearly worse when it was in the middle. So send fewer chunks, and put the best ones where the model uses them well.
+In Anthropic's tests (2024), adding a reranker to hybrid search with explained chunks cut the share of missed chunks in the top 20 from 2.9% to **1.9%**.
+
+Liu et al. (2023) moved the relevant passage around in a long input. Models did best when it was at the **beginning or the end**, and clearly worse when it was in the middle. Newer models may handle this better, so test yours. Sending fewer, better chunks avoids the problem.
+
+# Objectives
+
+- merge two rankings by hand with reciprocal rank fusion
+- compute recall@k for a question
+- use recall@50, recall@5 and a sample answer to decide what to fix first
 
 # Exercise
 
-Write `recallAtK(results, relevant, k)`. `results` is the ranked list of document IDs and `relevant` holds the IDs that should be found. Return the share of `relevant` that appears in the first `k` results.
+Write `recallAtK(results, relevant, k)`. `results` is the ranked list of document IDs, best first, and `relevant` holds the IDs that should be found. There is always at least one relevant ID, and no ID appears twice in a list. Return the share of `relevant` that appears in the first `k` results, as a number from 0 to 1.
 
 ```js starter
 function recallAtK(results, relevant, k) {
@@ -58,7 +111,15 @@ recallAtK(["a", "b", "c", "d"], ["a", "d"], 4) // => 1
 recallAtK(["a", "b"], ["z"], 2) // => 0
 ```
 
+# Hints
+
+- Only the first `k` results count, so cut the list first.
+- Go through `relevant` and count how many of its IDs are in the cut list.
+- Divide that count by the number of relevant IDs. Dividing by `k` would give precision, which is a different measure.
+
 # Learn more
 
 - video | [Learn RAG From Scratch](https://www.youtube.com/watch?v=sVcwVQRHIc8&t=1700s) | freeCodeCamp.org | From 28:20: RAG Fusion, which merges several rankings.
 - read | [Lost in the Middle](https://arxiv.org/abs/2307.03172) | Liu et al., 2023 | How the position of a fact affects the answer.
+- read | [Contextual retrieval in AI systems](https://www.anthropic.com/news/contextual-retrieval) | Anthropic | Hybrid search and reranking measured one after the other.
+- read | [Contextual retrieval in AI systems](https://www.anthropic.com/news/contextual-retrieval) | Anthropic | Hybrid search and reranking measured one after the other.

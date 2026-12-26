@@ -1,8 +1,10 @@
 ---
 title: How models read images
-minutes: 10
+minutes: 8
 keywords: vision transformer ViT CLIP multimodal image tokens patches
 ---
+
+You send a photo of a full-page invoice and ask for the total. The model answers with confidence, and one digit is wrong. A person reads the page easily. To see why the model struggles, and how to help it, you need to know what it receives.
 
 A transformer works on a list of vectors, and an image can be turned into one:
 
@@ -11,31 +13,83 @@ A transformer works on a list of vectors, and an image can be turned into one:
 3. An **image encoder** lets the patches attend to each other.
 4. A small **projector** translates the results into the space the language model uses.
 
-From then on, the model treats them much like words. The question and the image are in one sequence, and attention connects them.
+From then on, the model treats them much like words. The question and the image are in one sequence, and attention connects them. Details differ: some models merge neighbouring patches, and some have no separate encoder.
 
-**CLIP** trained an image encoder and a text encoder together, so that a picture and its caption get similar vectors. That also lets you search pictures with words.
+Step 1 is only a matter of rearranging numbers:
+
+```python
+import numpy as np
+
+image = np.random.rand(224, 224, 3)  # height, width, colours
+p = 16                               # patch size
+n = 224 // p                         # 14 patches along each side
+
+patches = image.reshape(n, p, n, p, 3).transpose(0, 2, 1, 3, 4)
+patches = patches.reshape(n * n, p * p * 3)
+print(patches.shape)  # (196, 768)
+```
+
+Each of the 196 patches is now a list of 16 x 16 x 3 = 768 numbers, ready for a matrix multiplication.
+
+**CLIP** trained an image encoder and a text encoder together, so that a picture and its caption get similar vectors. Many models that read images start from an encoder of this kind. It also lets you search pictures with words.
 
 ## Worked example
 
-- An image of 224 x 224 pixels with patches of 16 x 16 gives `14 x 14` = **196 patches**.
-- Claude's documentation gives patches of 28 x 28 pixels, one token each. A picture of 1120 x 840 then costs `40 x 30` = **1,200 tokens**.
+Image tokens cost money and fill the context, so it pays to count them. Claude's documentation (checked in December 2026) gives patches of 28 x 28 pixels, one token each:
+
+- A picture of 1120 x 840 costs `40 x 30` = **1,200 tokens**.
 - Half the width and half the height give a quarter of the tokens: 300.
 
-So shrink a photo if you only need its subject, and keep the full size if small print matters.
+Other providers count differently, so look up the rule for your model.
+
+```check
+With the same rule, how many tokens does a small icon of 100 x 100 pixels cost?
+- [ ] 9
+- [ ] 13
+- [x] 16
+- [ ] 357
+> 100 / 28 is about 3.6, and a patch that is only partly filled still counts. That gives 4 patches in each direction, and 4 x 4 = 16. Rounding down gives 9, and dividing the areas gives 13.
+```
+
+## When small print gets lost
+
+Large images are often made smaller before the model sees them. If a service limits the long side to 1,568 pixels, a page scanned at 2480 x 3508 is reduced to about 1108 x 1568. Letters that were 30 pixels high are then 13 pixels high, and smaller print turns into a blur.
+
+| Your goal | What to send |
+|---|---|
+| Say what a photo shows | a reduced copy, which costs less |
+| Read one field on a form | that part of the image, cut out at full size |
+| Read a whole dense page | several parts that overlap a little, or the text itself if the file has it |
+| Exact figures from a chart | the data behind it, if you can get it |
+
+```check
+A model misreads the footnotes on a scanned page of 2480 x 3508 pixels. The service reduces every image to a long side of 1,568. What helps most?
+- [ ] Scan the page again at twice the resolution
+- [ ] Ask the model to look at the footnotes very carefully
+- [ ] Save the page as PNG instead of JPEG
+- [x] Cut out the footnotes and send them as two smaller images
+> The detail is lost when the image is reduced. A sharper scan is reduced to the same 1,568 pixels, so it changes nothing. Two pieces of 1240 x 600 are below the limit, so every letter keeps its full size.
+```
 
 ## Common mistakes
 
-- Sending a huge scan and expecting every word to be read. Many services shrink large images first. Cut out the relevant part instead.
 - Trusting exact counts, distances or readings from a chart without a check. These are known weak spots.
+- Sending twenty screenshots at full size in one conversation. Each one stays in the context and is paid for again on later turns, unless it is cached.
 - Forgetting that text inside a picture can be an injected instruction, just like text on a web page.
 
 ## What the research shows
 
 Dosovitskiy et al. (2020) used a plain transformer on image patches. With enough training data, it matched the best specialised image networks. LLaVA (2023) then joined an image encoder to a language model and trained it on questions and answers about pictures, which another model had written.
 
+# Objectives
+
+- compute how many patches or tokens an image needs
+- explain which detail is lost when a service reduces an image
+- choose between a smaller copy, a cut-out part and the original text for a task
+
 # Exercise
 
-Write `imageTokens(width, height, patch)`. Each patch costs one token, and a patch that is only partly filled still counts.
+Write `imageTokens(width, height, patch)`. All three are whole numbers of pixels above 0, and `patch` is the side of a square patch. Each patch costs one token, and a patch that is only partly filled still counts. Return the number of tokens. The image is not reduced first.
 
 ```js starter
 function imageTokens(width, height, patch) {
@@ -55,6 +109,12 @@ imageTokens(560, 420, 28) // => 300
 imageTokens(29, 28, 28) // => 2
 imageTokens(1, 1, 16) // => 1
 ```
+
+# Hints
+
+- Work out the number of patches along the width and along the height separately.
+- A partly filled patch counts as a whole one, so round each of the two up with `Math.ceil`.
+- Multiply the two rounded numbers. Rounding only once at the end gives a wrong result for 29 x 28.
 
 # Learn more
 

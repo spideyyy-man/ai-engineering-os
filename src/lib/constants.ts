@@ -49,7 +49,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Look up",
         items: [
-            { label: "Tutor", href: "/ai-tutor", icon: MessageCircleQuestion, key: "T", words: "ai ask question help" },
+            { label: "Ask the course", href: "/ai-tutor", icon: MessageCircleQuestion, key: "A", words: "ai tutor question help" },
             { label: "Research", href: "/research", icon: FileText, words: "papers arxiv" },
         ],
     },

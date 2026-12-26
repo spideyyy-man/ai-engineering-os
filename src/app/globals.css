@@ -244,14 +244,7 @@
 .hljs-title, .hljs-built_in, .hljs-type { color: hsl(var(--syntax-function)); }
 .hljs-deletion { color: hsl(var(--destructive-text)); }
 
-/* -------- Toasts (components/providers/app-providers.tsx) -------- */
-.glass-card {
-  background: hsl(var(--surface));
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-}
-
+/* -------- Drawer (components/layout/mobile-sidebar.tsx) -------- */
 .animate-drawer-in {
   animation: drawer-in var(--duration-normal) var(--ease-out);
 }
