@@ -81,34 +81,35 @@ Together that is **0.011**, a quarter of the large model alone. Real numbers are
 
 # Exercise
 
-Write `bestModel(models, errorCost)`. `models` is an array with at least one entry. Each model has a `name`, a `price` per call and an `accuracy` from 0 to 1. Return the name with the lowest real cost: the price plus the expected cost of errors. If two cost the same, return the first.
+Write `best_model(models, error_cost)`. `models` is a list with at least one entry. Each model is a dict with a `name`, a `price` per call and an `accuracy` from 0 to 1. Return the name of the model with the lowest real cost: the price plus the expected cost of errors. If two cost the same, return the first.
 
-```js starter
-function bestModel(models, errorCost) {
-}
+```python starter
+def best_model(models, error_cost):
+    # The price alone is not the real cost
+    return min(models, key=lambda model: model["price"])["name"]
 ```
 
-```js solution
-function bestModel(models, errorCost) {
-  const cost = (m) => m.price + (1 - m.accuracy) * errorCost;
-  return models.reduce((best, m) => (cost(m) < cost(best) ? m : best)).name;
-}
+```python solution
+def best_model(models, error_cost):
+    def real_cost(model):
+        return model["price"] + (1 - model["accuracy"]) * error_cost
+
+    return min(models, key=real_cost)["name"]
 ```
 
-```js checks
-bestModel([{ name: "small", price: 0.002, accuracy: 0.8 }, { name: "large", price: 0.02, accuracy: 0.95 }], 0.5) // => "large"
-bestModel([{ name: "small", price: 0.002, accuracy: 0.8 }, { name: "large", price: 0.02, accuracy: 0.95 }], 0.01) // => "small"
-bestModel([{ name: "large", price: 0.02, accuracy: 0.95 }, { name: "small", price: 0.002, accuracy: 0.8 }], 0) // => "small"
-bestModel([{ name: "only", price: 9, accuracy: 0 }], 9) // => "only"
-bestModel([{ name: "a", price: 1, accuracy: 1 }, { name: "b", price: 1, accuracy: 1 }], 5) // => "a"
-bestModel([{ name: "a", price: 1, accuracy: 1 }, { name: "b", price: 1, accuracy: 1 }], 5) // => "a"
+```python checks
+best_model([{"name": "small", "price": 0.002, "accuracy": 0.8}, {"name": "large", "price": 0.02, "accuracy": 0.95}], 0.5)  # => "large"
+best_model([{"name": "small", "price": 0.002, "accuracy": 0.8}, {"name": "large", "price": 0.02, "accuracy": 0.95}], 0.01)  # => "small"
+best_model([{"name": "large", "price": 0.02, "accuracy": 0.95}, {"name": "small", "price": 0.002, "accuracy": 0.8}], 0)  # => "small"
+best_model([{"name": "only", "price": 9, "accuracy": 0}], 9)  # => "only"
+best_model([{"name": "b", "price": 1, "accuracy": 1}, {"name": "a", "price": 1, "accuracy": 1}], 5)  # => "b"
 ```
 
 # Hints
 
 - Write a small function for the real cost of one model first, and test it with the numbers from the lesson.
 - The share of wrong answers is `1 - accuracy`. Multiply it by the cost of an error and add the price.
-- Use `reduce` to keep the cheaper of two models each time. A strict `<` keeps the first one in a tie. Return its `name`.
+- `min` with `key` returns the whole dict of the cheapest model, and the first one in a tie. Do not sort pairs of cost and name: a tie would then be settled by the alphabet.
 
 # Learn more
 

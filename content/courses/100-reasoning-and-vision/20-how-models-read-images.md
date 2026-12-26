@@ -89,32 +89,36 @@ Dosovitskiy et al. (2020) used a plain transformer on image patches. With enough
 
 # Exercise
 
-Write `imageTokens(width, height, patch)`. All three are whole numbers of pixels above 0, and `patch` is the side of a square patch. Each patch costs one token, and a patch that is only partly filled still counts. Return the number of tokens. The image is not reduced first.
+Write `image_tokens(width, height, patch, max_side)`. The first two are the size of the image in pixels, and all four are whole numbers above 0. If the longer side is above `max_side`, the service first reduces the image: the longer side becomes `max_side`, the other side shrinks by the same factor, and both are rounded to whole pixels. Smaller images are never enlarged. Then the image is cut into square patches with a side of `patch`. Each patch costs one token, and a patch that is only partly filled still counts. Return the number of tokens.
 
-```js starter
-function imageTokens(width, height, patch) {
-}
+```python starter
+def image_tokens(width, height, patch, max_side):
+    # Ignores the limit, and drops patches that are partly filled
+    return (width // patch) * (height // patch)
 ```
 
-```js solution
-function imageTokens(width, height, patch) {
-  return Math.ceil(width / patch) * Math.ceil(height / patch);
-}
+```python solution
+import math
+
+def image_tokens(width, height, patch, max_side):
+    scale = min(1, max_side / max(width, height))
+    width, height = round(width * scale), round(height * scale)
+    return math.ceil(width / patch) * math.ceil(height / patch)
 ```
 
-```js checks
-imageTokens(224, 224, 16) // => 196
-imageTokens(1120, 840, 28) // => 1200
-imageTokens(560, 420, 28) // => 300
-imageTokens(29, 28, 28) // => 2
-imageTokens(1, 1, 16) // => 1
+```python checks
+image_tokens(1120, 840, 28, 1568)  # => 1200
+image_tokens(100, 100, 28, 1568)  # => 16
+image_tokens(29, 28, 28, 1568)  # => 2
+image_tokens(2480, 3508, 28, 1568)  # => 2240
+image_tokens(3136, 1568, 28, 1568)  # => 1568
 ```
 
 # Hints
 
-- Work out the number of patches along the width and along the height separately.
-- A partly filled patch counts as a whole one, so round each of the two up with `Math.ceil`.
-- Multiply the two rounded numbers. Rounding only once at the end gives a wrong result for 29 x 28.
+- Work out the factor first: `max_side` divided by the longer side. `min(1, ...)` keeps small images as they are.
+- Multiply both sides by the factor and use `round`. The scan in the fourth check becomes 1108 x 1568.
+- Round the number of patches up with `math.ceil`, once for the width and once for the height. `//` rounds down and loses the partly filled ones, and rounding only at the end is wrong for 29 x 28.
 
 # Learn more
 

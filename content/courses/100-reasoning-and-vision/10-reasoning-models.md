@@ -80,34 +80,38 @@ Give the goal, the limits and what a finished answer looks like. Leave out the l
 
 # Exercise
 
-Write `vote(answers)`: return the most frequent answer. `answers` has at least one entry, and an entry can be a string or a number. If two are equally frequent, return the one that appears first in the list. Return it with its original type.
+Write `vote(answers)` for self-consistency: return the most frequent answer. An entry is a string or a number, or `None` if that reply was cut off before the answer. Ignore the `None` entries. If two answers are equally frequent, return the one that appears first in the list. Return `None` if there is no answer at all. The number 0 and an empty string are answers like any other.
 
-```js starter
-function vote(answers) {
-  // Count each answer, then pick the best
-}
+```python starter
+from collections import Counter
+
+def vote(answers):
+    counts = Counter(answers)
+    ...
 ```
 
-```js solution
-function vote(answers) {
-  const counts = new Map();
-  for (const a of answers) counts.set(a, (counts.get(a) ?? 0) + 1);
-  return [...counts].reduce((best, next) => (next[1] > best[1] ? next : best))[0];
-}
+```python solution
+from collections import Counter
+
+def vote(answers):
+    counts = Counter(answer for answer in answers if answer is not None)
+    return max(counts, key=counts.get, default=None)
 ```
 
-```js checks
-vote(["12", "15", "12"]) // => "12"
-vote(["a", "b", "b", "a"]) // => "a"
-vote([7]) // => 7
-vote(["x", "y", "z", "z"]) // => "z"
+```python checks
+vote(["12", "15", "12"])  # => "12"
+vote(["a", "b", "b", "a"])  # => "a"
+vote([None, "7", None])  # => "7"
+vote([5, 0, 0])  # => 0
+vote([None, None])  # => None
+vote([])  # => None
 ```
 
 # Hints
 
-- Count first, then compare the counts. You need two steps.
-- Object keys turn numbers into strings, so `7` would come back as `"7"`. A `Map` keeps the type, and it remembers the order in which entries were added.
-- Go through the entries of the map with a "best so far", and replace it only if the next count is strictly larger. Then the first answer wins a tie.
+- Drop the `None` entries before you count. Test with `answer is not None`: a plain `if answer` would also drop 0 and the empty string.
+- A `Counter` keeps its keys in the order they were first seen, and `max` returns the first of several equal keys. So `max(counts, key=counts.get)` settles ties as asked. `max(set(answers), ...)` does not, because a set has no fixed order.
+- `max` raises a `ValueError` if there is nothing to compare. Its `default` argument gives the result for that case.
 
 # Learn more
 
@@ -115,5 +119,4 @@ vote(["x", "y", "z", "z"]) // => "z"
 - read | [Understanding Reasoning LLMs](https://magazine.sebastianraschka.com/p/understanding-reasoning-llms) | Sebastian Raschka | Four ways to build a reasoning model.
 - read | [DeepSeek-R1](https://arxiv.org/abs/2501.12948) | DeepSeek-AI, 2025 | Reasoning learned from rewards.
 - read | [Reasoning Models Don't Always Say What They Think](https://arxiv.org/abs/2505.05410) | Chen et al., 2025 | The study with the hints.
-- read | [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171) | Wang et al., 2022 | How much a majority vote can add.
 - read | [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171) | Wang et al., 2022 | How much a majority vote can add.
