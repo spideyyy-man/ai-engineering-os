@@ -131,20 +131,16 @@ export function parseCheck(block: string) {
 
 function parseExercise(text: string, hints: string[]): Exercise {
     const code: Record<string, string> = {};
-    const task = text.replace(/^```js (\w+)\n([\s\S]*?)\n?^```$/gm, (_, name: string, body: string) => {
+    const task = text.replace(/^```python (\w+)\n([\s\S]*?)\n?^```$/gm, (_, name: string, body: string) => {
         code[name] = body;
         return "";
     }).trim();
-    for (const name of ["starter", "solution", "checks"]) if (!code[name]) fail(`"# Exercise" needs a code block that starts with \`\`\`js ${name}.`);
+    for (const name of ["starter", "solution", "checks"]) if (!code[name]) fail(`"# Exercise" needs a code block that starts with \`\`\`python ${name}.`);
     if (!task) fail('"# Exercise" must say what to do before its first code block.');
-    const checks = code.checks.split("\n").filter((l) => l.trim()).map((line): [string, unknown] => {
-        const at = line.lastIndexOf(" // => ");
-        if (at < 0) return fail(`Write each check as "call // => expected". This one is not: "${line}".`, line);
-        try {
-            return [line.slice(0, at).trim(), JSON.parse(line.slice(at + 7))];
-        } catch {
-            return fail(`The expected value must be JSON (use double quotes). This one is not: "${line.slice(at + 7)}".`, line);
-        }
+    const checks = code.checks.split("\n").filter((l) => l.trim()).map((line): [string, string] => {
+        const at = line.lastIndexOf("# => ");
+        if (at < 1) return fail(`Write each check as "call  # => expected". This one is not: "${line}".`, line);
+        return [line.slice(0, at).trim(), line.slice(at + 5).trim()];
     });
     return { task, hints, starter: code.starter, solution: code.solution, checks };
 }

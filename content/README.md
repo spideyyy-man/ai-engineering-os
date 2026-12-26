@@ -53,20 +53,20 @@ What is the shape of `x.mean(axis=1)` if x has shape (8, 10, 64)?
 
 What to write, in one or two sentences.
 
-```js starter
-function shape(x) {
-}
+```python starter
+def shape(x):
+    # A plain number has no axes
+    ...
 ```
 
-```js solution
-function shape(x) {
-  return Array.isArray(x) ? [x.length, ...shape(x[0])] : [];
-}
+```python solution
+def shape(x):
+    return (len(x), *shape(x[0])) if isinstance(x, list) else ()
 ```
 
-```js checks
-shape(5) // => []
-shape([1, 2, 3]) // => [3]
+```python checks
+shape(5)  # => ()
+shape([[1, 2, 3], [4, 5, 6]])  # => (2, 3)
 ```
 
 # Hints
@@ -80,7 +80,7 @@ shape([1, 2, 3]) // => [3]
 - read | [Title](https://…) | Author | What to read it for
 ````
 
-`keywords`, `# Objectives` and `# Hints` can be left out. The rest is required. Objectives complete the sentence "After this lesson you can…". In the checks, the expected value is JSON: a number, text, list, object, `true`, `false` or `null`. Numbers may differ by up to 1e-9, so `0.1 + 0.2` passes for `0.3`; ask for rounding when the last digits could differ more. Lists and objects are compared by their content, and the order of keys does not matter. Backticks in questions and options become inline code. The text also supports tables, lists, links, bold and highlighted code blocks.
+`keywords`, `# Objectives` and `# Hints` can be left out. The rest is required. Objectives complete the sentence "After this lesson you can…". The code is Python 3.14 with the standard library, and it runs in the reader's browser. NumPy and other packages are not available there. In the checks, both sides are Python: the call, then `# => `, then the value it must give. Numbers may differ by up to 1e-9, so `0.1 + 0.2` passes for `0.3`; ask for rounding when the last digits could differ more. A tuple equals a list with the same values. The starter must run without an error and fail at least one check. Backticks in questions and options become inline code. The text also supports tables, lists, links, bold and highlighted code blocks.
 
 ## Interactive widgets
 

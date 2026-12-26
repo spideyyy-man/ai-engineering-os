@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import { javascript } from "@codemirror/lang-javascript";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { python } from "@codemirror/lang-python";
+import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import CodeMirror from "@uiw/react-codemirror";
@@ -28,25 +29,28 @@ const COLORS = syntaxHighlighting(
     ])
 );
 
-/** JavaScript editor. Tab keeps moving the focus, so keyboard users are never stuck; Ctrl/⌘+] indents. */
-export default function CodeEditor({ value, onChange, onRun, label, minHeight = "8rem", maxHeight }: {
+const LANGUAGES = { javascript: [javascript()], python: [python(), indentUnit.of("    ")] };
+
+/** Tab keeps moving the focus, so keyboard users are never stuck; Ctrl/⌘+] indents. */
+export default function CodeEditor({ value, onChange, onRun, label, language = "javascript", minHeight = "8rem", maxHeight }: {
     value: string;
     onChange: (value: string) => void;
     /** Ctrl/⌘+Enter */
     onRun?: () => void;
     label: string;
+    language?: keyof typeof LANGUAGES;
     minHeight?: string;
     /** Longer code scrolls inside the editor. */
     maxHeight?: string;
 }) {
     const extensions = useMemo(
         () => [
-            javascript(),
+            ...LANGUAGES[language],
             LOOK,
             COLORS,
             EditorView.contentAttributes.of({ "aria-label": label }),
         ],
-        [label]
+        [label, language]
     );
     return (
         <CodeMirror

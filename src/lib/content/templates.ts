@@ -52,29 +52,29 @@ The slowest request now takes 6,000 ms instead of 3,000. What happens to the med
 
 Write \`p95(times)\`. Sort the times from short to long and return the one at position \`ceil(0.95 * n)\`, counting from 1. The list is never empty.
 
-\`\`\`js starter
-function p95(times) {
-  // Sort a copy, then pick one value
-}
+\`\`\`python starter
+def p95(times):
+    # Sort the times, then pick one
+    ...
 \`\`\`
 
-\`\`\`js solution
-function p95(times) {
-  const sorted = [...times].sort((a, b) => a - b);
-  return sorted[Math.ceil(0.95 * sorted.length) - 1];
-}
+\`\`\`python solution
+from math import ceil
+
+def p95(times):
+    return sorted(times)[ceil(0.95 * len(times)) - 1]
 \`\`\`
 
-\`\`\`js checks
-p95([30, 10, 20]) // => 30
-p95([200, 210, 220, 230, 240, 250, 260, 270, 280, 3000]) // => 3000
-p95([20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]) // => 19
+\`\`\`python checks
+p95([30, 10, 20])  # => 30
+p95([200, 210, 220, 230, 240, 250, 260, 270, 280, 3000])  # => 3000
+p95(list(range(20, 0, -1)))  # => 19
 \`\`\`
 
 # Hints
 
-- \`sort()\` without a function puts 1000 before 200, because it compares text.
-- Positions count from 1, but arrays count from 0.
+- \`sorted(times)\` gives a new list. \`math.ceil\` rounds up.
+- Positions count from 1, but lists count from 0.
 
 # Learn more
 

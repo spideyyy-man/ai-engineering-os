@@ -50,7 +50,7 @@ export const Preview = memo(function Preview({ title, body, lesson }: { title: s
                 <Boundary text={JSON.stringify([lesson.exercise, lesson.references])}>
                     <Part title="Exercise">
                         <Markdown>{lesson.exercise.task}</Markdown>
-                        <Markdown>{`\`\`\`\`js\n${lesson.exercise.starter}\n\`\`\`\``}</Markdown>
+                        <Markdown>{`\`\`\`\`python\n${lesson.exercise.starter}\n\`\`\`\``}</Markdown>
                         {lesson.exercise.hints.length > 0 && <p className="text-sm font-medium text-foreground">Hints, shown one at a time</p>}
                         <Markdown>{lesson.exercise.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}</Markdown>
                     </Part>

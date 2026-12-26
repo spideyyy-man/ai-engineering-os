@@ -42,3 +42,6 @@ next-env.d.ts
 
 # compiled from /content
 /src/lib/content/generated/
+
+# copied from node_modules/pyodide by next.config.ts
+/public/pyodide/

@@ -21,8 +21,8 @@ export interface Exercise {
     hints: string[];
     starter: string;
     solution: string;
-    /** An expression that calls the learner's code, and the value it must give. */
-    checks: [call: string, expected: unknown][];
+    /** Two Python expressions: one that calls the learner's code, and the value it must give. */
+    checks: [call: string, expected: string][];
 }
 
 export interface Reference {

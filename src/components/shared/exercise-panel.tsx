@@ -2,68 +2,68 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Lightbulb, Play, RotateCcw, Undo2, XCircle } from "lucide-react";
-import { CodeOutput } from "@/components/shared/code-output";
 import { CodeEditor } from "@/components/shared/lazy-code-editor";
 import { Markdown } from "@/components/shared/markdown";
 import { Button } from "@/components/ui/button";
 import { useMounted } from "@/hooks/use-mounted";
 import type { Exercise } from "@/lib/content/types";
-import { gradedProgram, readResults, type CheckResult } from "@/lib/exercise";
-import { JsRunner, type OutputLine } from "@/lib/js-runner";
+import type { CheckResult, PythonRun } from "@/lib/exercise";
+import { PythonRunner } from "@/lib/python-runner";
 import { useLearnerStore } from "@/stores/learner-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
-
-interface Run {
-    output: OutputLine[];
-    /** Missing when the code stopped before the checks. */
-    results: CheckResult[] | null;
-}
 
 /** A coding exercise that is checked in the browser. */
 export function ExercisePanel({ lessonId, title, exercise }: { lessonId: string; title: string; exercise: Exercise }) {
     const mounted = useMounted();
     const solved = useLearnerStore((s) => s.solved.includes(lessonId)) && mounted;
     const solve = useLearnerStore((s) => s.solve);
-    const draft = useWorkspaceStore((s) => s.drafts[lessonId]);
+    /* Drafts under the plain ID are JavaScript, from before the exercises used Python. */
+    const draftId = `${lessonId}.py`;
+    const draft = useWorkspaceStore((s) => s.drafts[draftId]);
     const saveDraft = useWorkspaceStore((s) => s.saveDraft);
-    const [runner] = useState(() => new JsRunner());
-    const [running, setRunning] = useState(false);
-    const [run, setRun] = useState<Run | null>(null);
+    const [runner] = useState(() => new PythonRunner());
+    const [state, setState] = useState<"idle" | "starting" | "checking">("idle");
+    const running = state !== "idle";
+    const [run, setRun] = useState<PythonRun | null>(null);
     const [edited, setEdited] = useState(false);
     const [erased, setErased] = useState<string | null>(null);
     const [hints, setHints] = useState(0);
     const [solution, setSolution] = useState<"hidden" | "asking" | "shown">("hidden");
 
-    useEffect(() => () => runner.reset(), [runner]);
+    useEffect(() => () => runner.stop(), [runner]);
 
     const code = (mounted ? draft : undefined) ?? exercise.starter;
     const tried = run !== null || solved;
 
     const replaceCode = (value: string) => {
-        saveDraft(lessonId, value);
+        saveDraft(draftId, value);
         setErased(null);
         setEdited(true);
     };
 
     const check = async () => {
         if (running) return;
-        setRunning(true);
+        setState("starting");
         setEdited(false);
-        runner.reset(); // each run starts clean
-        const lines = await runner.run(gradedProgram(code, exercise.checks));
-        const last = lines.at(-1);
-        const results = last?.level === "result" ? readResults(last.text) : null;
-        setRun({ results, output: results ? lines.slice(0, -1) : lines });
-        setRunning(false);
-        if (results?.every((r) => r.pass)) solve(lessonId, title);
+        try {
+            await runner.load();
+            setState("checking");
+            const result = await runner.run(code, exercise.checks);
+            setRun(result);
+            if (result.results?.every((r) => r.pass)) solve(lessonId, title);
+        } catch (error) {
+            setRun({ output: "", error: (error as Error).message, results: null });
+        }
+        setState("idle");
     };
 
     return (
-        <div className="space-y-4">
+        /* Whoever goes to the editor will want Python soon. A failed download is reported when the code is checked. */
+        <div className="space-y-4" onFocus={() => void runner.load().catch(() => {})}>
             <Markdown size="lesson">{exercise.task}</Markdown>
-            <CodeEditor label="Your code" value={code} onRun={check} onChange={replaceCode} minHeight="12rem" maxHeight="32rem" />
+            <CodeEditor label="Your code" language="python" value={code} onRun={check} onChange={replaceCode} minHeight="12rem" maxHeight="32rem" />
             <div className="flex flex-wrap items-center gap-2">
-                <Button onClick={check} disabled={running} className="max-sm:h-11 max-sm:w-full"><Play className="h-4 w-4" /> {running ? "Checking…" : "Check code"}</Button>
+                <Button onClick={check} disabled={running} className="max-sm:h-11 max-sm:w-full"><Play className="h-4 w-4" /> {state === "starting" ? "Starting Python…" : state === "checking" ? "Checking…" : "Check code"}</Button>
                 {exercise.hints.length > 0 && (
                     <Button
                         variant="outline"
@@ -124,31 +124,32 @@ export function ExercisePanel({ lessonId, title, exercise }: { lessonId: string;
             {solution === "shown" && (
                 <div className="space-y-2">
                     <p className="text-sm font-medium text-foreground">One possible solution</p>
-                    <Markdown>{`\`\`\`js\n${exercise.solution}\n\`\`\``}</Markdown>
+                    <Markdown>{`\`\`\`python\n${exercise.solution}\n\`\`\``}</Markdown>
                 </div>
             )}
         </div>
     );
 }
 
-function RunSummary({ run: { output, results }, edited }: { run: Run; edited: boolean }) {
+function RunSummary({ run: { output, error, results }, edited }: { run: PythonRun; edited: boolean }) {
     const passed = results?.filter((r) => r.pass).length;
     const success = !!results && passed === results.length;
-    const noReturn = results?.some((r) => r.actual === "undefined" && r.expected !== "undefined");
+    const noReturn = results?.some((r) => r.actual === "None" && r.expected !== "None");
     return (
         <div className="space-y-3">
             <p className="flex items-start gap-2 font-medium text-foreground">
                 {success ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" /> : <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />}
                 <span>
                     {!results ? "Your code stopped before the checks could run." : success ? `Solved. All ${results.length} checks pass.` : `${passed} of ${results.length} checks pass.`}
-                    {noReturn && <span className="block text-sm font-normal text-foreground-muted">Your code gave <code className="font-mono">undefined</code>. Is a <code className="font-mono">return</code> missing?</span>}
+                    {noReturn && <span className="block text-sm font-normal text-foreground-muted">Your code gave <code className="font-mono">None</code>. Is a <code className="font-mono">return</code> missing?</span>}
                     {edited && <span className="block text-sm font-normal text-foreground-muted">You have changed the code since. Check it again.</span>}
                 </span>
             </p>
-            {output.length > 0 && (
+            {error && <pre className="overflow-x-auto whitespace-pre-wrap rounded-[var(--radius-md)] bg-background-secondary p-3 font-mono text-[0.8125rem] text-destructive">{error}</pre>}
+            {output && (
                 <div className="rounded-[var(--radius-md)] bg-background-secondary p-3">
-                    {results && <p className="mb-1 text-xs text-foreground-muted">Printed by your code</p>}
-                    <CodeOutput lines={output} />
+                    <p className="mb-1 text-xs text-foreground-muted">Printed by your code</p>
+                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-mono text-[0.8125rem] text-foreground">{output}</pre>
                 </div>
             )}
         </div>
