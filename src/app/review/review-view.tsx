@@ -2,14 +2,18 @@
 
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { tint, Track } from "@/components/labs/cells";
 import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Question } from "@/components/shared/question";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMounted } from "@/hooks/use-mounted";
 import type { QuizQuestion } from "@/lib/content/types";
 import { advance, dueIds, knownCards, nextReview, startSession, untilDay, type Session } from "@/lib/review-session";
+import { dayKey } from "@/lib/progress";
+import { INTERVALS } from "@/lib/review";
+import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
 
 export interface AskedQuestion extends QuizQuestion {
@@ -19,11 +23,36 @@ export interface AskedQuestion extends QuizQuestion {
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
+/** Where a question stands: each right answer moves it one cell on, to a longer wait. */
+function Ladder({ id }: { id: string }) {
+    const card = useLearnerStore((s) => s.cards[id]);
+    const [now] = useState(() => Date.now());
+    if (!card) return null;
+    return (
+        <div className="rounded-[var(--radius-lg)] bg-background-secondary p-4">
+            <p className="text-base font-medium text-foreground">You will see this question again {card.due <= dayKey(now) ? "in this session" : untilDay(card.due, now)}.</p>
+            <ol aria-hidden className="mt-3 flex gap-1">
+                {INTERVALS.slice(1).map((days, i) => (
+                    <li
+                        key={days}
+                        className={cn("flex h-9 min-w-0 max-w-16 flex-1 items-center justify-center rounded-[var(--radius-xs)] text-sm tabular-nums text-foreground", i + 1 === card.box && "animate-pop font-bold outline-2 outline-offset-1 outline-foreground")}
+                        style={{ background: tint(i + 1 <= card.box ? (i + 1) / (INTERVALS.length - 1) : 0) }}
+                    >
+                        {days} d
+                    </li>
+                ))}
+            </ol>
+            <p className="mt-2 text-sm text-foreground-muted">Days between reviews. A right answer moves it one step on, a wrong one halves the steps.</p>
+        </div>
+    );
+}
+
 /** One question: choose, check, read why, go on. */
-function Step({ question, isRepeat, isLast, onChecked, onNext }: {
+function Step({ question, isRepeat, isLast, isPractice, onChecked, onNext }: {
     question: AskedQuestion;
     isRepeat: boolean;
     isLast: boolean;
+    isPractice: boolean;
     onChecked: (correct: boolean) => void;
     onNext: (correct: boolean) => void;
 }) {
@@ -66,11 +95,12 @@ function Step({ question, isRepeat, isLast, onChecked, onNext }: {
     }, []);
 
     return (
-        <div ref={top} tabIndex={-1} className="space-y-6 outline-none">
+        <div ref={top} tabIndex={-1} className="animate-rise space-y-6 outline-none">
             {isRepeat && <p className="text-sm text-foreground-muted">You missed this one earlier. Try it again.</p>}
             <div aria-live="polite">
                 <Question question={question} name={name} picked={picked} onPick={setPicked} revealed={revealed} />
             </div>
+            {revealed && !isPractice && <Ladder id={question.id} />}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 {revealed ? (
                     <>
@@ -80,7 +110,7 @@ function Step({ question, isRepeat, isLast, onChecked, onNext }: {
                 ) : (
                     <>
                         <Button size="lg" disabled={picked === undefined} onClick={check}>Check</Button>
-                        <p className="text-sm hidden text-foreground-muted sm:block pointer-coarse:hidden">Keys: 1 to {question.options.length} to choose, Enter to check</p>
+                        <p className="hidden text-sm text-foreground-muted sm:block pointer-coarse:hidden">Keys: 1 to {question.options.length} to choose, Enter to check</p>
                     </>
                 )}
             </div>
@@ -108,14 +138,19 @@ function Summary({ session, isPractice, byId, onRestart }: {
     return (
         <div className="space-y-8">
             <div>
-                <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
+                <h2 ref={heading} tabIndex={-1} className="text-3xl font-bold tracking-tight outline-none">
                     {right === session.total ? `All ${session.total === 1 ? "done" : `${session.total} right`}, first time` : `${right} of ${session.total} right first time`}
                 </h2>
-                <p className="mt-1 text-foreground-muted">
+                <p className="mt-1 text-lg text-foreground-muted">
                     {isPractice && "This was practice, so your schedule has not changed. "}
                     {stillDue > 0 ? `${plural(stillDue, "more question")} still due today.` : next && `Next review: ${plural(next.count, "question")} ${untilDay(next.due, now)}.`}
                 </p>
             </div>
+            <ol aria-hidden className="flex flex-wrap gap-1.5">
+                {session.queue.slice(0, session.total).map((id, i) => (
+                    <li key={id} className="animate-pop h-9 w-9 rounded-[var(--radius-xs)]" style={{ background: tint(session.missed.includes(id) ? -0.8 : 0.9), "--i": i * 2 } as React.CSSProperties} />
+                ))}
+            </ol>
             {sources.length > 0 && (
                 <section>
                     <h3 className="font-semibold">Worth reading again</h3>
@@ -126,8 +161,31 @@ function Summary({ session, isPractice, byId, onRestart }: {
             )}
             {stillDue > 0
                 ? <Button size="lg" onClick={onRestart}>Review the rest</Button>
-                : <Button size="lg" asChild><Link href="/">Back to learning</Link></Button>}
+                : <Button size="lg" asChild><Link href="/courses">Back to learning</Link></Button>}
         </div>
+    );
+}
+
+/** How many questions come back on each of the next 14 days. */
+function Forecast({ due, now }: { due: string[]; now: number }) {
+    const today = new Date(now);
+    const days = Array.from({ length: 14 }, (_, i) => {
+        const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        return { date, count: due.filter((d) => d === dayKey(date)).length };
+    });
+    const most = Math.max(...days.map((d) => d.count), 1);
+    return (
+        <section aria-labelledby="forecast">
+            <h3 id="forecast" className="text-lg font-semibold">The next two weeks</h3>
+            <ol className="mt-3 grid max-w-xl grid-cols-7 gap-1.5">
+                {days.map(({ date, count }, i) => (
+                    <li key={i} className="animate-pop flex h-14 flex-col items-center justify-center rounded-[var(--radius-sm)] text-foreground" style={{ background: tint(count / most), "--i": i } as React.CSSProperties}>
+                        <span className="text-xs">{i === 0 ? "Today" : date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}</span>
+                        <span className="text-base font-semibold tabular-nums">{count}<span className="sr-only"> questions</span></span>
+                    </li>
+                ))}
+            </ol>
+        </section>
     );
 }
 
@@ -145,26 +203,26 @@ function Review({ questions }: { questions: AskedQuestion[] }) {
         const known = knownCards(cards, byId);
         const next = nextReview(known, now);
         return next ? (
-            <div className="space-y-5">
+            <div className="space-y-8">
                 <div>
-                    <h2 className="text-xl font-semibold">Nothing is due today</h2>
-                    <p className="mt-1 max-w-[60ch] text-foreground-muted">
-                        Next review: {plural(next.count, "question")} {untilDay(next.due, now)}. You can practise with questions you have already met. It does not change your schedule.
-                    </p>
+                    <h2 className="text-2xl font-bold tracking-tight">Nothing is due today</h2>
+                    <p className="mt-1 max-w-[60ch] text-base text-foreground-muted">Next review: {plural(next.count, "question")} {untilDay(next.due, now)}.</p>
                 </div>
-                <div className="flex flex-wrap gap-3">
-                    <Button size="lg" asChild><Link href="/">Back to learning</Link></Button>
-                    <Button size="lg" variant="outline" onClick={() => setState(begin(true))}>Practise anyway</Button>
+                <Forecast due={Object.values(known).map((c) => c.due)} now={now} />
+                <div>
+                    <div className="flex flex-wrap gap-3">
+                        <Button size="lg" asChild><Link href="/courses">Back to learning</Link></Button>
+                        <Button size="lg" variant="outline" onClick={() => setState(begin(true))}>Practise anyway</Button>
+                    </div>
+                    <p className="mt-3 text-base text-foreground-muted">Practice uses questions you have already met. It does not change your schedule.</p>
                 </div>
             </div>
         ) : (
-            <div className="space-y-5">
-                <div>
-                    <h2 className="text-xl font-semibold">No questions yet</h2>
-                    <p className="mt-1 max-w-[60ch] text-foreground-muted">Answer a quick check in a lesson or take a course quiz, and its questions will come back here from the next day.</p>
-                </div>
-                <Button size="lg" asChild><Link href="/">Find a lesson</Link></Button>
-            </div>
+            <EmptyState
+                title="No questions yet"
+                description="Answer a quick check in a lesson or take a course quiz. Its questions come back here from the next day."
+                action={<Button size="lg" asChild><Link href="/courses">Choose a course</Link></Button>}
+            />
         );
     }
 
@@ -174,12 +232,21 @@ function Review({ questions }: { questions: AskedQuestion[] }) {
     return (
         <div className="space-y-6">
             <div className="flex items-center gap-4">
-                <Progress value={(100 * session.at) / session.queue.length} aria-label="Session progress" className="h-1.5" />
+                <Track
+                    label="Session"
+                    at={session.at}
+                    cells={session.queue.map((q, i) => {
+                        /* A question that was missed comes again later in the queue. */
+                        const missed = session.queue.indexOf(q, i + 1) > 0;
+                        return { label: `Question ${i + 1}: ${i >= session.at ? "to come" : missed ? "missed" : "right"}`, fill: i < session.at ? tint(missed ? -0.8 : 0.9) : undefined };
+                    })}
+                />
                 <span className="shrink-0 text-sm tabular-nums text-foreground-muted">{session.at + 1} of {session.queue.length}</span>
             </div>
             <Step
                 key={session.at}
                 question={byId.get(id)!}
+                isPractice={isPractice}
                 isRepeat={session.at >= session.total}
                 isLast={session.at === session.queue.length - 1}
                 onChecked={(correct) => {
@@ -196,7 +263,7 @@ function Review({ questions }: { questions: AskedQuestion[] }) {
 export function ReviewView({ questions }: { questions: AskedQuestion[] }) {
     const mounted = useMounted();
     return (
-        <div className="mx-auto max-w-2xl space-y-8">
+        <div className="max-w-3xl space-y-8">
             <PageHeader title="Review" description="Questions you have answered in lessons and quizzes come back here after a while, so that they stick. Each right answer makes the wait longer." />
             {mounted ? <Review questions={questions} /> : <Skeleton className="h-64 w-full" />}
         </div>

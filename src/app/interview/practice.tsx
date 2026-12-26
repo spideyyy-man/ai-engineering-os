@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Timer } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Check, Minus, Timer, X, type LucideIcon } from "lucide-react";
+import { tint, Track } from "@/components/labs/cells";
 import { Markdown } from "@/components/shared/markdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
@@ -11,15 +12,21 @@ import { useLearnerStore, type Rating } from "@/stores/learner-store";
 
 const SECONDS = 180;
 
-export const RATINGS: { value: Rating; label: string; hint: string; color: string }[] = [
-    { value: "missed", label: "Not yet", hint: "I missed the main point", color: "bg-destructive" },
-    { value: "partly", label: "Partly", hint: "I had some of it", color: "bg-warning" },
-    { value: "solid", label: "Solid", hint: "I would give this answer", color: "bg-success" },
+/* From cold to warm, with a sign as well, so that the colour is not the only way to tell. */
+export const RATINGS: { value: Rating; label: string; hint: string; tint: number; icon: LucideIcon }[] = [
+    { value: "missed", label: "Not yet", hint: "I missed the main point", tint: -0.8, icon: X },
+    { value: "partly", label: "Partly", hint: "I had some of it", tint: 0.35, icon: Minus },
+    { value: "solid", label: "Solid", hint: "I would give this answer", tint: 1, icon: Check },
 ];
 
 export function RatingLabel({ value }: { value: Rating }) {
-    const { label, color } = RATINGS.find((r) => r.value === value)!;
-    return <span className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("h-2 w-2 rounded-full", color)} />{label}</span>;
+    const { label, tint: t, icon: Icon } = RATINGS.find((r) => r.value === value)!;
+    return (
+        <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden className="flex h-4 w-4 items-center justify-center rounded-[var(--radius-xs)] text-foreground" style={{ background: tint(t) }}><Icon className="h-3 w-3" /></span>
+            {label}
+        </span>
+    );
 }
 
 interface Result {
@@ -32,9 +39,10 @@ interface Result {
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-function QuestionStep({ q, position, timed, onRate, onSkip, onEnd }: {
+function QuestionStep({ q, position, track, timed, onRate, onSkip, onEnd }: {
     q: InterviewQuestion;
     position: string;
+    track: React.ReactNode;
     timed: boolean;
     onRate: (result: Result) => void;
     onSkip?: () => void;
@@ -54,6 +62,18 @@ function QuestionStep({ q, position, timed, onRate, onSkip, onEnd }: {
         return () => clearInterval(timer);
     }, [revealed, start]);
 
+    const submit = (rating: Rating) => onRate({ question: q, rating, answer: answer.trim(), seconds: used });
+    const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+        if (!revealed || e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest("[role=dialog], input, textarea, select")) return;
+        const rating = RATINGS[Number(e.key) - 1];
+        if (rating) submit(rating.value);
+    });
+    useEffect(() => {
+        const listener = (e: KeyboardEvent) => onKeyDown(e);
+        document.addEventListener("keydown", listener);
+        return () => document.removeEventListener("keydown", listener);
+    }, []);
+
     const left = Math.max(0, SECONDS - used);
     return (
         <div className="space-y-6">
@@ -67,9 +87,11 @@ function QuestionStep({ q, position, timed, onRate, onSkip, onEnd }: {
                 <Button variant="ghost" size="sm" className="-mr-3" onClick={onEnd}>End</Button>
             </div>
 
-            <div>
-                <h2 ref={titleRef} tabIndex={-1} className="max-w-[60ch] scroll-mt-24 text-xl font-semibold leading-snug text-foreground outline-none">{q.question}</h2>
-                <p className="mt-2 text-sm text-foreground-muted">{q.round} · {q.difficulty}</p>
+            {track}
+
+            <div className="animate-rise pt-2">
+                <h2 ref={titleRef} tabIndex={-1} className="scroll-mt-24 text-balance text-2xl font-bold leading-tight tracking-tight text-foreground outline-none sm:text-3xl">{q.question}</h2>
+                <p className="mt-2 text-base text-foreground-muted">{q.round} · {q.difficulty}</p>
             </div>
 
             {revealed ? (
@@ -85,16 +107,16 @@ function QuestionStep({ q, position, timed, onRate, onSkip, onEnd }: {
                         <Markdown className="max-w-[68ch] text-base text-foreground">{q.answer}</Markdown>
                     </section>
                     <section aria-labelledby="rate" className="space-y-3 border-t border-border pt-5">
-                        <h3 id="rate" className="text-base font-medium text-foreground">How close were you?</h3>
+                        <h3 id="rate" className="text-lg font-semibold text-foreground">How close were you? <span className="font-sans text-sm font-normal text-foreground-muted pointer-coarse:hidden">Keys 1, 2 and 3</span></h3>
                         <div className="grid gap-2 sm:grid-cols-3">
-                            {RATINGS.map(({ value, label, hint, color }) => (
+                            {RATINGS.map(({ value, label, hint, tint: t, icon: Icon }) => (
                                 <button
                                     key={value}
                                     type="button"
-                                    onClick={() => onRate({ question: q, rating: value, answer: answer.trim(), seconds: used })}
-                                    className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-2 text-left transition-colors hover:border-border-hover hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    onClick={() => submit(value)}
+                                    className="flex min-h-16 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-3 py-2 text-left shadow-[0_2px_0_hsl(var(--border))] transition-[background-color,transform,box-shadow] hover:bg-surface-hover active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
-                                    <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-full", color)} />
+                                    <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-xs)] text-foreground" style={{ background: tint(t) }}><Icon className="h-5 w-5" /></span>
                                     <span className="text-sm text-foreground-muted"><span className="block text-base font-medium text-foreground">{label}</span>{hint}</span>
                                 </button>
                             ))}
@@ -125,6 +147,7 @@ function QuestionStep({ q, position, timed, onRate, onSkip, onEnd }: {
                     <div className="flex flex-wrap gap-2">
                         <Button type="submit" size="lg">Show the model answer</Button>
                         {onSkip && <Button size="lg" variant="ghost" onClick={onSkip} type="button">Skip</Button>}
+                        <span className="self-center text-sm text-foreground-muted max-sm:hidden pointer-coarse:hidden">or Ctrl/⌘ + Enter</span>
                     </div>
                 </form>
             )}
@@ -147,13 +170,19 @@ function Summary({ results, total, timed, onRetry, onExit }: {
     return (
         <div className="space-y-8">
             <div>
-                <h2 ref={ref} tabIndex={-1} className="scroll-mt-24 text-xl font-semibold text-foreground outline-none">{timed ? "Mock interview finished" : "Practice finished"}</h2>
-                <p className="mt-2 text-base text-foreground-muted">
+                <h2 ref={ref} tabIndex={-1} className="scroll-mt-24 text-3xl font-bold tracking-tight text-foreground outline-none">{timed ? "Mock interview finished" : "Practice finished"}</h2>
+                <p className="mt-2 text-lg text-foreground-muted">
                     {solid} of {results.length} answers solid.
                     {results.length < total && ` ${total - results.length} of ${total} questions not answered.`}
                     {weak.length > 0 ? " Read the ones below again, then retry them." : " Try harder questions next, or another round."}
                 </p>
             </div>
+            <ol aria-hidden className="flex flex-wrap gap-1.5">
+                {results.map(({ question, rating }, i) => {
+                    const { tint: t, icon: Icon } = RATINGS.find((r) => r.value === rating)!;
+                    return <li key={question.id} className="animate-pop flex h-12 w-12 items-center justify-center rounded-[var(--radius-sm)] text-foreground" style={{ background: tint(t), "--i": i * 3 } as React.CSSProperties}><Icon className="h-5 w-5" /></li>;
+                })}
+            </ol>
             <ul className="divide-y divide-border border-y border-border">
                 {results.map(({ question: q, rating, answer, seconds }) => (
                     <li key={q.id}>
@@ -201,6 +230,17 @@ export function Practice({ questions, timed = false, onExit, onRetry }: {
             key={q.id}
             q={q}
             timed={timed}
+            track={total > 1 && (
+                <div className="flex"><Track
+                    label="Questions in this round"
+                    at={index}
+                    cells={questions.map(({ id }, i) => {
+                        const rated = results.find((r) => r.question.id === id);
+                        const rating = RATINGS.find((r) => r.value === rated?.rating);
+                        return { label: `Question ${i + 1}: ${rating?.label ?? (i < index ? "skipped" : "to come")}`, fill: rating && tint(rating.tint) };
+                    })}
+                /></div>
+            )}
             position={total === 1 ? "One question" : `Question ${index + 1} of ${total}`}
             onRate={(result) => {
                 rate(q.id, q.question, result.rating);
