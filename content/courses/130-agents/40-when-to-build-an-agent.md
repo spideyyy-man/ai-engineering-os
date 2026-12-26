@@ -78,33 +78,30 @@ Anthropic (2025) reported that its agents use about **4 times** as many tokens a
 
 # Exercise
 
-Write `stepsWithinBudget(budget, first, added)`. The first call sends `first` tokens, and each later call sends `added` more than the one before. Return how many whole calls fit in the token budget. A call that uses the budget exactly still fits. `first` is at least 1.
+Write `steps_within_budget(budget, first, added)`. The first call sends `first` tokens, and each later call sends `added` more than the one before. Return how many whole calls fit in the token budget. A call that uses the budget exactly still fits. All three are whole numbers, `first` is at least 1 and `added` is at least 0.
 
-```js starter
-function stepsWithinBudget(budget, first, added) {
-  // Every call sends the whole history again
-  return Math.floor(budget / first);
-}
+```python starter
+def steps_within_budget(budget, first, added):
+    # Every call sends the whole history again
+    return budget // first
 ```
 
-```js solution
-function stepsWithinBudget(budget, first, added) {
-  let steps = 0;
-  let size = first;
-  while (size <= budget) {
-    budget -= size;
-    size += added;
-    steps++;
-  }
-  return steps;
-}
+```python solution
+def steps_within_budget(budget, first, added):
+    steps, size = 0, first
+    while size <= budget:
+        budget -= size
+        size += added
+        steps += 1
+    return steps
 ```
 
-```js checks
-stepsWithinBudget(50000, 4000, 1500) // => 6
-stepsWithinBudget(59500, 4000, 1500) // => 7
-stepsWithinBudget(10000, 1000, 0) // => 10
-stepsWithinBudget(3000, 4000, 1500) // => 0
+```python checks
+steps_within_budget(50_000, 4_000, 1_500)  # => 6
+steps_within_budget(59_500, 4_000, 1_500)  # => 7
+steps_within_budget(50_000, 4_000, 500)  # => 8
+steps_within_budget(10_000, 1_000, 0)  # => 10
+steps_within_budget(3_000, 4_000, 1_500)  # => 0
 ```
 
 # Hints

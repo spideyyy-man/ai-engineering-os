@@ -89,39 +89,40 @@ Anthropic (2025) counted 58 tools from five common services: their definitions u
 
 # Exercise
 
-Write `searchContacts(contacts, query, limit)`. Match `query` anywhere in the name, ignoring upper and lower case, and keep the original order. Return `{ results, note }`.
+Write `search_contacts(contacts, query, limit)`. `contacts` is a list of dicts with `id`, `name` and `email`. Match `query` anywhere in the name, ignoring upper and lower case, and keep the original order. Return `{"results": [...], "note": ...}`.
 
 - `results` holds at most `limit` contacts, each with only `name` and `email`. `limit` is at least 1.
 - `note` helps the agent: `"No match. Try a shorter name."` if nothing matched, `"Showing 2 of 5. Use a longer name."` (with the real numbers) if you left some out, and otherwise an empty string.
 
-```js starter
-function searchContacts(contacts, query, limit) {
-  return { results: contacts, note: "" };
-}
+```python starter
+def search_contacts(contacts, query, limit):
+    return {"results": contacts, "note": ""}
 ```
 
-```js solution
-function searchContacts(contacts, query, limit) {
-  const found = contacts.filter(({ name }) => name.toLowerCase().includes(query.toLowerCase()));
-  const results = found.slice(0, limit).map(({ name, email }) => ({ name, email }));
-  let note = "";
-  if (found.length === 0) note = "No match. Try a shorter name.";
-  else if (found.length > limit) note = `Showing ${limit} of ${found.length}. Use a longer name.`;
-  return { results, note };
-}
+```python solution
+def search_contacts(contacts, query, limit):
+    found = [c for c in contacts if query.lower() in c["name"].lower()]
+    if not found:
+        note = "No match. Try a shorter name."
+    elif len(found) > limit:
+        note = f"Showing {limit} of {len(found)}. Use a longer name."
+    else:
+        note = ""
+    results = [{"name": c["name"], "email": c["email"]} for c in found[:limit]]
+    return {"results": results, "note": note}
 ```
 
-```js checks
-searchContacts([{ id: "a91f", name: "Jane Roy", email: "jane@x.org" }, { id: "77c0", name: "Omar Diaz", email: "omar@x.org" }], "jane", 5) // => {"results":[{"name":"Jane Roy","email":"jane@x.org"}],"note":""}
-searchContacts([{ id: "a91f", name: "Jane Roy", email: "jane@x.org" }], "Janet", 5) // => {"results":[],"note":"No match. Try a shorter name."}
-searchContacts(["Ann Lee", "Anna Poe", "Joanne Fox"].map((name, id) => ({ id, name, email: id + "@x.org" })), "ann", 2) // => {"results":[{"name":"Ann Lee","email":"0@x.org"},{"name":"Anna Poe","email":"1@x.org"}],"note":"Showing 2 of 3. Use a longer name."}
+```python checks
+search_contacts([{"id": "a91f", "name": "Jane Roy", "email": "jane@x.org"}, {"id": "77c0", "name": "Omar Diaz", "email": "omar@x.org"}], "jane", 1)  # => {"results": [{"name": "Jane Roy", "email": "jane@x.org"}], "note": ""}
+search_contacts([{"id": "a91f", "name": "Jane Roy", "email": "jane@x.org"}], "Janet", 5)  # => {"results": [], "note": "No match. Try a shorter name."}
+search_contacts([{"id": i, "name": name, "email": f"{i}@x.org"} for i, name in enumerate(["Ann Lee", "Bo Li", "Joanne Fox", "Anna Poe"])], "ANN", 2)  # => {"results": [{"name": "Ann Lee", "email": "0@x.org"}, {"name": "Joanne Fox", "email": "2@x.org"}], "note": "Showing 2 of 3. Use a longer name."}
 ```
 
 # Hints
 
 - Work in two steps: first find all matches, then cut the list. You need the full count for the note.
-- Compare names after `toLowerCase()` on both sides, and use `slice(0, limit)` and `map` to keep only `name` and `email`.
-- There are three notes: nothing found, more found than `limit`, and everything shown. The number shown in the second case is `limit`.
+- Compare with `query.lower() in name.lower()`. The slice `found[:limit]` is safe even when the list is shorter than `limit`.
+- Build a new dict with `name` and `email` for each result. There are three notes: nothing found, more found than `limit`, and everything shown.
 
 # Learn more
 
