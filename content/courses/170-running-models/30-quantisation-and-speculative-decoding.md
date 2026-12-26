@@ -91,36 +91,36 @@ GPTQ (Frantar et al., 2022) reduced models with 175 billion parameters to **3 or
 
 # Exercise
 
-Write `quantise(values, bits)`. The largest whole number is `2 ** (bits - 1) - 1`, and the scale maps the largest absolute value to it. Return the whole numbers, rounded with `Math.round`. If every value is 0, return only zeros. The list is never empty.
+Write `quantise(values, bits)`. The largest whole number is `2 ** (bits - 1) - 1`, and the scale maps the largest absolute value to it. Return the list of whole numbers, rounded with `round`. If every value is 0, return only zeros. The list is never empty.
 
-```js starter
-function quantise(values, bits) {
-  const top = 2 ** (bits - 1) - 1;
-  // What if every value is 0?
-}
+```python starter
+def quantise(values, bits):
+    top = 2 ** (bits - 1) - 1
+    # What if every value is 0?
+    ...
 ```
 
-```js solution
-function quantise(values, bits) {
-  const top = 2 ** (bits - 1) - 1;
-  const largest = Math.max(...values.map(Math.abs));
-  if (largest === 0) return values.map(() => 0);
-  return values.map((v) => Math.round((v / largest) * top));
-}
+```python solution
+def quantise(values, bits):
+    top = 2 ** (bits - 1) - 1
+    scale = max(abs(v) for v in values) / top
+    if scale == 0:
+        return [0] * len(values)
+    return [round(v / scale) for v in values]
 ```
 
-```js checks
-quantise([-1, 0.2, 0.6], 4) // => [-7,1,4]
-quantise([-1, 0.2, 0.6], 8) // => [-127,25,76]
-quantise([0, 0], 4) // => [0,0]
-quantise([10, 0.2, 0.6], 4) // => [7,0,0]
+```python checks
+quantise([-1, 0.2, 0.6], 4)  # => [-7, 1, 4]
+quantise([-1, 0.2, 0.6], 8)  # => [-127, 25, 76]
+quantise([0, 0], 4)  # => [0, 0]
+quantise([10, 0.2, 0.6], 4)  # => [7, 0, 0]
 ```
 
 # Hints
 
-- Find the largest absolute value first. `Math.abs` removes the sign.
-- Each result is the value divided by the largest, times `top`, rounded.
-- Dividing by a largest value of 0 gives `NaN`, so handle that case before you divide.
+- Find the largest absolute value first. `max(values)` misses a large negative number, so use `abs`.
+- The scale is that value divided by `top`. Each result is the value divided by the scale, rounded. `int` would cut off the decimals instead of rounding.
+- With only zeros the scale is 0, and dividing by it raises a `ZeroDivisionError`. Handle that case before you divide.
 
 # Learn more
 
