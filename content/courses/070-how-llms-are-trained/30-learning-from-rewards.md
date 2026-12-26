@@ -87,34 +87,37 @@ InstructGPT (2022) combined SFT and RLHF. People preferred the answers of a mode
 
 # Exercise
 
-Write `preferenceLoss(better, worse)`, the loss of a reward model on one pair. The inputs are its scores for the answer people preferred and for the other one. Take the sigmoid of the difference `better - worse`, and return minus its natural logarithm. Do not round: the checks do that.
+Write `preference_loss(better, worse)`, the loss of a reward model on one pair. The inputs are its scores for the answer people preferred and for the other one. Take the sigmoid of the difference `better - worse`, and return minus its natural logarithm. Do not round: the checks do that.
 
-```js starter
-function preferenceLoss(better, worse) {
-  // sigmoid(x) = 1 / (1 + Math.exp(-x))
-  return worse - better;
-}
+```python starter
+import math
+
+def preference_loss(better, worse):
+    # sigmoid(x) = 1 / (1 + math.exp(-x))
+    return worse - better
 ```
 
-```js solution
-function preferenceLoss(better, worse) {
-  const chance = 1 / (1 + Math.exp(worse - better));
-  return -Math.log(chance);
-}
+```python solution
+import math
+
+def preference_loss(better, worse):
+    chance = 1 / (1 + math.exp(worse - better))
+    return -math.log(chance)
 ```
 
-```js checks
-Number(preferenceLoss(1, 1).toFixed(3)) // => 0.693
-Number(preferenceLoss(2, 1).toFixed(3)) // => 0.313
-Number(preferenceLoss(1, 2).toFixed(3)) // => 1.313
-Number(preferenceLoss(3, 0).toFixed(3)) // => 0.049
+```python checks
+round(preference_loss(1, 1), 3)  # => 0.693
+round(preference_loss(2, 1), 3)  # => 0.313
+round(preference_loss(12, 11), 3)  # => 0.313
+round(preference_loss(1, 2), 3)  # => 1.313
+round(preference_loss(3, 0), 3)  # => 0.049
 ```
 
 # Hints
 
 - The loss is 0.693 when both scores are equal, because the sigmoid of 0 is 0.5 and -ln(0.5) is 0.693.
-- `Math.log` is the natural logarithm. Compute the sigmoid of `better - worse` first and store it in a variable.
-- The sigmoid is `1 / (1 + Math.exp(-x))`, where `x` is the difference. Put a minus in front of its logarithm.
+- `math.log` is the natural logarithm. Compute the sigmoid of `better - worse` first and store it in a variable.
+- The sigmoid is `1 / (1 + math.exp(-x))`, where `x` is the difference. Put a minus in front of its logarithm.
 
 # Learn more
 
