@@ -84,7 +84,7 @@ This shows the idea. Real libraries pack 8 bits into each byte, which gives the 
 
 ## What the research shows
 
-Hugging Face and partners (2024) tested search quality on 15 datasets. With binary vectors, one 1,024-number model kept **92.53%** of its score, and **96.45%** with rescoring. Another model, e5-base-v2, kept only about **75%**, even with rescoring. So test your own model first.
+Hugging Face and partners (2024) tested search quality on 15 datasets. With binary vectors, one 1,024-number model kept **92.53%** of its score, and **96.45%** with rescoring. Another model, e5-base-v2, kept only about **75%** with binary vectors. So test your own model first.
 
 Kusupati et al. (2022) introduced Matryoshka training. In an image classification test, they used short vectors first and longer ones only for hard images. On average, the vectors were up to **14 times** smaller at the same accuracy.
 
