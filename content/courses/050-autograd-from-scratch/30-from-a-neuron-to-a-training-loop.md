@@ -1,12 +1,43 @@
 ---
 title: From a neuron to a training loop
-minutes: 13
-keywords: autograd MLP training loop zero grad learning rate step
+minutes: 14
+keywords: autograd MLP training loop zero grad learning rate step micrograd
 ---
 
-With an engine that finds gradients, a network and its training loop need very little code.
+You have an engine that finds gradients. Gradients alone do not learn anything, though. This lesson adds the two missing parts: a network to train, and the loop that trains it. Both are short, and the loop has one bug that almost everyone writes once.
 
-A **neuron** multiplies each input by a weight, adds a bias and applies an activation. A **layer** is a list of neurons that see the same inputs. A **multi-layer perceptron** feeds each layer into the next.
+## Neuron, layer, network
+
+- A **neuron** multiplies each input by a weight, adds a bias and applies an activation.
+- A **layer** is a list of neurons that see the same inputs.
+- A **multi-layer perceptron (MLP)** feeds each layer into the next.
+
+In code, a neuron is a few lines on top of the `Value` class:
+
+```python
+class Neuron:
+    def __init__(self, inputs):
+        self.w = [Value(random.uniform(-1, 1)) for _ in range(inputs)]
+        self.b = Value(0)
+
+    def __call__(self, x):
+        total = self.b
+        for w, value in zip(self.w, x):
+            total = total + w * value
+        return total.relu()
+```
+
+## Counting parameters
+
+A network has 3 inputs, two layers of 4 neurons and 1 output. Each neuron has one weight per input, plus a bias:
+
+- First layer: 4 x (3 + 1) = 16
+- Second layer: 4 x (4 + 1) = 20
+- Output: 1 x (4 + 1) = 5
+
+That is **41 parameters**.
+
+## The loop
 
 Training repeats four steps:
 
@@ -15,33 +46,49 @@ Training repeats four steps:
 3. **Backward:** fill in the gradients, starting from the loss.
 4. **Update:** move each parameter a small step against its gradient.
 
+This program runs as it is, with Andrej Karpathy's small engine (`pip install micrograd`):
+
 ```python
-for step in range(20):
+from micrograd.nn import MLP
+
+net = MLP(3, [4, 4, 1])       # the 41 parameters from above
+data = [([2.0, 3.0, -1.0], 1.0), ([3.0, -1.0, 0.5], -1.0),
+        ([0.5, 1.0, 1.0], -1.0), ([1.0, 1.0, -1.0], 1.0)]
+
+for step in range(100):
     loss = sum((net(x) - y) ** 2 for x, y in data)
     for p in net.parameters():
         p.grad = 0.0
     loss.backward()
     for p in net.parameters():
-        p.data -= 0.05 * p.grad
+        p.data -= 0.01 * p.grad
+    if step % 10 == 0:
+        print(step, loss.data)
 ```
 
-The minus sign matters. The gradient points to where the loss **rises**, and we want it to fall.
+The weights start at random values, so your numbers will differ from run to run. The loss should fall in nearly every run.
 
-## Worked example: counting parameters
+The minus sign in the update matters. The gradient points to where the loss **rises**, and we want it to fall.
 
-A network has 3 inputs, two layers of 4 neurons and 1 output. Each neuron has one weight per input, plus a bias:
+Large language models have billions of parameters, and the loop is the same. They differ in the loss, which is cross-entropy for the next token, and in a smarter update rule such as AdamW.
 
-- First layer: 4 x (3 + 1) = 16
-- Second layer: 4 x (4 + 1) = 20
-- Output: 1 x (4 + 1) = 5
+```check
+Someone moves the "set every gradient to 0" step to the place between backward and update. What happens?
+- [ ] Nothing changes, because the gradients are reset once per step anyway
+- [ ] Gradients pile up from step to step, and the steps get too long
+- [x] The loss never changes, because every update uses a gradient of 0
+- [ ] Python raises an error, because the gradients no longer exist
+> The gradients are wiped right after they were computed, so each weight moves by 0.01 x 0. Zeroing is safe anywhere between one update and the next backward pass.
+```
 
-That is **41 parameters**. Large language models have billions, and the loop is the same. They differ in the loss, which is cross-entropy for the next token, and in a smarter update rule.
+## The missing zero
 
-## Worked example: the missing zero
+Suppose the true gradient is 2 on each of three steps. With the reset, the steps use 2, 2 and 2, which is 6 in total. Without it, gradients pile up as 2, 4 and 6, which is 12. You take steps that are too large, and they keep growing.
 
-Suppose the true gradient is 2 on each of three steps. With the reset, the steps use 2, 2 and 2, which is 6 in total. Without it, gradients pile up as 2, 4 and 6, which is 12. You take steps that are far too large, and they keep growing.
+This bug is hard to see, because a simple problem may still train. In the lecture linked below, Karpathy makes this exact mistake on camera, gets a low loss anyway, and only then notices it.
 
-This bug is hard to see, because a simple problem may still train. In the lecture linked below, Andrej Karpathy makes this exact mistake on camera, gets a low loss anyway, and only then notices it.
+> [!TIP]
+> When a loss looks strange, print one gradient for three steps. Values that grow in regular steps, such as 2, 4, 6, point to a missing reset.
 
 ## Choosing the step size
 
@@ -49,14 +96,30 @@ This bug is hard to see, because a simple problem may still train. In the lectur
 - **Too large:** the step jumps past the low point, and the loss can shoot up.
 - **What to do:** start small, raise it until the loss becomes unstable, then go back a little.
 
+```check
+The loss above is a sum over the examples. You go from 4 examples to 400 of the same kind and keep the learning rate. What is likely?
+- [ ] Training becomes 100 times slower to converge
+- [x] The loss shoots up, because the gradients are about 100 times larger
+- [ ] Nothing changes, because the learning rate is the same
+- [ ] The gradients cancel out, because there are more examples
+> Each example adds its own gradient to the sum, so the steps become about 100 times longer. Use the mean instead of the sum, and the step size no longer depends on the number of examples.
+```
+
 ## Common mistakes
 
-- Taking a falling loss as proof that the code is right. Test the gradients too.
-- Updating the inputs as well as the parameters. The data also gets gradients, but it is fixed.
+- **Taking a falling loss as proof that the code is right.** Test the gradients with a nudge too.
+- **Updating the inputs as well as the parameters.** The data also gets gradients, but it is fixed.
+- **Using this engine for real work.** One object per number is good for learning and very slow. PyTorch does the same with whole arrays.
+
+# Objectives
+
+- count the parameters of a small network
+- put the four steps of a training loop in a working order
+- recognise a missing gradient reset from its symptoms
 
 # Exercise
 
-Write `train(data, rate, steps)` for the model `w * x + b`. Start with `w = 0` and `b = 0`. `data` is a list of `[x, y]` pairs, and the loss is the sum of the squared errors. Return `[w, b]` rounded to 3 decimals.
+Write `train(data, rate, steps)` for the model `w * x + b`. Start with `w = 0` and `b = 0`. `data` is a list of `[x, y]` pairs, and the loss is the **sum** of the squared errors, not the mean. In each step, add up the gradients over all pairs first, then update `w` and `b` together. Return `[w, b]` rounded to 3 decimals, as the starter does.
 
 ```js starter
 function train(data, rate, steps) {
@@ -91,6 +154,12 @@ train([[1, 3]], 0.1, 1) // => [0.6,0.6]
 train([[1, 3]], 0.1, 2) // => [0.96,0.96]
 train([[0, 1], [1, 3], [2, 5]], 0.05, 1000) // => [2,1]
 ```
+
+# Hints
+
+- For one pair, the error is `w * x + b - y`. You found both of its gradients in the lesson on backpropagation.
+- Add `2 * error * x` to `dw` and `2 * error` to `db` for every pair.
+- The update comes after the inner loop, once per step, and it subtracts.
 
 # Learn more
 
