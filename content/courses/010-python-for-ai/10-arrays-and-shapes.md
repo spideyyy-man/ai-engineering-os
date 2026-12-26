@@ -7,7 +7,7 @@ keywords: numpy ndarray axis dimension reshape transpose tensor batch
 You pass a model the right numbers in the wrong arrangement. If you are lucky, you get an error. If you are not, you get a wrong answer and no error at all. This lesson gives you the habit that catches both: know the **shape** of every array.
 
 > [!NOTE]
-> You need basic Python: variables, lists, loops and functions. The lessons show Python, because AI work is done in Python. The exercises use JavaScript, because it runs in your browser with nothing to install. The table below covers what you need for the first one.
+> You need basic Python: variables, lists, loops and functions. The lessons show Python, because AI work is done in Python. The exercises use JavaScript, because it runs in your browser with nothing to install. The next lesson sets up Python on your own computer. The table below covers what you need for the first one.
 
 | Python | JavaScript |
 |---|---|
