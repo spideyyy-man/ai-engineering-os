@@ -54,8 +54,8 @@ The tags mark where the user's text starts and ends. `{{ticket}}` is a **placeho
 You delete the line about "not stated". A ticket says what is broken but not since when. What is the most likely problem?
 - [ ] The model returns an error, because it cannot follow the rule
 - [ ] The model asks the customer for the missing date
-- [x] The summary gives a start time that the ticket does not support
 - [ ] The summary has more than 3 sentences
+- [x] The summary gives a start time that the ticket does not support
 > The prompt demands three details, so the model tends to supply three. Without a permitted way to say "missing", the easy way out is to take a guess, such as the date the ticket was sent.
 ```
 

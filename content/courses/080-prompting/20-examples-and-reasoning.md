@@ -1,6 +1,6 @@
 ---
 title: Examples and reasoning
-minutes: 9
+minutes: 8
 keywords: few-shot zero-shot chain-of-thought CoT in-context learning
 ---
 
@@ -40,7 +40,7 @@ Vary the labels, and do not sort the examples by label. If 9 of 10 examples say 
 
 A model writes one token after another, and each new token can use everything already written. If it has to give the answer first, it must do all the work in one go. Asking it to work through the steps before answering is called **chain-of-thought** prompting.
 
-For example: 3 boxes hold 12 pens each, 5 pens are broken, and the rest are shared by 4 people. How many full packs of 7 can each person fill?
+For example: 3 boxes hold 12 pens each, 5 pens are broken, and 4 people share the rest equally. How many does each person get?
 
 ```text
 Work through the steps first. Then write the result
@@ -49,8 +49,7 @@ on the last line as "Answer: <number>".
 3 x 12 = 36 pens
 36 - 5 = 31 good pens
 31 / 4 = 7 each, 3 left over
-7 / 7 = 1 pack
-Answer: 1
+Answer: 7
 ```
 
 The fixed last line lets your code find the result without reading the steps.
@@ -132,4 +131,5 @@ pickExamples([], 3) // => []
 
 - video | [Deep Dive into LLMs like ChatGPT](https://www.youtube.com/watch?v=7xTGNNLPyMI&t=6416s) | Andrej Karpathy | From 1:46:56: why models need tokens to think.
 - read | [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903) | Wei et al., 2022 | The paper on worked reasoning in prompts.
+- read | [The Decreasing Value of Chain of Thought in Prompting](https://arxiv.org/abs/2506.07142) | Meincke et al., 2025 | When asking for steps still helps, and when it only costs time.
 - read | [The Decreasing Value of Chain of Thought in Prompting](https://arxiv.org/abs/2506.07142) | Meincke et al., 2025 | When asking for steps still helps, and when it only costs time.

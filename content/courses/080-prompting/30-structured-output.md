@@ -1,6 +1,6 @@
 ---
 title: Structured output
-minutes: 9
+minutes: 8
 keywords: JSON schema structured outputs Pydantic validation parsing
 ---
 
@@ -22,9 +22,9 @@ Note the word "complete". If the model reaches its output limit, the JSON is cut
 
 ```check
 You use structured outputs with a schema. One reply ends with `{"id": 812, "status": "ship`. What is the most likely cause?
-- [ ] The schema does not allow the word "shipped"
-- [ ] The temperature is too high for JSON
 - [x] The reply reached the output token limit
+- [ ] The temperature is too high for JSON
+- [ ] The schema does not allow the word "shipped"
 - [ ] The model does not know the status of the order
 > The format is only guaranteed for a reply that is finished. Check why the reply stopped before you parse it, and raise the limit or ask for less. If the model did not know the status, it would still have written a complete value.
 ```
@@ -128,6 +128,8 @@ parseOrder('{"id": 7, "status": "lost"}') // => null
 parseOrder("null") // => null
 parseOrder('{"id": 7, "status": "pending", "note": "hi"}') // => {"id":7,"status":"pending"}
 parseOrder('{"id": 0, "status": "shipped"}') // => null
+parseOrder('{"id": 7, "status": "pending", "note": "hi"}') // => {"id":7,"status":"pending"}
+parseOrder('{"id": 0, "status": "shipped"}') // => null
 ```
 
 # Hints
@@ -140,5 +142,7 @@ parseOrder('{"id": 0, "status": "shipped"}') // => null
 
 - video | [Pydantic is STILL all you need](https://www.youtube.com/watch?v=pZ4DIH2BVqg) | Jason Liu, AI Engineer | A talk on typed, validated model output.
 - read | [Creating your first schema](https://json-schema.org/learn/getting-started-step-by-step) | JSON Schema | Types, required fields and nested objects.
+- read | [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs) | OpenAI documentation | How one provider enforces a schema, and what you still have to handle.
+- read | [Let Me Speak Freely?](https://arxiv.org/abs/2408.02442) | Tam et al., 2024 | What strict formats do to reasoning.
 - read | [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs) | OpenAI documentation | How one provider enforces a schema, and what you still have to handle.
 - read | [Let Me Speak Freely?](https://arxiv.org/abs/2408.02442) | Tam et al., 2024 | What strict formats do to reasoning.

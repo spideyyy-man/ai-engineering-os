@@ -66,8 +66,8 @@ tags: Prompts, JSON
 
 - [ ] A required field is missing
 - [ ] The status is a word outside the allowed list
-- [x] The order number belongs to another customer
 - [ ] The text cannot be parsed
+- [x] The order number belongs to another customer
 
 > A schema checks form. Whether a value is true needs a check against your own data.
 
