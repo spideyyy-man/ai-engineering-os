@@ -18,6 +18,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function QuizPage({ params }: Props) {
-    const { slug, title, quiz } = await findCourse(params);
-    return <QuizView slug={slug} title={title} quiz={quiz} />;
+    const { slug, title, lessons, quiz } = await findCourse(params);
+    return <QuizView course={{ slug, title, lessons: lessons.map(({ slug, title, minutes }) => ({ slug, title, minutes })) }} quiz={quiz} />;
 }
