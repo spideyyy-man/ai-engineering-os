@@ -219,7 +219,7 @@ export default function FineTuningLabPage() {
                     </section>
 
                     <details className="text-sm">
-                        <summary className="flex min-h-11 cursor-pointer items-center text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Show the curves as a table</summary>
+                        <summary className="cursor-pointer py-3 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Show the curves as a table</summary>
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[30rem] text-right tabular-nums">
                                 <thead className="text-foreground-muted">

@@ -75,7 +75,8 @@ export default function EmbeddingPlaygroundPage() {
                             <figcaption className="text-sm font-medium text-foreground">Map: 512 dimensions squeezed into 2 with PCA</figcaption>
                             <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label="Map of the sentences. The table below has the exact similarities." className="mx-auto mt-2 w-full max-w-sm">
                                 <path d={`M${SIZE / 2} 0V${SIZE}M0 ${SIZE / 2}H${SIZE}`} className="stroke-border" />
-                                {points.map(([x, y], i) => (
+                                {/* The chosen point is drawn last, so nothing covers it. */}
+                                {points.map(([x, y], i) => ({ x, y, i })).sort((a, b) => Number(a.i === chosen) - Number(b.i === chosen)).map(({ x, y, i }) => (
                                     <g key={i} onClick={() => setSelected(i)} className="cursor-pointer">
                                         <title>{sentences[i]}</title>
                                         <circle cx={place(x)} cy={place(y)} r={18} fill="transparent" />
@@ -114,7 +115,7 @@ export default function EmbeddingPlaygroundPage() {
                             </section>
 
                             <details>
-                                <summary className="flex min-h-11 cursor-pointer items-center text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Compare every pair</summary>
+                                <summary className="cursor-pointer py-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Compare every pair</summary>
                                 <div tabIndex={0} role="region" aria-label="Cosine similarity table" className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                     <table className="w-full min-w-[36rem] border-separate border-spacing-0.5 text-sm">
                                         <thead>
