@@ -44,6 +44,24 @@ tags: Inference, GPU, Quantisation
 
 > A finished request leaves at once and a waiting one takes its place, so the hardware stays busy.
 
+## You lower the number of prompt tokens the server may read in each step. What happens when a very long prompt arrives?
+
+- [x] Other answers pause less, and its own first token comes later
+- [ ] Other answers pause longer, and its own first token comes sooner
+- [ ] The prompt is cut off, and nobody else notices
+- [ ] Both delays get shorter, because each step is smaller
+
+> Short steps let the other answers continue in between. The long prompt now needs more steps, and each step also spends time on the other answers.
+
+## Every request has a different 50-token prompt and gets a 2,000-token answer. How much does a prefix cache help?
+
+- [ ] A lot, because long answers fill the cache
+- [ ] A lot, because it makes every new token faster
+- [x] Hardly at all, because little prompt work can be shared
+- [ ] It doubles the number of users who fit in memory
+
+> A prefix cache skips the reading of a shared start. Here the prompts are short and different, and almost all the time goes into writing.
+
 ## A 4-bit model scores as well as the original on average. What should you check before you switch?
 
 - [x] Your hardest cases, compared one by one
