@@ -85,37 +85,35 @@ Ho and Salimans (2022) showed that this mix of two predictions trades variety fo
 
 # Exercise
 
-Write `guide(without, withPrompt, scale)`. The first two are arrays of the same length: the predictions without and with the prompt. For each value, start from the prediction without the prompt and add `scale` times the difference that the prompt makes. Return a new array.
+Write `guide(without, with_prompt, scale)`. The first two are lists of the same length: the predictions without and with the prompt. For each value, start from the prediction without the prompt and add `scale` times the difference that the prompt makes. Return a new list.
 
-```js starter
-function guide(without, withPrompt, scale) {
-  return withPrompt.map((x) => x * scale);
-}
+```python starter
+def guide(without, with_prompt, scale):
+    # Makes the prediction larger, but not the effect of the prompt
+    return [x * scale for x in with_prompt]
 ```
 
-```js solution
-function guide(without, withPrompt, scale) {
-  return without.map((x, i) => x + scale * (withPrompt[i] - x));
-}
+```python solution
+def guide(without, with_prompt, scale):
+    return [base + scale * (target - base) for base, target in zip(without, with_prompt)]
 ```
 
-```js checks
-guide([1], [3], 2) // => [5]
-guide([1, 2], [3, 1], 0) // => [1,2]
-guide([1, 2], [3, 1], 1) // => [3,1]
-guide([4, 0], [4, 1], 8) // => [4,8]
+```python checks
+guide([0.2], [0.5], 7.5)  # => [2.45]
+guide([1, 2], [3, 1], 0)  # => [1, 2]
+guide([1, 2], [3, 1], 1)  # => [3, 1]
+guide([4, 0], [4, 1], 8)  # => [4, 8]
 ```
 
 # Hints
 
-- Scale 0 must return the first array and scale 1 the second. Use these two cases to test your formula.
-- The difference that the prompt makes is `withPrompt[i] - without[i]`.
-- Use `without.map((x, i) => …)`, so you have the value and the position you need for the other array.
+- Scale 0 must return the first list and scale 1 the second. Use these two cases to test your formula.
+- The formula from the lesson works on NumPy arrays. With plain lists, `with_prompt - without` raises a `TypeError`, so work on one pair of values at a time.
+- `zip(without, with_prompt)` gives you the pairs. For each one, compute `base + scale * (target - base)`.
 
 # Learn more
 
 - video | [But how do AI images and videos actually work?](https://www.youtube.com/watch?v=iv-5mZ_9CPY&t=1665s) | Welch Labs for 3Blue1Brown | From 27:45: why the prompt alone is not enough, and how guidance helps.
 - read | [Stable Diffusion with Diffusers](https://huggingface.co/blog/stable_diffusion) | Hugging Face | Seeds, steps and guidance scale in code.
 - read | [Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598) | Ho and Salimans, 2022 | The paper behind the guidance scale.
-- read | [Scaling Rectified Flow Transformers](https://arxiv.org/abs/2403.03206) | Esser et al., 2024 | The design behind Stable Diffusion 3, where words and image parts attend to each other.
 - read | [Scaling Rectified Flow Transformers](https://arxiv.org/abs/2403.03206) | Esser et al., 2024 | The design behind Stable Diffusion 3, where words and image parts attend to each other.
