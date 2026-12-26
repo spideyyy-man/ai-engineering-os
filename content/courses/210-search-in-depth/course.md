@@ -44,6 +44,24 @@ tags: Search, Embeddings, Evals
 
 > Rescoring only reorders what the first step found.
 
+## A filter passes 1% of the documents, spread evenly. You take 200 candidates from the index and filter afterwards. How many results do you expect?
+
+- [ ] 200, because the index applies the filter
+- [ ] 20, because 200 candidates are plenty
+- [x] About 2, so the page looks nearly empty
+- [ ] None, because an index cannot be filtered
+
+> 1% of 200 is 2. Compare the matching documents directly, or use an index that filters while it searches.
+
+## An assistant searches the documents of many companies. Where should the company filter get its value?
+
+- [ ] From the question, because it names the company
+- [x] From the login session on the server
+- [ ] From the arguments the model writes for the search tool
+- [ ] From the system prompt, which names the company
+
+> Text from a user or a model can be wrong or manipulated. The server knows who is logged in, and it must apply the filter to every search.
+
 ## What makes it safe to cut a Matryoshka embedding short?
 
 - [ ] Every number carries the same information
