@@ -1,18 +1,20 @@
 ---
 title: Latency and cost
-minutes: 10
+minutes: 9
 ---
 
-Users feel **time to first token** most, so stream the answer. Total time then depends mostly on how many tokens are written.
+A demo with one user feels fast and costs a few cents. With 100,000 requests a month, the same design can be slow for thousands of people and cost more than the feature earns.
 
-Useful levers:
+Both problems come from tokens, so you can estimate them before you build.
 
-- Use the smallest model that passes your evals.
-- Ask for shorter output.
-- Cache the stable start of long prompts, if the provider supports it.
-- Batch work that does not need an instant answer.
+## Where the time goes
 
-Look at the 95th percentile, not just the average. The average hides the slow requests people complain about.
+- **Time to first token**: the request waits, and the model reads the whole prompt. A long prompt makes this longer.
+- **Writing time**: the model writes one token after another. Twice as many output tokens take about twice as long.
+
+Users feel the time to first token most, so **stream** the answer: show each part as it arrives. The total time stays the same, but people can start reading.
+
+Models that reason before they answer write extra tokens first. You usually pay for them as output, and the user waits while they are written.
 
 ## Worked example
 
@@ -22,21 +24,61 @@ A chat request has 2,000 input tokens and 300 output tokens. Assume example pric
 - Output: 300 x 5 / 1,000,000 = 0.0015 dollars.
 - Total: 0.0035 dollars, or 350 dollars for 100,000 requests.
 
-If the first token takes 0.5 seconds and the model writes 60 tokens per second, the full answer takes about 5.5 seconds. Halving the output saves 2.5 seconds; halving the input mostly saves money.
+If the first token takes 0.5 seconds and the model writes 60 tokens per second, the full answer takes 0.5 + 300 / 60 = 5.5 seconds. Halving the output saves 2.5 seconds; halving the input mostly saves money.
+
+```check
+This feature is too slow, and its cost is fine. Which change shortens the full answer most?
+- [ ] Cut the prompt from 2,000 to 1,000 tokens
+- [ ] Send requests in a batch overnight
+- [ ] Stream the answer to the user
+- [x] Ask for answers of about 100 tokens
+> 200 fewer output tokens save 200 / 60 = 3.3 seconds of the 5.5. A shorter prompt can only shorten the first 0.5 seconds. Streaming makes the wait feel shorter, but the last word arrives at the same time.
+```
+
+## Useful levers
+
+| Lever | Helps speed | Helps cost | The price you pay |
+|---|---|---|---|
+| Smaller model | yes | yes | Quality may drop, so run your evals |
+| Shorter output | yes | yes | Less detail |
+| Prompt caching | for long prompts | yes | The start of the prompt must stay the same |
+| Batch processing | no | often half price | Results can take up to a day |
+| Steps in parallel | yes | no | Only for steps that do not depend on each other |
+| Streaming | feels faster | no | You cannot check the full text before it is shown |
+
+Try them in this order: first remove work that nobody needs, then choose the smallest model that passes your evals, and then tune the rest.
+
+## Averages hide slow requests
+
+Sort 100 requests by how long they took. The 50th is the **median**, or p50, and the 95th is the **95th percentile**, or p95. Five requests in 100 were slower than that.
+
+Look at p95, not just the average. The average hides the slow requests people complain about.
+
+```check
+A page makes 3 model calls at the same time and waits for all of them. Each is slow in 5% of cases, independently. How often does the page feel slow?
+- [x] In about 14% of cases, because one slow call is enough
+- [ ] In 5% of cases, because the calls run at the same time
+- [ ] In about 1.7% of cases, because the risk is shared
+- [ ] In 0.01% of cases, because all three must be slow
+> All three are fast in 0.95 x 0.95 x 0.95 = 86% of cases, so 14% have at least one slow call. The more calls a page needs, the more often users meet the slow tail.
+```
 
 ## Common mistakes
 
 - Putting the date or the user's name at the top of a long prompt. A prompt cache needs an identical start, so put the changing parts last.
 - Sending the whole chat history every time without a limit.
 - Setting no spending limit. One loop with a bug can be costly.
+- Counting only the price per token. A cheap model that needs three tries can cost more than a good one that needs one. Compare the cost per **finished task**.
 
-## In practice
+# Objectives
 
-Prompt caches have rules that differ by provider and change over time. On Claude, for example, a cached prompt lasts 5 minutes by default, each use renews it, and prompts below a minimum length are not cached at all. Read the current documentation before you count on the savings.
+- estimate the cost and the response time of a request from its token counts
+- choose the lever that fits a speed problem or a cost problem
+- compute p95, and explain why the average is not enough
 
 # Exercise
 
-Write `percentile(values, p)` using the nearest-rank method: sort the values and take the one at position `ceil(p / 100 * n)`, counting from 1. Do not change the input array.
+Write `percentile(values, p)` using the nearest-rank method: sort the numbers from small to large and take the one at position `ceil(p / 100 * n)`, counting from 1. `n` is how many values there are, at least 1, and `p` is between 1 and 100. Do not change the input array.
 
 ```js starter
 function percentile(values, p) {
@@ -56,6 +98,12 @@ percentile([1, 1, 1, 1, 1, 1, 1, 1, 1, 50], 95) // => 50
 percentile([1, 1, 1, 1, 1, 1, 1, 1, 1, 50], 50) // => 1
 (() => { const v = [3, 1, 2]; percentile(v, 50); return v; })() // => [3,1,2]
 ```
+
+# Hints
+
+- Sorting changes an array, so make a copy first, for example with `[...values]`.
+- JavaScript sorts numbers as text unless you say otherwise: 100 comes before 9. Give `sort` a function that compares numbers.
+- The formula counts positions from 1, and arrays count from 0. Subtract 1 at the end.
 
 # Learn more
 
