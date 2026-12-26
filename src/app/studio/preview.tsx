@@ -33,7 +33,8 @@ const Part = ({ title, children }: { title: string; children: React.ReactNode })
 export const Preview = memo(function Preview({ title, body, lesson }: { title: string; body: string; lesson?: Lesson }) {
     return (
         <div className="mx-auto max-w-[38rem]">
-            <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-foreground sm:text-[2rem]">{title || "Untitled lesson"}</h1>
+            {/* The page has its own h1. */}
+            <p className="text-[1.75rem] font-bold leading-tight tracking-tight text-foreground sm:text-[2rem]">{title || "Untitled lesson"}</p>
             {lesson && lesson.objectives.length > 0 && (
                 <section className="mt-4 rounded-[var(--radius-lg)] bg-background-secondary p-4 sm:p-5">
                     <h2 className="text-[0.9375rem] font-semibold text-foreground">After this lesson you can</h2>

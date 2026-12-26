@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Question } from "@/components/shared/question";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -49,7 +48,6 @@ export function QuizView({ course, quiz }: { course: Pick<CourseMeta, "slug" | "
 
     return (
         <div className="mx-auto max-w-[38rem] pb-8">
-            <Link href={`/courses/${course.slug}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-foreground-muted hover:text-foreground"><ArrowLeft className="h-4 w-4" /> {course.title}</Link>
             {finished ? (
                 <QuizResult
                     course={course}

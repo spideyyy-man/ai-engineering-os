@@ -72,9 +72,6 @@ export function LessonView({ course, lesson }: { course: Pick<CourseMeta, "slug"
 
                 <article className="min-w-0 pb-8 @min-[54rem]:pt-1">
                     <header className="space-y-3">
-                        <Link href={`/courses/${course.slug}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-foreground-muted hover:text-foreground @min-[54rem]:hidden">
-                            <ArrowLeft className="h-4 w-4" /> {course.title}
-                        </Link>
                         <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-foreground sm:text-[2rem]">{lesson.title}</h1>
                         <div className="relative flex min-h-11 items-start justify-between gap-3 text-sm text-foreground-muted">
                             <p className="hidden py-3 @min-[54rem]:block">{position} · {lesson.minutes} min{done && " · Finished"}</p>
