@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { readBackup, writeBackup } from "./backup.ts";
+import { CORPUS, prose } from "./content/corpus.ts";
 import { COURSES } from "./content/generated/courses.ts";
 import { LEGACY_LESSONS } from "./content/legacy-lessons.ts";
 import { ContentError, parseCheck, parseLesson } from "./content/parse.ts";
@@ -11,6 +13,7 @@ import { cosine, embed, encodeBpe, encodeWordPiece, generate, nextTokenDistribut
 import { migrateLearner, migrateWorkspace } from "./migrate.ts";
 import { isDue, reviewCard } from "./review.ts";
 import { courseStatus, lessonPercent, dailyCounts, daysUntilRevision, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
+import { tutorReply } from "./tutor.ts";
 
 const corpus = "the token model reads the token. the model writes the next token. tokens make the model work.";
 
@@ -140,4 +143,45 @@ test("every exercise is passed by its solution and failed by its starter", () =>
         assert.deepEqual(run(exercise.solution).filter((r) => !r.pass), [], title);
         assert.ok(run(exercise.starter).some((r) => !r.pass), `${title}: the starter already passes`);
     }
+});
+
+test("a backup is read back whole, and a damaged one is refused", () => {
+    const store = (initial: object) => ({ initial, version: 1, migrate: migrateLearner });
+    const info = {
+        "aios-learner": store({ name: "", courses: {}, activities: [], goal: 15, extra: [], setName: () => {} }),
+        "aios-workspace": store({ projects: [], drafts: {} }),
+    };
+    const file = (learner: object, workspace: object = {}, version = 1) =>
+        writeBackup({ "aios-learner": { state: learner, version }, "aios-workspace": { state: workspace, version: 1 } }, new Date(0));
+
+    const { data } = readBackup(file({ name: "Sam", extra: ["kept"], setName: "not a function", other: 1 }), info);
+    assert.deepEqual(data["aios-learner"], { name: "Sam", courses: {}, activities: [], goal: 15, extra: ["kept"] });
+    assert.deepEqual(readBackup(file({ courses: { rag: { lessons: [0], scores: [], lastAt: 5 } } }, {}, 0), info).data["aios-learner"].courses, {
+        rag: { lessons: [LEGACY_LESSONS.rag[0]], scores: [], lastAt: 5 },
+    });
+
+    const project = { id: "1", title: "P", description: "", type: "Production", status: "Idea", tags: [], link: "javascript:alert(1)" };
+    for (const [bad, message] of [
+        ["{", /not a JSON file/],
+        ["{}", /not exported from this app/],
+        [file({}, {}, 2), /newer version/],
+        [file({ goal: "15" }), /"goal"/],
+        [file({ extra: "text" }), /"extra"/],
+        [file({ courses: { rag: { lessons: 3 } } }, {}, 0), /damaged/],
+        [file({}, { projects: [project] }), /"projects\.0\.link"/],
+    ] as const) assert.throws(() => readBackup(bad, info), message);
+});
+
+test("the course search answers, offers choices and handles typos", () => {
+    assert.equal(tutorReply("Explain attention", {}).from?.href, "/courses/transformers/self-attention");
+    assert.match(tutorReply("quiz me on RAG", {}).quiz!.course, /^rag$/);
+    assert.ok(tutorReply("atention", {}).more?.links.some((l) => l.title === "Self-attention"));
+    assert.equal(tutorReply("study next", {}).more?.links[0].href, `/courses/${COURSES[0].slug}/${COURSES[0].lessons[0].slug}`);
+});
+
+test("questions, widgets and callouts stay out of the search answers and the corpus", () => {
+    const code = "```python\n## a comment\nx = 1\n```";
+    const lesson = `Text.\n\n\`\`\`check\nWhat?\n- [x] A\n- [ ] B\n> Why.\n\`\`\`\n\n\`\`\`widget softmax\n\`\`\`\n\n> [!NOTE]\n> A callout.\n> More.\n\n> A quote.\n\n${code}`;
+    assert.equal(prose(lesson), `Text.\n\n> A quote.\n\n${code}`);
+    assert.doesNotMatch(CORPUS, /\[!|\[x\]|```/);
 });

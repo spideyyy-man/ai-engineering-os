@@ -1,22 +1,30 @@
-import { COURSES } from "./generated/courses";
-import { QUESTIONS } from "./generated/interview";
-import { PAPERS } from "./generated/papers";
+import { COURSES } from "./generated/courses.ts";
+import { QUESTIONS } from "./generated/interview.ts";
+import { PAPERS } from "./generated/papers.ts";
 
-/** Every explanation in the app, as documents the tutor can search. Lessons stop before their worked example, to keep replies short. Coding answers are left out: they are code, not explanations. */
-export const KNOWLEDGE = [
-    ...COURSES.flatMap((c) =>
-        c.lessons.map((l) => ({ title: l.title, keywords: l.keywords, body: l.body.split("\n\n## ")[0], source: c.title, href: `/courses/${c.slug}/${l.slug}` }))
-    ),
-    ...QUESTIONS.filter((q) => q.round !== "Coding").map((q) => ({ title: q.question, keywords: q.keywords, body: q.answer, source: "Interview Center", href: "/interview" })),
-    ...PAPERS.map((p) => ({ title: p.title, keywords: p.keywords, body: `${p.summary}\n\n${p.takeaway}`, source: "Research Library", href: "/research" })),
-];
+const CODE = ["", "text", "js", "javascript", "ts", "typescript", "jsx", "tsx", "py", "python", "json", "bash", "sh", "sql", "html", "css", "yaml", "xml", "diff", "http"];
 
-/** Plain prose that trains the tokenizer and the small language models in the playgrounds. */
-export const CORPUS = KNOWLEDGE.map(({ body }) =>
-    body
-        .replace(/```[\s\S]*?```/g, "")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/[*`#]|^- /gm, "")
-        .replace(/\s+/g, " ")
-        .trim()
-).join(" ");
+/** Markdown without what only works inside a lesson: callouts, and blocks that are not code, such as questions and widgets. */
+export const prose = (markdown: string) =>
+    markdown
+        .replace(/^(`{3,})(\S*)[^\n]*\n[\s\S]*?^\1$\n?/gm, (block, _, language: string) => (CODE.includes(language) ? block : ""))
+        .replace(/^> ?\[!\w+\].*(\n>.*)*\n?/gm, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+
+/** Plain prose that trains the tokenizer and the small language models in the playgrounds. Lessons stop before their first heading, and coding answers are left out: they are code. */
+export const CORPUS = [
+    ...COURSES.flatMap((c) => c.lessons.map((l) => prose(l.body).split("\n\n## ")[0])),
+    ...QUESTIONS.filter((q) => q.round !== "Coding").map((q) => prose(q.answer)),
+    ...PAPERS.map((p) => `${p.summary}\n\n${p.takeaway}`),
+]
+    .map((text) =>
+        text
+            .replace(/```[\s\S]*?```/g, "")
+            .replace(/^\|.*$/gm, "")
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+            .replace(/[*`#]|^(-|\d+\.) /gm, "")
+            .replace(/\s+/g, " ")
+            .trim()
+    )
+    .join(" ");

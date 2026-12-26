@@ -4,6 +4,9 @@ import { reviewCard, type Card } from "@/lib/review";
 import { migrateLearner } from "@/lib/migrate";
 import { dayKey, type Activity, type CourseProgress } from "@/lib/progress";
 
+/** How well the learner answered an interview question, in their own judgement. */
+export type Rating = "missed" | "partly" | "solid";
+
 interface LearnerState {
     name: string;
     courses: Record<string, CourseProgress>;
@@ -13,6 +16,8 @@ interface LearnerState {
     solved: string[];
     /** Interview question IDs. */
     practiced: string[];
+    /** The latest rating of each practised question, by question ID. */
+    ratings: Record<string, Rating>;
     activities: Activity[];
     /** Questions seen so far and when each is due again, by question ID (see lib/review.ts). */
     cards: Record<string, Card>;
@@ -32,7 +37,8 @@ interface LearnerState {
     toggleBookmark: (lessonId: string) => void;
     setGoal: (minutes: number) => void;
     toggleMarked: (id: string) => void;
-    togglePracticed: (id: string, question: string) => void;
+    /** Marks an interview question as practised. */
+    rate: (id: string, question: string, rating: Rating) => void;
     /** Logs a lab or project once a day. */
     log: (kind: "lab" | "project" | "review", label: string) => void;
 }
@@ -50,6 +56,7 @@ export const useLearnerStore = create<LearnerState>()(
             marked: [],
             solved: [],
             practiced: [],
+            ratings: {},
             activities: [],
             cards: {},
             notes: {},
@@ -93,14 +100,14 @@ export const useLearnerStore = create<LearnerState>()(
             toggleBookmark: (id) => set((s) => ({ bookmarks: toggle(s.bookmarks, id) })),
             setGoal: (goal) => set({ goal }),
             toggleMarked: (id) => set((s) => ({ marked: toggle(s.marked, id) })),
-            togglePracticed: (id, question) =>
+            rate: (id, question, rating) =>
                 set((s) => {
-                    const isNew = !s.practiced.includes(id) && !s.activities.some((a) => a.kind === "interview" && a.label === question);
+                    const ratings = { ...s.ratings, [id]: rating };
+                    if (s.practiced.includes(id)) return { ratings };
                     return {
-                        practiced: toggle(s.practiced, id),
-                        activities: isNew
-                            ? [...s.activities, { at: Date.now(), kind: "interview", label: question, minutes: 3 }]
-                            : s.activities,
+                        ratings,
+                        practiced: [...s.practiced, id],
+                        activities: [...s.activities, { at: Date.now(), kind: "interview", label: question, minutes: 3 }],
                     };
                 }),
             log: (kind, label) =>
