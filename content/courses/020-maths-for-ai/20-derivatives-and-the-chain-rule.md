@@ -87,33 +87,48 @@ What is the derivative of (w * w - 5) ** 2 at w = 3?
 
 # Exercise
 
-A polynomial is given by its coefficients: `[4, 3, 2]` means `4 + 3x + 2x²`. Write `slope(coefficients, x)`, which returns the derivative of the polynomial at the point `x`, as a number. The list has at least one entry.
+A polynomial is given by its coefficients: `[4, 3, 2]` means `4 + 3x + 2x²`. The list has at least one entry. Write two functions:
 
-```js starter
-function slope(coefficients, x) {
-  // c * x ** n has the derivative c * n * x ** (n - 1)
-}
+- `slope(coefficients, x)` returns the derivative of the polynomial at the point `x`.
+- `slope_of_square(coefficients, x)` returns the derivative of the **square** of the polynomial at `x`. Use the chain rule. For `[1, 2]` this is the example from the lesson, `(2 * x + 1) ** 2`.
+
+Return exact numbers, not a nudge.
+
+```python starter
+def slope(coefficients, x):
+    # c * x ** n has the derivative c * n * x ** (n - 1)
+    ...
+
+
+def slope_of_square(coefficients, x):
+    # Outer derivative times inner derivative
+    ...
 ```
 
-```js solution
-function slope(coefficients, x) {
-  return coefficients.reduce((sum, c, n) => (n ? sum + c * n * x ** (n - 1) : sum), 0);
-}
+```python solution
+def slope(coefficients, x):
+    return sum(c * n * x ** (n - 1) for n, c in enumerate(coefficients) if n > 0)
+
+
+def slope_of_square(coefficients, x):
+    inner = sum(c * x**n for n, c in enumerate(coefficients))
+    return 2 * inner * slope(coefficients, x)
 ```
 
-```js checks
-slope([4, 3, 2], 1) // => 7
-slope([0, 0, 1], 5) // => 10
-slope([9], 3) // => 0
-slope([1, 1, 1, 1], 2) // => 17
-slope([0, 5], 0) // => 5
+```python checks
+slope([4, 3, 2], 1)  # => 7
+slope([1, 1, 1, 1], 2)  # => 17
+slope([9], 3)  # => 0
+slope([0, 5], 0)  # => 5
+slope_of_square([1, 2], 1)  # => 12
+slope_of_square([-5, 0, 1], 3)  # => 48
 ```
 
 # Hints
 
-- The position of a coefficient in the list is its power `n`. Handle one term at a time and add the results.
-- What is the derivative of the first entry, the plain number?
-- Start the loop at position 1. That skips the plain number, and avoids `0 ** -1`, which is infinite.
+- The position of a coefficient in the list is its power `n`. `enumerate(coefficients)` gives you both. Handle one term at a time and add the results.
+- The first entry is a plain number, so its derivative is 0. Skip it. Otherwise you compute `0 ** -1` at `x = 0`, and Python raises a `ZeroDivisionError`.
+- For the square, the outer derivative is 2 times the value of the polynomial, and the inner derivative is what `slope` returns. Multiply the two.
 
 # Learn more
 
