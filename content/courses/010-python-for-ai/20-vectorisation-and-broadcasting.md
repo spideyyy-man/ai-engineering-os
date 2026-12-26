@@ -103,40 +103,41 @@ The loss code above gives 1.33 for perfect predictions. Which change fixes it?
 
 # Exercise
 
-Write `broadcastShape(a, b)`. Line the shapes up from the right. Two sizes match if they are equal or one of them is 1. Return the combined shape, or `null` if they do not match.
+Write `broadcast_shape(a, b)` for two shapes given as tuples. Line them up from the right, and treat a missing axis on the left as size 1. Two sizes match if they are equal or one of them is 1. A size of 1 stretches to the other size, even if that is 0, as in an empty batch. Return the combined shape as a tuple, or `None` if the shapes do not match.
 
-```js starter
-function broadcastShape(a, b) {
-  // Treat a missing axis on the left as size 1
-}
+```python starter
+def broadcast_shape(a, b):
+    # Compare the sizes from the right
+    ...
 ```
 
-```js solution
-function broadcastShape(a, b) {
-  const n = Math.max(a.length, b.length);
-  const out = [];
-  for (let i = 1; i <= n; i++) {
-    const x = a[a.length - i] ?? 1;
-    const y = b[b.length - i] ?? 1;
-    if (x !== y && x !== 1 && y !== 1) return null;
-    out.unshift(x === 1 ? y : x);
-  }
-  return out;
-}
+```python solution
+from itertools import zip_longest
+
+
+def broadcast_shape(a, b):
+    sizes = []
+    for x, y in zip_longest(reversed(a), reversed(b), fillvalue=1):
+        if x != y and 1 not in (x, y):
+            return None
+        sizes.append(y if x == 1 else x)
+    return tuple(reversed(sizes))
 ```
 
-```js checks
-broadcastShape([4, 3], [4, 1]) // => [4,3]
-broadcastShape([4, 3], [3]) // => [4,3]
-broadcastShape([4, 3], [4]) // => null
-broadcastShape([8, 1, 6], [7, 1]) // => [8,7,6]
+```python checks
+broadcast_shape((4, 3), (4, 1))  # => (4, 3)
+broadcast_shape((4, 3), (3,))  # => (4, 3)
+broadcast_shape((4, 3), (4,))  # => None
+broadcast_shape((8, 1, 6), (7, 1))  # => (8, 7, 6)
+broadcast_shape((), (2, 5))  # => (2, 5)
+broadcast_shape((1, 3), (0, 3))  # => (0, 3)
 ```
 
 # Hints
 
-- Start at the last size of both lists and move left. The longer list decides how many steps you need.
-- At each step there are three cases: the sizes are equal, one of them is 1, or they do not match.
-- When a list has run out, use 1 for its size. When one size is 1, the result takes the other one.
+- Start at the last size of both shapes and move left. `reversed(a)` gives the sizes in that order.
+- `zip` stops at the shorter shape, so it loses the axes on the left. `itertools.zip_longest` goes on, and its `fillvalue` stands in for the missing sizes.
+- When one size is 1, the result takes the other one. `max` looks like a shortcut, but it gives 1 instead of 0 for an empty batch. You collect the sizes from right to left, so turn them round at the end.
 
 # Learn more
 

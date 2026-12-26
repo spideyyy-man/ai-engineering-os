@@ -98,42 +98,42 @@ You write: rows = read_jsonl("data.jsonl"), then n = sum(1 for _ in rows), then 
 
 # Exercise
 
-Write a generator `batches(items, size)` that yields arrays of up to `size` items, in order. If items are left at the end, yield them as a shorter batch. Never yield an empty batch. Read only as much as you need, so that it also works on an endless source.
+Write a generator `batches(items, size)` that yields lists of up to `size` items, in order. If items are left at the end, yield them as a shorter batch. Never yield an empty batch. `items` can be any iterable, including another generator, so do not use `len` or slices. Read only the items a batch needs, so that it also works on an endless source.
 
-In JavaScript, a generator is written `function*`, and `yield` works as in Python.
+Python 3.12 and later have this built in, as `itertools.batched`, which yields tuples. Write your own here to see how it works.
 
-```js starter
-function* batches(items, size) {
-  // Loop over items and yield a batch each time it is full
-}
+```python starter
+def batches(items, size):
+    batch = []
+    # Fill the batch, and yield it each time it is full
+    yield batch
 ```
 
-```js solution
-function* batches(items, size) {
-  let batch = [];
-  for (const item of items) {
-    batch.push(item);
-    if (batch.length === size) {
-      yield batch;
-      batch = [];
-    }
-  }
-  if (batch.length) yield batch;
-}
+```python solution
+def batches(items, size):
+    batch = []
+    for item in items:
+        batch.append(item)
+        if len(batch) == size:
+            yield batch
+            batch = []
+    if batch:
+        yield batch
 ```
 
-```js checks
-[...batches([1, 2, 3, 4, 5], 2)] // => [[1,2],[3,4],[5]]
-[...batches([1, 2, 3, 4], 2)] // => [[1,2],[3,4]]
-[...batches([], 3)] // => []
-batches((function* () { let n = 0; while (true) yield n++; })(), 3).next().value // => [0,1,2]
+```python checks
+list(batches([1, 2, 3, 4, 5], 2))  # => [[1, 2], [3, 4], [5]]
+list(batches([1, 2, 3, 4], 2))  # => [[1, 2], [3, 4]]
+list(batches([], 3))  # => []
+list(batches((n * n for n in range(4)), 3))  # => [[0, 1, 4], [9]]
+(lambda source: (next(batches(source, 2)), next(source)))(iter([1, 2, 3, 4]))  # => ([1, 2], 3)
 ```
 
 # Hints
 
-- Keep one array for the batch you are filling, and go through `items` with `for (const item of items)`.
-- After you add an item, check whether the batch is full. If it is, yield it and start a new array.
-- When the loop ends, a batch may be half full. Yield it only if it has items in it.
+- Keep one list for the batch you are filling, and go through `items` with `for item in items`.
+- After you add an item, check whether the batch is full. If it is, yield it and start a new list. Do not use `batch.clear()`: it would also empty the batch you have just handed out.
+- When the loop ends, a batch may be half full. Yield it only if it has items in it. The last check takes one batch, then looks at which item comes next in the source.
 
 # Learn more
 
