@@ -81,38 +81,42 @@ A document that nobody judged usually counts as irrelevant. This punishes new ki
 
 # Exercise
 
-Write `ndcg(results, grades, k)`. `results` is the ranked list of document IDs, and `grades` maps each judged ID to its grade. A document without a grade counts as 0. Take the best order from **all** judged documents, also cut to the first `k`. Divide each grade by `log2(position + 1)`, with positions from 1. Round to 2 decimals, and return 0 if no document has a grade above 0.
+Write `ndcg(results, grades, k)`. `results` is the ranked list of document IDs, and `grades` is a dictionary from each judged ID to its grade. A document without a grade counts as 0. Take the best order from **all** judged documents, also cut to the first `k`. Divide each grade by `log2(position + 1)`, with positions from 1. Round to 2 decimals, and return 0 if no document has a grade above 0.
 
-```js starter
-function ndcg(results, grades, k) {
-  // DCG: add grade / Math.log2(position + 1) for the first k
-  // Then divide by the DCG of the best possible order
-}
+```python starter
+from math import log2
+
+def ndcg(results, grades, k):
+    # DCG: add grade / log2(position + 1) for the first k
+    # Then divide by the DCG of the best possible order
+    ...
 ```
 
-```js solution
-function ndcg(results, grades, k) {
-  const dcg = (list) =>
-    list.slice(0, k).reduce((sum, grade, i) => sum + grade / Math.log2(i + 2), 0);
-  const best = dcg(Object.values(grades).sort((a, b) => b - a));
-  if (best === 0) return 0;
-  const actual = dcg(results.map((id) => grades[id] ?? 0));
-  return Math.round((actual / best) * 100) / 100;
-}
+```python solution
+from math import log2
+
+def ndcg(results, grades, k):
+    def dcg(ranked):
+        return sum(grade / log2(position + 1) for position, grade in enumerate(ranked[:k], start=1))
+
+    best = dcg(sorted(grades.values(), reverse=True))
+    if best == 0:
+        return 0
+    return round(dcg([grades.get(doc, 0) for doc in results]) / best, 2)
 ```
 
-```js checks
-ndcg(["b", "c", "a"], { a: 3, b: 1, c: 0 }, 3) // => 0.69
-ndcg(["a", "c", "b"], { a: 3, b: 1, c: 0 }, 3) // => 0.96
-ndcg(["b", "x"], { a: 3, b: 1 }, 2) // => 0.28
-ndcg(["a"], { a: 0 }, 1) // => 0
+```python checks
+ndcg(["b", "c", "a"], {"a": 3, "b": 1, "c": 0}, 3)  # => 0.69
+ndcg(["a", "c", "b"], {"a": 3, "b": 1, "c": 0}, 3)  # => 0.96
+ndcg(["b", "x"], {"a": 3, "b": 1}, 2)  # => 0.28
+ndcg(["a"], {"a": 0}, 1)  # => 0
 ```
 
 # Hints
 
 - Write one helper that takes a list of grades and returns its DCG for the first `k`. You need it twice.
-- For the actual DCG, turn each result into its grade with `grades[id] ?? 0`. For the best one, sort all grades from high to low.
-- In code, positions start at 0, so the divisor is `Math.log2(i + 2)`. Check that the best DCG is above 0 before you divide.
+- For the actual DCG, turn each result into its grade with `grades.get(doc, 0)`, because `grades[doc]` raises a `KeyError` for a document that nobody judged. For the best one, sort all grades from high to low.
+- `enumerate(ranked[:k], start=1)` gives positions from 1, so the divisor is `log2(position + 1)`. Check that the best DCG is above 0 before you divide.
 
 # Learn more
 

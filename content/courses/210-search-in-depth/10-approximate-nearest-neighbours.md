@@ -96,37 +96,33 @@ The last step took about three times as long and gained 1.4 points. Your data wi
 
 # Exercise
 
-Write `ivfSearch(query, clusters, nprobe)`. To keep it simple, each vector is one number. Each cluster has a `centre` and a list of `items`. Open the `nprobe` clusters with the nearest centres, and return the item in them that is nearest to the query. The opened clusters always hold at least one item, and there are no ties.
+Write `ivf_search(query, clusters, nprobe)`. To keep it simple, each vector is one number. Each cluster is a dictionary with a `centre` and a list of `items`. Open the `nprobe` clusters with the nearest centres, and return the item in them that is nearest to the query. The opened clusters always hold at least one item, and there are no ties.
 
-```js starter
-function ivfSearch(query, clusters, nprobe) {
-  // 1. Sort the clusters by the distance of their centre
-  // 2. Search only the first nprobe clusters
-}
+```python starter
+def ivf_search(query, clusters, nprobe):
+    # Exact search: it opens every cluster
+    items = [x for cluster in clusters for x in cluster["items"]]
+    return min(items, key=lambda x: abs(x - query))
 ```
 
-```js solution
-function ivfSearch(query, clusters, nprobe) {
-  const distance = (x) => Math.abs(x - query);
-  return [...clusters]
-    .sort((a, b) => distance(a.centre) - distance(b.centre))
-    .slice(0, nprobe)
-    .flatMap((cluster) => cluster.items)
-    .reduce((best, x) => (distance(x) < distance(best) ? x : best));
-}
+```python solution
+def ivf_search(query, clusters, nprobe):
+    by_centre = sorted(clusters, key=lambda cluster: abs(cluster["centre"] - query))
+    items = [x for cluster in by_centre[:nprobe] for x in cluster["items"]]
+    return min(items, key=lambda x: abs(x - query))
 ```
 
-```js checks
-ivfSearch(15.5, [{ centre: 10, items: [7, 9, 14] }, { centre: 20, items: [18, 20, 22] }], 1) // => 18
-ivfSearch(15.5, [{ centre: 10, items: [7, 9, 14] }, { centre: 20, items: [18, 20, 22] }], 2) // => 14
-ivfSearch(8, [{ centre: 30, items: [29, 31] }, { centre: 10, items: [7.5, 12] }], 1) // => 7.5
+```python checks
+ivf_search(15.5, [{"centre": 10, "items": [7, 9, 14]}, {"centre": 20, "items": [18, 20, 22]}], 1)  # => 18
+ivf_search(15.5, [{"centre": 10, "items": [7, 9, 14]}, {"centre": 20, "items": [18, 20, 22]}], 2)  # => 14
+ivf_search(8, [{"centre": 30, "items": [29, 31]}, {"centre": 10, "items": [7.5, 12]}], 1)  # => 7.5
 ```
 
 # Hints
 
-- Sort a copy of the clusters by `Math.abs(cluster.centre - query)`, then keep the first `nprobe`.
-- Put the items of the opened clusters into one list. `flatMap` does this in one step.
-- Go through that list and keep the item with the smallest distance to the query.
+- The starter is right for exact search. What has to happen to `clusters` before you collect the items?
+- `sorted(clusters, key=…)` returns a new list. The key is the distance of the centre: `abs(cluster["centre"] - query)`.
+- Keep the first `nprobe` clusters with a slice, `[:nprobe]`. The rest of the starter can stay as it is.
 
 # Learn more
 
