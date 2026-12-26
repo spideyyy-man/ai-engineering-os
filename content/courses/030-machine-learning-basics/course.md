@@ -79,3 +79,21 @@ tags: Loss, Evaluation
 - [x] With the newest data in the test set
 
 > Testing on the newest data copies the real situation: learn from the past, predict the future.
+
+## A disease affects 1 person in 100. A test that always says "healthy" is 99% accurate. What is its recall?
+
+- [x] 0%
+- [ ] 1%
+- [ ] 50%
+- [ ] 99%
+
+> Recall asks how many of the sick people were found, and this test finds none. Accuracy looks good only because nearly everyone is healthy.
+
+## A model picks out X-rays for a doctor to check. A missed tumour is far worse than an extra check. How do you set the threshold?
+
+- [ ] High, so that nearly every flagged X-ray shows a tumour
+- [ ] At 0.5, because that treats both errors fairly
+- [x] Low, so that recall is high, and accept more false alarms
+- [ ] Where the accuracy on the test set is highest
+
+> A lower threshold misses fewer tumours and sends more healthy X-rays to the doctor, which is the cheaper error here. The test set is never the place to choose a setting.
