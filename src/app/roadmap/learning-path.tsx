@@ -2,17 +2,16 @@
 
 import type { PointerEvent } from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDot, Lock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, CircleDot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { NodeState } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 
-export const STATES: Record<NodeState, { label: string; icon: typeof Lock; color: string; tile: string }> = {
-    done: { label: "Done", icon: CheckCircle2, color: "text-success", tile: "var(--success)" },
-    "in-progress": { label: "In progress", icon: CircleDot, color: "text-accent", tile: "var(--accent)" },
-    available: { label: "Available", icon: Circle, color: "text-info", tile: "var(--info)" },
-    locked: { label: "Locked", icon: Lock, color: "text-foreground-subtle", tile: "var(--border-hover)" },
+const STATES: Record<NodeState, { label: string; icon: typeof Circle; tile: string }> = {
+    done: { label: "Done", icon: CheckCircle2, tile: "var(--success)" },
+    "in-progress": { label: "In progress", icon: CircleDot, tile: "var(--accent)" },
+    available: { label: "Ready to start", icon: Circle, tile: "var(--info)" },
+    locked: { label: "Later", icon: CircleDashed, tile: "var(--border-hover)" },
 };
 
 export interface PathStop {
@@ -66,7 +65,7 @@ interface LearningPathProps {
     onSelect: (id: string) => void;
 }
 
-/** The roadmap as a road in 3D, drawn with CSS only. The list below it offers the same topics to screen readers. */
+/** The roadmap as a road in 3D, drawn with CSS only. The list view has the same topics for screen readers. */
 export function LearningPath({ stops, selectedId, currentId, onSelect }: LearningPathProps) {
     const at = stops.findIndex((s) => s.id === selectedId);
     const here = stops.findIndex((s) => s.id === currentId);
@@ -117,7 +116,7 @@ export function LearningPath({ stops, selectedId, currentId, onSelect }: Learnin
                                             i === at ? "border-accent" : "border-border"
                                         )}
                                     >
-                                        {stop.stage !== stops[i - 1]?.stage && <span className="block text-[9px] uppercase tracking-wider text-foreground-muted">{stop.stage}</span>}
+                                        {stop.stage !== stops[i - 1]?.stage && <span className="block text-[11px] font-normal text-foreground-muted">{stop.stage}</span>}
                                         {stop.title}
                                     </span>
                                     <Icon className="h-7 w-7" />
@@ -148,22 +147,21 @@ export function LearningPath({ stops, selectedId, currentId, onSelect }: Learnin
             </div>
 
             <div className="flex flex-wrap items-center gap-3 border-t border-border bg-surface p-4">
-                <Button variant="outline" size="icon-sm" aria-label="Previous topic" disabled={at === 0} onClick={() => onSelect(stops[at - 1].id)}>
+                <Button variant="outline" size="icon" aria-label="Previous topic" disabled={at === 0} onClick={() => onSelect(stops[at - 1].id)}>
                     <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <Button variant="outline" size="icon-sm" aria-label="Next topic" disabled={at === stops.length - 1} onClick={() => onSelect(stops[at + 1].id)}>
+                <Button variant="outline" size="icon" aria-label="Next topic" disabled={at === stops.length - 1} onClick={() => onSelect(stops[at + 1].id)}>
                     <ChevronRight className="h-4 w-4" />
                 </Button>
                 <div className="order-first min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-0">
-                    <p className="truncate text-sm font-semibold text-foreground">{selected.title}</p>
-                    <p className="text-xs text-foreground-muted">
-                        Stop {at + 1} of {stops.length}
+                    <p className="truncate text-base font-medium text-foreground">{selected.title}</p>
+                    <p className="text-sm text-foreground-muted">
+                        {STATES[selected.state].label} · {at + 1} of {stops.length}
                         {selected.lessons && ` · ${selected.lessons.done} of ${selected.lessons.total} lessons`}
                     </p>
                 </div>
-                <Badge variant={selected.state === "done" ? "success" : "secondary"}>{STATES[selected.state].label}</Badge>
-                {at !== here && <Button size="sm" variant="outline" onClick={() => onSelect(currentId)}>Back to where I am</Button>}
-                <Button asChild size="sm"><Link href={selected.link.href}>{selected.link.label}</Link></Button>
+                {at !== here && here >= 0 && <Button variant="outline" onClick={() => onSelect(currentId)}>Back to where I am</Button>}
+                <Button asChild variant="outline"><Link href={selected.link.href}>{selected.link.label}</Link></Button>
             </div>
         </section>
     );
