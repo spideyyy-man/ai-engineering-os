@@ -73,7 +73,7 @@ export function split(text: string, marker: "#" | "##") {
 
 /** `key: value` lines between two `---` lines, then Markdown sections that start with `# `. */
 function parseFile(source: string, required: string[], optional: string[], sections: string[]) {
-    const match = source.replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+    const match = source.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
     if (!match) return fail("The file must start with its details between two lines of ---.", source.split("\n")[0]);
     const meta: Record<string, string> = {};
     for (const line of match[1].split("\n").filter((l) => l.trim())) {

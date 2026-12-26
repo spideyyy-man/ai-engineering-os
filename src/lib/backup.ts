@@ -103,14 +103,6 @@ export function readBackup(text: string, stores: Record<StoreName, StoreInfo>): 
     const store = z.object({ state: z.record(z.string(), z.unknown()), version: count });
     const file = z.object({ app: z.literal(APP), exportedAt: z.iso.datetime(), stores: z.object({ "aios-learner": store, "aios-workspace": store }) }).safeParse(json);
     if (!file.success) throw new Error("This file was not exported from this app.");
-    const read = (name: StoreName) => {
-        try {
-            return readStore(name, file.data.stores[name], stores[name]);
-        } catch (error) {
-            /* Old data that cannot even be converted. */
-            if (error instanceof TypeError) throw new Error("The file is damaged. Nothing was changed.");
-            throw error;
-        }
-    };
+    const read = (name: StoreName) => readStore(name, file.data.stores[name], stores[name]);
     return { exportedAt: file.data.exportedAt, data: { "aios-learner": read("aios-learner"), "aios-workspace": read("aios-workspace") } };
 }

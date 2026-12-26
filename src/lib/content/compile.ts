@@ -1,5 +1,5 @@
 /* Reads /content, checks it, and writes typed modules to src/lib/content/generated. Runs in Node.js only. */
-import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ContentError, problemLine, parseCourse, parseGuide, parseInterviewQuestion, parseLesson, parsePaper, slugOf } from "./parse.ts";
 import { DIFFICULTIES, ROUNDS, type CourseFiles, type CourseMeta } from "./types.ts";
@@ -28,7 +28,7 @@ export function readContent() {
         slugs.filter((s, i) => slugs.indexOf(s) !== i).forEach((s) => errors.push(`${where}: "${s}" is used twice.`));
 
     const root = join(CONTENT, "courses");
-    const courses = names(root).filter((dir) => dir !== "README.md").flatMap((dir) => {
+    const courses = names(root).filter((dir) => statSync(join(root, dir)).isDirectory()).flatMap((dir) => {
         const path = join(root, dir);
         const lessonFiles = files(path).filter((n) => n !== "course.md");
         unique(path, lessonFiles.map(slugOf));
@@ -42,8 +42,11 @@ export function readContent() {
     });
     unique(root, courses.map((c) => c.slug));
 
-    const all = <T>(dir: string, parse: (id: string, source: string) => T) =>
-        files(join(CONTENT, dir)).flatMap((n) => read(join(CONTENT, dir, n), (s) => parse(slugOf(n), s)));
+    const all = <T>(dir: string, parse: (id: string, source: string) => T) => {
+        const path = join(CONTENT, dir);
+        unique(path, files(path).map(slugOf));
+        return files(path).flatMap((n) => read(join(path, n), (s) => parse(slugOf(n), s)));
+    };
     const rank = <T>(order: readonly T[], value: T) => order.indexOf(value);
     const questions = all("interview", parseInterviewQuestion).sort(
         (a, b) => rank(ROUNDS, a.round) - rank(ROUNDS, b.round) || rank(DIFFICULTIES, a.difficulty) - rank(DIFFICULTIES, b.difficulty)
@@ -84,14 +87,21 @@ export function compileContent() {
 /** Recompiles after each save, so the page in `npm run dev` shows the new text. Keeps the last good version on errors. */
 export function watchContent() {
     let timer: NodeJS.Timeout;
-    watch(CONTENT, { recursive: true }, () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-            try {
-                compileContent();
-            } catch (error) {
-                console.error(`\n${(error as Error).message}`);
-            }
-        }, 100);
-    }).unref();
+    const start = () => {
+        const watcher = watch(CONTENT, { recursive: true }, () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                /* On Linux, a file that an editor replaces is no longer watched, so start again after each save. */
+                watcher.close();
+                start();
+                try {
+                    compileContent();
+                } catch (error) {
+                    console.error(`\n${(error as Error).message}`);
+                }
+            }, 100);
+        });
+        watcher.on("error", (error) => console.error(`\nStopped watching /content: ${error.message}`)).unref();
+    };
+    start();
 }
