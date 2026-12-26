@@ -30,5 +30,9 @@ export const ROADMAP: RoadmapNode[] = [
     { id: "production", title: "Production", stage: "Advanced", requires: ["rag"], course: "llm-production", description: "Evals, latency, cost, monitoring and safe rollouts." },
     { id: "evals", title: "Evaluation", stage: "Advanced", requires: ["production"], course: "evals-in-practice", description: "Error analysis, judges you can trust, honest numbers from small test sets, and tests for agents." },
     { id: "inference", title: "Running models", stage: "Advanced", requires: ["transformers", "production"], course: "running-models", description: "Memory needs, batching, quantisation and speculative decoding." },
+    { id: "agents-at-work", title: "Agents at work", stage: "Advanced", requires: ["agents"], course: "agents-at-work", description: "Coding agents, agents that use a computer, and when several agents beat one." },
+    { id: "search", title: "Search in depth", stage: "Advanced", requires: ["rag"], course: "search-in-depth", description: "Fast vector indexes, smaller vectors, and measuring whether results are good." },
+    { id: "security", title: "AI security", stage: "Advanced", requires: ["context"], course: "ai-security", description: "What an attacker can reach, defences that limit the damage, and testing them." },
+    { id: "voice", title: "Voice AI", stage: "Advanced", requires: ["production", "agents"], course: "voice-ai", description: "Speech recognition, generated voices, and voice agents that answer in time." },
     { id: "capstone", title: "Capstone project", stage: "Milestone", requires: ["production", "agents"], link: { label: "Plan it in Projects", href: "/projects" }, description: "Ship one real product with evals and monitoring, and write down what you learned." },
 ];

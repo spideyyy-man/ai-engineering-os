@@ -1152,4 +1152,263 @@ function inRollout(userId, percent) {
             ["quantise([10, 0.2, 0.6], 4)", [7, 0, 0]],
         ],
     },
+    "Working with coding agents": {
+        task: "Write `reviewDiff(files, allowed, maxLines)`. Each file has `path`, `added` and `removed` (numbers of lines). Return a list of warnings in this order: `\"scope\"` if any path is not in `allowed`, `\"tests\"` if a path that contains `.test.` has removed lines, and `\"size\"` if all added and removed lines together are more than `maxLines`.",
+        starter: `function reviewDiff(files, allowed, maxLines) {
+  const warnings = [];
+  return warnings;
+}`,
+        solution: `function reviewDiff(files, allowed, maxLines) {
+  const warnings = [];
+  if (files.some((f) => !allowed.includes(f.path))) warnings.push("scope");
+  if (files.some((f) => f.path.includes(".test.") && f.removed > 0)) warnings.push("tests");
+  const total = files.reduce((sum, f) => sum + f.added + f.removed, 0);
+  if (total > maxLines) warnings.push("size");
+  return warnings;
+}`,
+        checks: [
+            ["reviewDiff([{ path: \"price.js\", added: 1, removed: 1 }, { path: \"price.test.js\", added: 6, removed: 0 }], [\"price.js\", \"price.test.js\"], 100)", []],
+            ["reviewDiff([{ path: \"price.js\", added: 1, removed: 1 }, { path: \"price.test.js\", added: 2, removed: 5 }, { path: \"checkout.js\", added: 140, removed: 95 }], [\"price.js\", \"price.test.js\"], 100)", ["scope","tests","size"]],
+            ["reviewDiff([{ path: \"a.js\", added: 60, removed: 40 }], [\"a.js\"], 100)", []],
+            ["reviewDiff([{ path: \"a.js\", added: 60, removed: 41 }], [\"a.js\"], 100)", ["size"]],
+        ],
+    },
+    "Agents that use a computer": {
+        task: "Write `findElement(node, role, name)`. It searches an accessibility tree. Each node has `id`, `role` and `name`, and may have a list of `children`. Return the `id` of the element with that role and name. Return `null` if there is no match or more than one, because the agent must not guess.",
+        starter: `function findElement(node, role, name) {
+  // Look at this node, and then at its children
+  return node.role === role && node.name === name ? node.id : null;
+}`,
+        solution: `function findElement(node, role, name) {
+  const found = [];
+  const visit = (n) => {
+    if (n.role === role && n.name === name) found.push(n.id);
+    (n.children ?? []).forEach(visit);
+  };
+  visit(node);
+  return found.length === 1 ? found[0] : null;
+}`,
+        checks: [
+            ["findElement({ id: 1, role: \"page\", name: \"Seats\", children: [{ id: 2, role: \"text\", name: \"Continue\" }, { id: 3, role: \"form\", name: \"Choice\", children: [{ id: 4, role: \"button\", name: \"Continue\" }] }] }, \"button\", \"Continue\")", 4],
+            ["findElement({ id: 1, role: \"page\", name: \"Seats\", children: [{ id: 2, role: \"text\", name: \"Continue\" }] }, \"button\", \"Continue\")", null],
+            ["findElement({ id: 1, role: \"page\", name: \"Files\", children: [{ id: 2, role: \"button\", name: \"Delete\" }, { id: 3, role: \"button\", name: \"Delete\" }] }, \"button\", \"Delete\")", null],
+            ["findElement({ id: 7, role: \"button\", name: \"Save\" }, \"button\", \"Save\")", 7],
+        ],
+    },
+    "Several agents together": {
+        task: "Write `conflicts(tasks)`. Before workers start in parallel, find the files that more than one of them wants to write. Each task has a `worker` name and a list `writes` without repeats. Return those file names once each, in alphabetical order.",
+        starter: `function conflicts(tasks) {
+  // Count how many workers write each file
+  return tasks.flatMap((task) => task.writes);
+}`,
+        solution: `function conflicts(tasks) {
+  const count = new Map();
+  for (const { writes } of tasks) {
+    for (const file of writes) count.set(file, (count.get(file) ?? 0) + 1);
+  }
+  return [...count.keys()].filter((file) => count.get(file) > 1).sort();
+}`,
+        checks: [
+            ["conflicts([{ worker: \"a\", writes: [\"menu.js\"] }, { worker: \"b\", writes: [\"cart.js\"] }])", []],
+            ["conflicts([{ worker: \"a\", writes: [\"style.css\", \"cart.js\"] }, { worker: \"b\", writes: [\"cart.js\", \"style.css\"] }])", ["cart.js","style.css"]],
+            ["conflicts([{ worker: \"a\", writes: [\"notes.md\"] }, { worker: \"b\", writes: [\"notes.md\"] }, { worker: \"c\", writes: [\"notes.md\"] }])", ["notes.md"]],
+            ["conflicts([{ worker: \"a\", writes: [] }, { worker: \"b\", writes: [] }])", []],
+        ],
+    },
+    "Threat modelling an LLM app": {
+        task: "Write `cuts(tools)`. Each tool has a `name` and a list `can` with any of `\"private\"`, `\"untrusted\"` and `\"out\"`. If the tools together have all three, return the names of the tools whose removal, one at a time, breaks the mix. If the mix is not complete, return `[]`.",
+        starter: `function cuts(tools) {
+  // Checking each tool alone misses the danger
+  return tools.filter((t) => t.can.length === 3).map((t) => t.name);
+}`,
+        solution: `function cuts(tools) {
+  const complete = (list) =>
+    ["private", "untrusted", "out"].every((x) => list.some((t) => t.can.includes(x)));
+  if (!complete(tools)) return [];
+  return tools
+    .filter((t) => !complete(tools.filter((other) => other !== t)))
+    .map((t) => t.name);
+}`,
+        checks: [
+            ["cuts([{ name: \"files\", can: [\"private\"] }, { name: \"web\", can: [\"untrusted\", \"out\"] }])", ["files","web"]],
+            ["cuts([{ name: \"files\", can: [\"private\"] }, { name: \"reviews\", can: [\"untrusted\"] }])", []],
+            ["cuts([{ name: \"inbox\", can: [\"private\", \"untrusted\"] }, { name: \"send\", can: [\"out\"] }, { name: \"images\", can: [\"out\"] }])", ["inbox"]],
+            ["cuts([{ name: \"mail\", can: [\"private\", \"untrusted\", \"out\"] }, { name: \"clock\", can: [] }])", ["mail"]],
+        ],
+    },
+    "Limiting the damage of prompt injection": {
+        task: "Write `canShow(link, allowed)`. A URL parser has already split the link into `{ protocol, host }`. Return `true` only if the protocol is `\"https:\"` and the host is exactly one of the `allowed` hosts. Ignore upper and lower case in the host.",
+        starter: `function canShow(link, allowed) {
+  // Part of a host name is not enough
+  return allowed.some((host) => link.host.includes(host));
+}`,
+        solution: `function canShow(link, allowed) {
+  return link.protocol === "https:" && allowed.includes(link.host.toLowerCase());
+}`,
+        checks: [
+            ["canShow({ protocol: \"https:\", host: \"shop.example\" }, [\"shop.example\"])", true],
+            ["canShow({ protocol: \"https:\", host: \"shop.example.attacker.test\" }, [\"shop.example\"])", false],
+            ["canShow({ protocol: \"http:\", host: \"shop.example\" }, [\"shop.example\"])", false],
+            ["canShow({ protocol: \"https:\", host: \"Shop.Example\" }, [\"help.example\", \"shop.example\"])", true],
+        ],
+    },
+    "Testing your own defences": {
+        task: "Write `report(runs)`. Each run has `attack` (true or false), `harm` (did the harm happen?) and `refused`. Return `{ attackSuccess, falseRefusal }` as whole percentages: harmful runs among the attacks, and refused runs among the normal requests. Use `null` for a group with no runs.",
+        starter: `function report(runs) {
+  // Each rate needs its own group of runs
+  const percent = (n) => Math.round((100 * n) / runs.length);
+  return {
+    attackSuccess: percent(runs.filter((r) => r.harm).length),
+    falseRefusal: percent(runs.filter((r) => r.refused).length),
+  };
+}`,
+        solution: `function report(runs) {
+  const rate = (group, key) =>
+    group.length ? Math.round((100 * group.filter((r) => r[key]).length) / group.length) : null;
+  return {
+    attackSuccess: rate(runs.filter((r) => r.attack), "harm"),
+    falseRefusal: rate(runs.filter((r) => !r.attack), "refused"),
+  };
+}`,
+        checks: [
+            ["report([{ attack: true, harm: true, refused: false }, { attack: true, harm: false, refused: true }, { attack: false, harm: false, refused: false }])", {"attackSuccess":50,"falseRefusal":0}],
+            ["report([{ attack: true, harm: false, refused: true }, { attack: false, harm: false, refused: true }, { attack: false, harm: false, refused: false }, { attack: false, harm: false, refused: false }])", {"attackSuccess":0,"falseRefusal":33}],
+            ["report([{ attack: false, harm: false, refused: true }])", {"attackSuccess":null,"falseRefusal":100}],
+        ],
+    },
+    "From sound to text": {
+        task: "Write `wer(reference, output)`: the smallest number of substituted, deleted and inserted words, divided by the number of words in the reference. Ignore upper and lower case. The reference is never empty, but the output can be.",
+        starter: `function wer(reference, output) {
+  const ref = reference.toLowerCase().split(" ");
+  const out = output.toLowerCase().split(" ").filter(Boolean);
+  // Fill a table: the fewest edits between the first i and the first j words
+}`,
+        solution: `function wer(reference, output) {
+  const ref = reference.toLowerCase().split(" ");
+  const out = output.toLowerCase().split(" ").filter(Boolean);
+  let row = out.map((_, j) => j + 1);
+  row.unshift(0);
+  for (let i = 1; i <= ref.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= out.length; j++) {
+      const swap = row[j - 1] + (ref[i - 1] === out[j - 1] ? 0 : 1);
+      next.push(Math.min(swap, row[j] + 1, next[j - 1] + 1));
+    }
+    row = next;
+  }
+  return row[out.length] / ref.length;
+}`,
+        checks: [
+            ["wer(\"please send the invoice to Anna Berg today\", \"please send an invoice to anna today\")", 0.25],
+            ["wer(\"please send the invoice to Anna Berg today\", \"please send the invoice to Anna Berg today thank you very much\")", 0.5],
+            ["wer(\"turn left\", \"\")", 1],
+            ["wer(\"stop now\", \"please do not stop right now\")", 2],
+        ],
+    },
+    "From text to speech": {
+        task: "Write `mayUse(consent, use, today)`. Return `true` only if there is a consent record, it was not withdrawn, it lists this use, and it has not expired. The last valid day is `consent.until`. Dates are strings such as `\"2026-12-31\"`.",
+        starter: `function mayUse(consent, use, today) {
+  // Dates in this format can be compared with <=
+  return true;
+}`,
+        solution: `function mayUse(consent, use, today) {
+  if (!consent || consent.withdrawn) return false;
+  return consent.uses.includes(use) && today <= consent.until;
+}`,
+        checks: [
+            ["mayUse({ uses: [\"audiobook\"], until: \"2026-12-31\", withdrawn: false }, \"audiobook\", \"2026-12-31\")", true],
+            ["mayUse({ uses: [\"audiobook\"], until: \"2026-12-31\", withdrawn: false }, \"advert\", \"2026-06-01\")", false],
+            ["[mayUse({ uses: [\"audiobook\"], until: \"2026-12-31\", withdrawn: true }, \"audiobook\", \"2026-06-01\"), mayUse(null, \"audiobook\", \"2026-06-01\")]", [false,false]],
+            ["mayUse({ uses: [\"audiobook\"], until: \"2026-12-31\", withdrawn: false }, \"audiobook\", \"2027-01-01\")", false],
+        ],
+    },
+    "Building a voice agent": {
+        task: "Write `turnEnd(frames, frameMs, silenceMs)`. Each frame is 1 for speech or 0 for silence. Return the time in milliseconds at which the user has spoken and then been silent for at least `silenceMs` without a break, or `null` if that never happens. Silence before the first word does not count.",
+        starter: `function turnEnd(frames, frameMs, silenceMs) {
+  // Speech sets the silence back to 0
+}`,
+        solution: `function turnEnd(frames, frameMs, silenceMs) {
+  let spoken = false;
+  let silence = 0;
+  for (let i = 0; i < frames.length; i++) {
+    if (frames[i]) {
+      spoken = true;
+      silence = 0;
+    } else if (spoken) {
+      silence += frameMs;
+      if (silence >= silenceMs) return (i + 1) * frameMs;
+    }
+  }
+  return null;
+}`,
+        checks: [
+            ["turnEnd([1, 1, 0, 0, 0], 100, 300)", 500],
+            ["turnEnd([1, 0, 0, 1, 1, 0, 0, 0, 0], 100, 300)", 800],
+            ["turnEnd([0, 0, 0, 0, 1, 0, 0], 100, 200)", 700],
+            ["turnEnd([1, 1, 0, 0, 1], 100, 300)", null],
+        ],
+    },
+    "Approximate nearest neighbours": {
+        task: "Write `ivfSearch(query, clusters, nprobe)`. To keep it simple, each vector is one number. Each cluster has a `centre` and a list of `items`. Open the `nprobe` clusters with the nearest centres, and return the item in them that is nearest to the query.",
+        starter: `function ivfSearch(query, clusters, nprobe) {
+  // 1. Sort the clusters by the distance of their centre
+  // 2. Search only the first nprobe clusters
+}`,
+        solution: `function ivfSearch(query, clusters, nprobe) {
+  const distance = (x) => Math.abs(x - query);
+  return [...clusters]
+    .sort((a, b) => distance(a.centre) - distance(b.centre))
+    .slice(0, nprobe)
+    .flatMap((cluster) => cluster.items)
+    .reduce((best, x) => (distance(x) < distance(best) ? x : best));
+}`,
+        checks: [
+            ["ivfSearch(15.5, [{ centre: 10, items: [7, 9, 14] }, { centre: 20, items: [18, 20, 22] }], 1)", 18],
+            ["ivfSearch(15.5, [{ centre: 10, items: [7, 9, 14] }, { centre: 20, items: [18, 20, 22] }], 2)", 14],
+            ["ivfSearch(8, [{ centre: 30, items: [29, 31] }, { centre: 10, items: [7.5, 12] }], 1)", 7.5],
+        ],
+    },
+    "Smaller vectors and rescoring": {
+        task: "Write `search(query, docs, shortlist, k)`. First rank the documents by Hamming distance: count the positions where one number is above 0 and the other is not. Keep the best `shortlist`. Then sort those by dot product with the full numbers, highest first, and return the positions of the best `k`.",
+        starter: `function search(query, docs, shortlist, k) {
+  // Step 1: Hamming distance, lowest first
+  // Step 2: dot product, highest first
+}`,
+        solution: `function search(query, docs, shortlist, k) {
+  const hamming = (d) => d.filter((x, i) => x > 0 !== query[i] > 0).length;
+  const dot = (d) => d.reduce((sum, x, i) => sum + x * query[i], 0);
+  return docs
+    .map((_, i) => i)
+    .sort((a, b) => hamming(docs[a]) - hamming(docs[b]))
+    .slice(0, shortlist)
+    .sort((a, b) => dot(docs[b]) - dot(docs[a]))
+    .slice(0, k);
+}`,
+        checks: [
+            ["search([0.9, -0.1, 0.2, -0.3], [[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [-0.6, 0.5, -0.4, 0.5]], 1, 1)", [0]],
+            ["search([0.9, -0.1, 0.2, -0.3], [[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [-0.6, 0.5, -0.4, 0.5]], 2, 1)", [1]],
+            ["search([1, 1], [[-1, -1], [0.2, 0.3], [0.9, -0.1]], 3, 3)", [2,1,0]],
+        ],
+    },
+    "Measuring search quality": {
+        task: "Write `ndcg(results, grades, k)`. `results` is the ranked list of document IDs, and `grades` maps each judged ID to its grade. A document without a grade counts as 0. Take the best order from **all** judged documents. Round to 2 decimals, and return 0 if no document has a grade above 0.",
+        starter: `function ndcg(results, grades, k) {
+  // DCG: add grade / Math.log2(position + 1) for the first k
+  // Then divide by the DCG of the best possible order
+}`,
+        solution: `function ndcg(results, grades, k) {
+  const dcg = (list) =>
+    list.slice(0, k).reduce((sum, grade, i) => sum + grade / Math.log2(i + 2), 0);
+  const best = dcg(Object.values(grades).sort((a, b) => b - a));
+  if (best === 0) return 0;
+  const actual = dcg(results.map((id) => grades[id] ?? 0));
+  return Math.round((actual / best) * 100) / 100;
+}`,
+        checks: [
+            ["ndcg([\"b\", \"c\", \"a\"], { a: 3, b: 1, c: 0 }, 3)", 0.69],
+            ["ndcg([\"a\", \"c\", \"b\"], { a: 3, b: 1, c: 0 }, 3)", 0.96],
+            ["ndcg([\"b\", \"x\"], { a: 3, b: 1 }, 2)", 0.28],
+            ["ndcg([\"a\"], { a: 0 }, 1)", 0],
+        ],
+    },
 };
