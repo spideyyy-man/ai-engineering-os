@@ -4,7 +4,7 @@
 
 **[▶ Live demo](https://spideyyy-man.github.io/ai-engineering-os/)** · [Good first issues](https://github.com/spideyyy-man/ai-engineering-os/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Contributing guide](CONTRIBUTING.md)
 
-AI Engineering OS is a free, open-source course for developers who want to go from "I've used ChatGPT" to "I build production AI systems". It has 77 short lessons in 21 courses, from Python to agents. Each lesson explains one idea with a worked example, asks questions as you read, and ends with a coding exercise that is checked in your browser.
+AI Engineering OS is a free, open-source course for developers who want to go from "I've used ChatGPT" to "I build production AI systems". It has 82 short lessons in 22 courses, from Python to shipping AI services. Each lesson explains one idea with a worked example, asks questions as you read, and ends with a Python exercise that runs and is checked in your browser.
 
 There is no account and no backend. Your progress, notes and code stay in your browser's local storage. Clearing site data removes them, so export a backup in Settings first.
 
@@ -19,7 +19,7 @@ There is no account and no backend. Your progress, notes and code stay in your b
 | Labs | `/labs` | Build a RAG pipeline, fine-tune a small model, and write Python in an editor or a notebook. All of it runs in the browser |
 | Playground | `/playground` | Small models that show tokens, embeddings and sampling at work |
 | Projects | `/projects` | 8 guided projects, or track your own |
-| Interview | `/interview` | 50 questions with model answers, and a timed mock interview |
+| Interview | `/interview` | 53 questions with model answers, and a timed mock interview |
 | Ask the course | `/ai-tutor` | Searches lessons, papers and interview answers. It is not a language model |
 | Research | `/research` | 24 papers, and what each one means for your work |
 | Progress | `/analytics` | Study time, mastery by course, and what to do next |
@@ -43,6 +43,7 @@ The [author guide](content/README.md) covers the format, the widgets and the wri
 - [Next.js 16](https://nextjs.org) (App Router, static export) + React 19 + TypeScript
 - Tailwind CSS v4, Radix UI primitives, `cmdk`, `lucide-react`
 - `react-markdown` and `rehype-highlight` for lessons, CodeMirror for the editors
+- [Pyodide](https://pyodide.org) for Python in the browser. It is copied from its npm package at build time and served from this site (MPL-2.0 licence)
 - Zustand for saved state, React Hook Form + Zod for forms and backups
 
 ## Getting started

@@ -62,7 +62,7 @@ async def ask(body: AskRequest, call: Annotated[Callable, Depends(get_model)]) -
         raise HTTPException(504, "The model took too long. Please try again.")
 ```
 
-`app.dependency_overrides` then swaps the model in a test:
+`app.dependency_overrides` then swaps the model in a test. Add `pytest` and `httpx2`, which the test client needs, as development packages with `uv add --dev pytest httpx2`.
 
 ```python
 # tests/test_api.py
