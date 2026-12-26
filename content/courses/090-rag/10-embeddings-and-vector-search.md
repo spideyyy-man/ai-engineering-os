@@ -1,14 +1,27 @@
 ---
 title: Embeddings and vector search
-minutes: 10
+minutes: 9
 keywords: vector database cosine similarity HNSW semantic search
 ---
 
-An **embedding** is a list of numbers that represents text so that similar meanings end up close together. **Cosine similarity** compares the direction of two vectors: 1 means the same direction, 0 means at right angles (nothing in common) and −1 means opposite.
+A user searches your help pages for "I can't get into my account". The right page is titled "Resetting your password". The two share no important word, so a keyword search misses it. To find it, the search has to compare meaning.
 
-To search, embed every document once, embed the query, and return the nearest vectors. With millions of vectors, an **approximate** index such as HNSW trades a little accuracy for a lot of speed.
+An **embedding** is a list of numbers that represents text so that similar meanings end up close together. An embedding model makes one, usually with several hundred to a few thousand numbers. To search, embed every document once, embed the query, and return the nearest vectors.
 
-Use the same embedding model for documents and queries. Vectors from different models cannot be compared.
+## Measuring closeness
+
+**Cosine similarity** compares the direction of two vectors and ignores their length. 1 means the same direction, 0 means at right angles, and −1 means opposite. In theory 0 stands for "nothing in common". In practice, many models give even unrelated texts a score clearly above 0, so read the scores as a ranking.
+
+```python
+import numpy as np
+
+def search(query, docs, k):
+    # Scale every vector to length 1, then a dot product is the cosine
+    query = query / np.linalg.norm(query)
+    docs = docs / np.linalg.norm(docs, axis=1, keepdims=True)
+    scores = docs @ query          # one score per document
+    return np.argsort(-scores)[:k]  # positions of the best k
+```
 
 ## Worked example
 
@@ -19,19 +32,60 @@ The query is `[1, 0]`, and there are two documents:
 
 A has the larger dot product, but B points in almost the same direction, so cosine ranks B first. If all vectors are scaled to length 1, the dot product and cosine give the same ranking.
 
+```check
+By mistake, every number in B's vector is multiplied by 100 before it is stored. How does the ranking change?
+- [ ] B moves up in both cosine and dot product search
+- [x] B moves up in dot product search, and cosine is unaffected
+- [ ] B moves up in cosine search, and dot product is unaffected
+- [ ] Nothing changes in either, because the direction is the same
+> The direction stays the same, so the cosine stays 0.99. The dot product grows from 0.9 to 90 and now beats A's 3. This is why vectors are usually scaled to length 1 before they are stored.
+```
+
+## Exact or approximate search?
+
+Comparing the query with every vector is **exact** search. It needs one multiplication per number: 5,000 documents with 768 numbers each take about 3.8 million, which a laptop does in a few milliseconds.
+
+With many millions of vectors that becomes too slow, and memory matters as well: 1 million vectors of 1,536 numbers, at 4 bytes each, take about 6 GB. An **approximate** index such as HNSW looks at only a small part of the vectors. It trades a little accuracy for a lot of speed.
+
+| | Exact search | Approximate index (HNSW) |
+|---|---|---|
+| Finds the true nearest | always | most of the time |
+| Speed with millions of vectors | slow | fast |
+| Extra work | none | building it, extra memory, settings to tune |
+| Good for | up to roughly 100,000 vectors | more than that, or many users at once |
+
+The limits are a rule of thumb. Measure on your own machine.
+
+```check
+Your company wiki has 4,000 pages and 20 users. Search feels fine, but a colleague suggests a separate vector database with an HNSW index. What is the best reply?
+- [ ] Yes, because exact search gets meaning wrong more often
+- [ ] Yes, because embeddings only work with such an index
+- [ ] No, because HNSW works only for images
+- [x] Not yet, because exact search is fast enough and misses nothing
+> At this size a full comparison takes milliseconds and always finds the nearest vectors. The index would add work and could only lower accuracy. How well meaning is captured depends on the embedding model, and the index has no part in it.
+```
+
 ## Common mistakes
 
+- Mixing embedding models. Vectors from different models cannot be compared, so if you change the model, embed all documents again.
+- Forgetting the model's own rules. Some models expect a short prefix or a setting that says whether a text is a query or a document. Read the model card.
 - Treating a similarity of 0.8 as "good" everywhere. Typical scores differ between models, so find a cut-off on your own data.
-- Changing the embedding model without embedding all documents again.
 - Forgetting that opposites can be close. "The payment succeeded" and "The payment failed" share a topic, so their vectors are often similar.
+- Relying on embeddings for exact codes and names. Lesson 3 adds keyword search for those.
 
 ## What the research shows
 
 HNSW, a widely used index, is a graph in several layers. The top layer has few points and long links; the bottom has every point. A search starts at the top, gets close quickly, and refines on the way down (Malkov and Yashunin, 2016).
 
+# Objectives
+
+- compute cosine similarity by hand and rank documents with it
+- predict when dot product and cosine rank documents differently
+- estimate the memory of a vector collection and choose between exact and approximate search
+
 # Exercise
 
-Write `nearest(query, vectors, k)`. Return the positions of the `k` vectors with the highest cosine similarity to the query, best first.
+Write `nearest(query, vectors, k)`. `vectors` is an array of vectors with the same number of values as `query`, and none of them is all zeros. Return the positions (starting at 0) of the `k` vectors with the highest cosine similarity to the query, best first.
 
 ```js starter
 function nearest(query, vectors, k) {
@@ -56,6 +110,12 @@ nearest([1, 0], [[0, 1], [1, 0.1], [1, 1]], 2) // => [1,2]
 nearest([1, 0], [[100, 100], [0.1, 0]], 1) // => [1]
 nearest([1, 1], [[-1, -1], [1, 0], [2, 2]], 3) // => [2,1,0]
 ```
+
+# Hints
+
+- Start with two small helpers: one for the dot product and one for the cosine. `Math.hypot(...a)` gives the length of a vector.
+- Sorting the vectors loses their positions. First turn each vector into a pair of position and score.
+- Sort the pairs by score from high to low with `(a, b) => b[1] - a[1]`, take the first `k`, and keep only the positions.
 
 # Learn more
 

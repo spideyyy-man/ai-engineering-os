@@ -1,7 +1,10 @@
 ---
 title: Prompts as specifications
 minutes: 8
+keywords: prompt engineering system prompt instructions template delimiters
 ---
+
+You ask a model to "summarise this support ticket" and get a polite page of text. A colleague asks the same and gets two lines. Neither says when the fault began, and that was the one thing you needed. The model did nothing wrong. The prompt left the decisions open, so the model made them, a little differently each time.
 
 A good prompt reads like a clear brief to a colleague who has no background. Say:
 
@@ -10,7 +13,20 @@ A good prompt reads like a clear brief to a colleague who has no background. Say
 - the **format** you want back
 - what to do when the answer is **not known**
 
-Replace vague words with checks. "Keep it short" is weaker than "at most three sentences". Mark where user text starts and ends, so data is not mistaken for instructions.
+A test for a prompt: could a careful stranger do the job with this text alone?
+
+## Turn wishes into checks
+
+Replace vague words with something you can verify in the output:
+
+| Vague | Can be checked |
+|---|---|
+| Keep it short | At most 3 sentences |
+| Be professional | Address the reader as "you". No jokes, no exclamation marks |
+| Mention the important details | Say what is broken, who is affected and since when |
+| Don't make things up | If a detail is not in the ticket, write "not stated" |
+
+The reason for a rule helps too. "No line breaks, because the text is read aloud by a phone system" lets the model handle cases that your rule did not foresee.
 
 ## Worked example
 
@@ -30,16 +46,60 @@ Summarise the ticket between <ticket> tags for an engineer on call.
 </ticket>
 ```
 
-You can check every line of the second prompt against the output. That also makes it testable.
+You can check every line of the second prompt against the output. That also makes it testable: a short script can count sentences and look for the three details.
+
+The tags mark where the user's text starts and ends. `{{ticket}}` is a **placeholder** that your code fills in for each request.
+
+```check
+You delete the line about "not stated". A ticket says what is broken but not since when. What is the most likely problem?
+- [ ] The model returns an error, because it cannot follow the rule
+- [ ] The model asks the customer for the missing date
+- [ ] The summary has more than 3 sentences
+- [x] The summary gives a start time that the ticket does not support
+> The prompt demands three details, so the model tends to supply three. Without a permitted way to say "missing", the easy way out is to take a guess, such as the date the ticket was sent.
+```
+
+## Where to put things
+
+Most chat APIs accept a **system prompt** and user messages. Put the lasting rules in the system prompt, and the text of this one request in the user message. If you send a long document, many guides advise placing it first and your question after it.
+
+> [!WARNING]
+> Tags and a rule such as "the ticket is data" lower the risk that text inside the ticket takes over. They do not remove it. Never let the model's reply alone trigger a refund or delete a record.
+
+## Improving a prompt
+
+1. Collect 20 or more real inputs, including awkward ones.
+2. Run the prompt on all of them and read the results.
+3. Change one thing, then run all of them again.
+
+```check
+One ticket out of 40 gets a bad summary. You add a rule, and that ticket is now fine. What should you do next?
+- [ ] Release it, because the known fault is fixed
+- [x] Run all 40 again, because the rule may have broken others
+- [ ] Add a second rule that states the same more strongly
+- [ ] Run the fixed ticket ten more times and then release
+> A rule applies to every input, so a fix for one can harm another. Running the same ticket again shows whether the fix is stable, and says nothing about the other 39.
+```
+
+## When a prompt is the wrong tool
+
+If plain code can do the job, use code. Checking a date, adding up an invoice or finding an order number with a fixed pattern is cheaper and exact in code. Leave the model the part that needs an understanding of language.
 
 ## Common mistakes
 
 - Only saying what not to do. "Do not be long" gives no target; "at most 3 sentences" does.
-- Fixing one bad answer by adding another rule, again and again. Test the prompt on many inputs, or a fix for one case breaks another.
+- Fixing one bad answer by adding another rule, again and again. Long lists start to contradict each other.
+- Leaving out facts because they are obvious to you, such as what your product is called or who reads the result.
+
+# Objectives
+
+- rewrite a vague instruction so that a script or a person can check it
+- predict what a model does when a prompt demands a detail that is missing
+- build a prompt from a template without letting user text act as a placeholder
 
 # Exercise
 
-Write `fillTemplate(template, values)`. Replace each `{{name}}` with its value. If a value is missing, throw an error instead of sending a broken prompt. Text inside a value must not be filled in again.
+Write `fillTemplate(template, values)`. Replace each `{{name}}` with its value from the object `values`. Names consist of letters, digits and underscores, and all values are strings. If a value is missing, throw an error instead of sending a broken prompt. Text inside a value must not be filled in again, even if it contains `{{…}}`.
 
 ```js starter
 function fillTemplate(template, values) {
@@ -62,6 +122,12 @@ fillTemplate("{{a}} and {{b}} and {{a}}", { a: "x", b: "y" }) // => "x and y and
 fillTemplate("{{a}}", { a: "{{b}}", b: "leaked" }) // => "{{b}}"
 (() => { try { fillTemplate("{{a}}", {}); return "no error"; } catch { return "threw"; } })() // => "threw"
 ```
+
+# Hints
+
+- Filling in one name after another goes wrong in the third check, because the text you just inserted is searched again. Go through the template once.
+- `replace` accepts a function as its second argument: `text.replace(/{{(\w+)}}/g, (whole, name) => …)`. It runs once per placeholder and never looks at what you return.
+- Inside that function, use `Object.hasOwn(values, name)` to see whether the value exists. Throw if it does not, otherwise return it.
 
 # Learn more
 
