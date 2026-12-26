@@ -30,28 +30,28 @@ tags: Inference, GPU, Quantisation
 
 - [ ] The length of the answer
 - [x] The length of the prompt
-- [ ] The number of quiz questions
+- [ ] The number of layers in the draft model
 - [ ] The output format
 
 > The whole prompt has to be read before the first token can be written. Queues add to it.
 
-## What does continuous batching do?
+## In a static batch, one answer is far longer than the others. What does continuous batching change?
 
-- [ ] It waits until a batch is full
-- [ ] It sorts answers by length
-- [ ] It repeats each request
-- [x] It fills free places after every step
+- [ ] It cuts the long answer short
+- [ ] It runs the long answer on another GPU
+- [ ] It waits until all answers have the same length
+- [x] It gives the empty places to waiting requests
 
 > A finished request leaves at once and a waiting one takes its place, so the hardware stays busy.
 
-## What is lost in quantisation?
+## A 4-bit model scores as well as the original on average. What should you check before you switch?
 
-- [x] Some precision in the weights
-- [ ] Half of the layers
-- [ ] The tokenizer
-- [ ] The context window
+- [x] Your hardest cases, compared one by one
+- [ ] Whether some layers were removed
+- [ ] Whether the tokenizer still matches
+- [ ] Whether the context window became shorter
 
-> Rounding moves each weight a little. The structure of the model stays the same.
+> Rounding moves each weight a little, and an average can hide losses on hard cases. The layers, tokenizer and context window stay the same.
 
 ## In speculative decoding, what happens to a wrong guess?
 
@@ -61,3 +61,21 @@ tags: Inference, GPU, Quantisation
 - [ ] The small model is retrained
 
 > The large model keeps the guesses before it, replaces the wrong one and drops the rest.
+
+## A server runs well at night but runs out of memory at noon. What is the most likely cause?
+
+- [ ] The weights grow while the model runs
+- [x] More conversations need more KV cache
+- [ ] The prompts are written in more languages
+- [ ] Quantisation is slower during the day
+
+> The weights have a fixed size. The cache grows with every running conversation, so busy hours need the most memory.
+
+## Speculative decoding speeds up your code assistant but not your story writer. Why?
+
+- [ ] Stories need a larger vocabulary
+- [ ] Code has no wrong tokens
+- [x] The next tokens in code are easier to guess
+- [ ] The large model is not used for code
+
+> The gain depends on how many guesses are accepted. Code often repeats names and patterns, so a small model guesses it well.
