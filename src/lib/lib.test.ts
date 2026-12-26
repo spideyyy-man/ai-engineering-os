@@ -4,12 +4,17 @@ import { runInNewContext } from "node:vm";
 import { COURSES } from "./content/generated/courses.ts";
 import { LEGACY_LESSONS } from "./content/legacy-lessons.ts";
 import { ContentError, parseCheck, parseLesson } from "./content/parse.ts";
+import { courseQuestions } from "./content/questions.ts";
 import { ROADMAP } from "./content/roadmap.ts";
 import { lessonTemplate } from "./content/templates.ts";
+import { crumbs } from "./crumbs.ts";
 import { gradedProgram, readResults } from "./exercise.ts";
+import { activeCourses, minutesByDay, suggestCourse } from "./home.ts";
 import { cosine, embed, encodeBpe, encodeWordPiece, generate, nextTokenDistribution, pca2d, search, trainBpe, trainNgram, wordPieceVocab } from "./ml.ts";
 import { migrateLearner, migrateWorkspace } from "./migrate.ts";
 import { isDue, reviewCard } from "./review.ts";
+import { advance, dueIds, knownCards, knownQuestions, nextReview, startSession, untilDay } from "./review-session.ts";
+import { searchCatalog, type SearchEntry } from "./search-catalog.ts";
 import { courseStatus, lessonPercent, dailyCounts, daysUntilRevision, levelFor, nodeState, streak, totalXp, weeklyMinutes, type Activity } from "./progress.ts";
 
 const corpus = "the token model reads the token. the model writes the next token. tokens make the model work.";
@@ -105,6 +110,69 @@ test("review spaces right answers out and brings wrong ones back", () => {
     assert.equal(reviewCard(first, true, day(1)), first);
     assert.deepEqual(reviewCard(first, true, day(2)), { box: 2, due: "2026-03-05" });
     assert.deepEqual(reviewCard({ box: 5, due: "2026-03-01" }, false, day(1)), { box: 2, due: "2026-03-01" });
+});
+
+test("a review session repeats missed questions and ignores removed ones", () => {
+    const now = new Date(2026, 2, 28, 12).getTime();
+    const known = knownQuestions([{ slug: "c", questions: ["a", "b", "later"] }]);
+    const cards = knownCards({ "c/a": { box: 1, due: "2026-03-28" }, "c/b": { box: 0, due: "2026-03-01" }, "c/gone": { box: 0, due: "2026-03-01" }, "c/later": { box: 2, due: "2026-03-30" } }, known);
+    assert.deepEqual(dueIds(cards, now), ["c/a", "c/b"]);
+    assert.deepEqual(nextReview(cards, now), { due: "2026-03-30", count: 1 });
+    assert.equal(nextReview({}, now), undefined);
+    assert.equal(untilDay("2026-03-29", now), "tomorrow");
+    assert.equal(untilDay("2026-03-30", now), "in 2 days");
+
+    const start = startSession(["c/a", "c/b"], () => 0.99);
+    assert.deepEqual(start.queue, ["c/a", "c/b"]);
+    const end = [false, true, false, true].reduce(advance, start);
+    assert.deepEqual(end, { queue: ["c/a", "c/b", "c/a", "c/a"], at: 4, total: 2, missed: ["c/a"] });
+});
+
+test("questions are collected once from lessons and the quiz", () => {
+    const question = { question: "Why?", options: ["a", "b"], answer: 0, why: "Because." };
+    const body = (q: string) => `Text.\n\n\`\`\`check\n${q}\n- [ ] a\n- [x] b\n> Because.\n\`\`\`\n\nMore.`;
+    const lesson = { ...COURSES[0].lessons[0], slug: "one" };
+    const found = courseQuestions({ ...COURSES[0], slug: "c", lessons: [{ ...lesson, body: `${body("Why?")}\n\n${body("How?")}` }], quiz: [question, { ...question, question: "When?" }] });
+    assert.deepEqual(found.map((q) => [q.id, q.lesson, q.answer]), [["c/why", "one", 1], ["c/how", "one", 1], ["c/when", undefined, 0]]);
+});
+
+test("home finds what to study next", () => {
+    const now = new Date(2026, 2, 11, 15).getTime();
+    const at = (day: number) => ({ at: new Date(2026, 2, day, 23).getTime(), kind: "lesson" as const, label: "x", minutes: 10 });
+    assert.deepEqual(minutesByDay([at(9), at(9), at(11), at(1)], now, 3).map((d) => d.minutes), [20, 0, 10]);
+    const catalog = ["a", "b", "c", "d"].map((slug) => ({ slug, lessons: [{ slug: "x" }] }));
+    const done = (lastAt: number) => ({ lessons: ["x"], scores: [{ at: 1, score: 100 }], lastAt });
+    assert.equal(suggestCourse(catalog, {})?.slug, "a");
+    assert.equal(suggestCourse(catalog, { a: done(1), c: done(2) })?.slug, "d");
+    assert.equal(suggestCourse(catalog, { b: done(1), c: done(1), d: done(2) })?.slug, "a");
+    assert.deepEqual(activeCourses(catalog, { a: { ...done(5), scores: [] }, b: done(9), c: { ...done(7), lessons: [] } }).map((c) => c.slug), ["c", "a"]);
+});
+
+test("search ranks titles first and needs every word", () => {
+    const entries: SearchEntry[] = [
+        { kind: "Pages", title: "Tokenizer", href: "/t" },
+        { kind: "Courses", title: "Transformers and LLMs", href: "/c", words: "attention" },
+        { kind: "Lessons", title: "Self-attention", href: "/l1", detail: "Transformers and LLMs" },
+        { kind: "Lessons", title: "The KV cache", href: "/l2", detail: "Transformers and LLMs", words: "attention memory" },
+    ];
+    const hrefs = (q: string) => searchCatalog(q, entries).flatMap((g) => g.entries.map((e) => e.href));
+    assert.deepEqual(hrefs("attention"), ["/l1", "/l2", "/c"]);
+    assert.deepEqual(hrefs("transformer"), ["/c", "/l1", "/l2"]);
+    assert.deepEqual(hrefs("kv ca"), ["/l2"]);
+    assert.deepEqual(hrefs("attention zebra"), []);
+    assert.deepEqual(hrefs("?"), []);
+});
+
+test("breadcrumbs use real titles", () => {
+    const pages = [{ label: "Courses", href: "/courses" }, { label: "Labs", href: "/labs" }, { label: "RAG lab", href: "/labs/rag" }];
+    const catalog = [{ slug: "rag", title: "Retrieval", lessons: [{ slug: "chunks", title: "Cutting text into chunks" }] }];
+    const labels = (path: string) => crumbs(path, pages, catalog).map((c) => c.label);
+    assert.deepEqual(labels("/courses/rag/chunks/"), ["Courses", "Retrieval", "Cutting text into chunks"]);
+    assert.deepEqual(labels("/courses/rag/quiz"), ["Courses", "Retrieval", "Quiz"]);
+    assert.deepEqual(labels("/labs/rag"), ["Labs", "RAG lab"]);
+    assert.deepEqual(labels("/courses/in-progress"), ["Courses", "In progress"]);
+    assert.deepEqual(labels("/"), []);
+    assert.deepEqual(labels("/missing/page"), []);
 });
 
 test("mistakes in a lesson file are explained", () => {

@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "AI Engineering OS",
-  description: "Your personal operating system for mastering AI Engineering.",
+  description: "Learn AI engineering in short lessons, from Python to agents. Free, open source, and no account needed.",
 };
 
 export default function RootLayout({

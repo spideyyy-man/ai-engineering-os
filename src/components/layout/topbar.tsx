@@ -1,146 +1,91 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { motion } from "framer-motion";
-import {
-    Sun,
-    Moon,
-    Monitor,
-    Bell,
-    Search,
-    Menu,
-    ChevronRight,
-    User,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ChevronLeft, CircleUserRound, Menu, Monitor, Moon, Search, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useSidebarStore, useCommandPaletteStore } from "@/stores/ui-store";
 import { useMounted } from "@/hooks/use-mounted";
+import { PAGES } from "@/lib/constants";
+import { CATALOG } from "@/lib/content/generated/catalog";
+import { crumbs } from "@/lib/crumbs";
+import { cn } from "@/lib/utils";
+import { useCommandPaletteStore, useSidebarStore } from "@/stores/ui-store";
 
-const ACRONYMS = ["ai", "llm", "mcp", "rag"];
-
-/* ------- Breadcrumbs from pathname ------- */
+/** Top-level pages have none: their heading already says where you are. Small screens show the way back up, or the name of the app. */
 function Breadcrumbs() {
-    const pathname = usePathname();
-    const segments = pathname.split("/").filter(Boolean);
-
-    if (segments.length === 0) {
-        return <span className="text-sm font-medium text-foreground">Dashboard</span>;
-    }
-
+    const trail = crumbs(usePathname(), PAGES, CATALOG);
+    if (trail.length < 2) return <Link href="/" className="flex h-11 items-center text-sm font-semibold tracking-tight lg:hidden">AI Engineering OS</Link>;
     return (
-        <div className="flex min-w-0 items-center gap-1.5 text-sm">
-            {segments.map((segment: string, i: number) => {
-                const label = segment
-                    .split("-")
-                    .map((w: string) => (ACRONYMS.includes(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
-                    .join(" ");
-                const isLast = i === segments.length - 1;
-                return (
-                    <div key={segment} className={cn("flex items-center gap-1.5", isLast ? "min-w-0" : "shrink-0")}>
-                        {i > 0 && <ChevronRight className="h-3 w-3 text-foreground-subtle" />}
-                        <span
-                            className={cn(
-                                "truncate font-medium",
-                                isLast ? "text-foreground" : "text-foreground-muted"
+        <nav aria-label="Breadcrumb" className="min-w-0">
+            <ol className="flex min-w-0 items-center text-sm text-foreground-muted">
+                {trail.map(({ label, href }, i) => {
+                    const isLast = i === trail.length - 1;
+                    const isParent = i === trail.length - 2;
+                    return (
+                        <li key={href} className={cn("items-center", isLast ? "hidden min-w-0 lg:flex" : isParent ? "flex min-w-0" : "hidden shrink-0 lg:flex")}>
+                            {i > 0 && <span aria-hidden className="mx-2 hidden text-foreground-subtle lg:inline">/</span>}
+                            {isLast ? (
+                                <span aria-current="page" className="truncate text-foreground">{label}</span>
+                            ) : (
+                                <Link href={href} className="flex h-11 min-w-0 items-center gap-1 rounded-[var(--radius-sm)] hover:text-foreground">
+                                    <ChevronLeft className="h-4 w-4 shrink-0 lg:hidden" aria-hidden />
+                                    <span className="truncate">{label}</span>
+                                </Link>
                             )}
-                        >
-                            {label}
-                        </span>
-                    </div>
-                );
-            })}
-        </div>
+                        </li>
+                    );
+                })}
+            </ol>
+        </nav>
     );
 }
 
-/* ------- Theme Cycler ------- */
+const THEMES = [
+    { value: "light", icon: Sun, next: "dark" },
+    { value: "dark", icon: Moon, next: "system" },
+    { value: "system", icon: Monitor, next: "light" },
+];
+
 function ThemeSwitcher() {
     const { theme, setTheme } = useTheme();
     const mounted = useMounted();
-
-    if (!mounted) {
-        return (
-            <Button variant="ghost" size="icon-sm" disabled>
-                <div className="h-4 w-4 shrink-0 rounded-full bg-foreground/5 animate-pulse" />
-            </Button>
-        );
-    }
-
-    const cycleTheme = () => {
-        if (theme === "dark") setTheme("light");
-        else if (theme === "light") setTheme("system");
-        else setTheme("dark");
-    };
-
-    const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
-
+    const current = THEMES.find((t) => t.value === theme) ?? THEMES[1];
+    const label = `Theme: ${current.value}. Change to ${current.next}`;
     return (
-        <Button variant="ghost" size="icon-sm" onClick={cycleTheme} aria-label="Toggle theme">
-            <ThemeIcon className="h-4 w-4" />
+        <Button
+            variant="ghost"
+            size="icon"
+            disabled={!mounted}
+            onClick={() => setTheme(current.next)}
+            aria-label={mounted ? label : "Theme"}
+            title={mounted ? label : undefined}
+        >
+            {mounted && <current.icon className="h-[18px] w-[18px]" />}
         </Button>
     );
 }
 
-/* ------- Topbar ------- */
 export function Topbar() {
-    const openCommandPalette = useCommandPaletteStore((s) => s.setOpen);
-    const toggleSidebar = useSidebarStore((s) => s.toggle);
-
+    const openSearch = useCommandPaletteStore((s) => s.setOpen);
+    const openMenu = useSidebarStore((s) => s.setOpen);
     return (
-        <motion.header
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/80 px-6 backdrop-blur-lg"
-        >
-            {/* Left: mobile menu + breadcrumbs */}
-            <div className="flex min-w-0 items-center gap-3">
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="lg:hidden"
-                    onClick={toggleSidebar}
-                    aria-label="Toggle sidebar"
-                >
-                    <Menu className="h-4 w-4" />
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-2 lg:px-8">
+            <div className="flex min-w-0 items-center gap-1">
+                <Button variant="ghost" size="icon" className="h-11 w-11 lg:hidden" onClick={() => openMenu(true)} aria-label="Open menu">
+                    <Menu className="h-5 w-5" />
                 </Button>
                 <Breadcrumbs />
             </div>
-
-            {/* Right: actions */}
-            <div className="flex shrink-0 items-center gap-1">
-                {/* Search */}
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => openCommandPalette(true)}
-                    aria-label="Open search"
-                    className="hidden sm:flex"
-                >
-                    <Search className="h-4 w-4" />
+            <div className="flex shrink-0 items-center lg:-mr-2 lg:gap-1">
+                <Button variant="ghost" size="icon" className="h-11 w-11 lg:hidden" onClick={() => openSearch(true)} aria-label="Search">
+                    <Search className="h-[18px] w-[18px]" />
                 </Button>
-
-                {/* Notifications */}
-                <Button variant="ghost" size="icon-sm" asChild>
-                    <Link href="/settings" aria-label="Notification settings">
-                        <Bell className="h-4 w-4" />
-                    </Link>
-                </Button>
-
                 <ThemeSwitcher />
-
-                {/* Profile avatar */}
-                <Link
-                    href="/profile"
-                    aria-label="Profile"
-                    className="ml-2 flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-accent transition-colors hover:bg-accent/25 cursor-pointer"
-                >
-                    <User className="h-4 w-4" />
-                </Link>
+                <Button variant="ghost" size="icon" asChild>
+                    <Link href="/profile" aria-label="Profile" title="Profile"><CircleUserRound className="h-[18px] w-[18px]" /></Link>
+                </Button>
             </div>
-        </motion.header>
+        </header>
     );
 }

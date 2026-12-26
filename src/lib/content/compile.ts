@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ContentError, parseCourse, parseGuide, parseInterviewQuestion, parseLesson, parsePaper, slugOf } from "./parse.ts";
+import { courseQuestions } from "./questions.ts";
 import { DIFFICULTIES, ROUNDS, type CourseMeta } from "./types.ts";
 
 export const CONTENT = "content";
@@ -57,7 +58,8 @@ export function compileContent() {
     const { courses, questions, papers, guides } = readContent();
     const catalog: CourseMeta[] = courses.map((c) => ({
         slug: c.slug, title: c.title, topic: c.topic, level: c.level, description: c.description, tags: c.tags,
-        lessons: c.lessons.map(({ slug, title, minutes }) => ({ slug, title, minutes })),
+        lessons: c.lessons.map(({ slug, title, minutes, keywords }) => ({ slug, title, minutes, keywords })),
+        questions: courseQuestions(c).map((q) => q.id.slice(c.slug.length + 1)),
     }));
     mkdirSync(OUT, { recursive: true });
     const write = (name: string, constant: string, type: string, data: unknown) => {
