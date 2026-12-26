@@ -102,33 +102,34 @@ Ho et al. (2020) made diffusion practical with the training rule above. Creating
 
 # Exercise
 
-Write `estimateOriginal(noisy, noise, keep)`. A noisy image was made as `Math.sqrt(keep) * original + Math.sqrt(1 - keep) * noise`, for each pixel. `noisy` and `noise` are arrays of the same length, and `keep` is above 0 and at most 1. Return the array of original pixels. Do not round.
+Write `estimate_original(noisy, noise, keep)`. A noisy image was made as `sqrt(keep) * original + sqrt(1 - keep) * noise`, for each pixel. `noisy` and `noise` are lists of the same length, and `keep` is above 0 and at most 1. Return the list of original pixels. Do not round.
 
-```js starter
-function estimateOriginal(noisy, noise, keep) {
-  return noisy.map((x, i) => x - noise[i]);
-}
+```python starter
+def estimate_original(noisy, noise, keep):
+    # Leaves out both factors
+    return [x - n for x, n in zip(noisy, noise)]
 ```
 
-```js solution
-function estimateOriginal(noisy, noise, keep) {
-  const signal = Math.sqrt(keep);
-  const spread = Math.sqrt(1 - keep);
-  return noisy.map((x, i) => (x - spread * noise[i]) / signal);
-}
+```python solution
+import math
+
+def estimate_original(noisy, noise, keep):
+    signal = math.sqrt(keep)
+    spread = math.sqrt(1 - keep)
+    return [(x - spread * n) / signal for x, n in zip(noisy, noise)]
 ```
 
-```js checks
-estimateOriginal([-0.1], [-0.5], 0.36).map((x) => Number(x.toFixed(3))) // => [0.5]
-estimateOriginal([1.1, 0.6], [1, 0], 0.36).map((x) => Number(x.toFixed(3))) // => [0.5,1]
-estimateOriginal([0.25, 0.75], [9, 9], 1) // => [0.25,0.75]
+```python checks
+estimate_original([-0.1], [-0.5], 0.36)  # => [0.5]
+estimate_original([1.1, 0.6], [1, 0], 0.36)  # => [0.5, 1]
+estimate_original([0.25, 0.75], [9, 9], 1)  # => [0.25, 0.75]
 ```
 
 # Hints
 
 - Write the formula for one pixel on paper and solve it for `original`.
 - First subtract the noise with its factor, then divide by the factor of the image. The starter leaves out both factors.
-- With the numbers from the lesson, `keep` is 0.36, so the two factors are 0.6 and 0.8.
+- With the numbers from the lesson, `keep` is 0.36, so `math.sqrt` gives the two factors 0.6 and 0.8.
 
 # Learn more
 

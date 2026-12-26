@@ -86,35 +86,46 @@ You double the model size from 768 to 1,536, and the feed-forward size with it. 
 - say what each part of a transformer block contributes
 - follow the shapes from token IDs to next-token probabilities
 - estimate the parameters of a block from its sizes
+- write a block in code, with the normalisation and the residual connections in the right place
 
 # Exercise
 
-Write `causalMask(n)`. It returns an `n` by `n` array (a list of rows) to add to the attention scores: `0` where token `row` may look at token `column`, and `-Infinity` where token `column` comes later. A token may look at itself.
+Write `block(x, attention, feed_forward, norm)`, the two lines of code from this lesson for plain lists. `x` is a list of token vectors, and the other three are functions:
 
-```js starter
-function causalMask(n) {
-}
+- `attention` takes the whole list of vectors and returns a list of the same shape.
+- `feed_forward` and `norm` take **one** vector and return a vector of the same length.
+
+Apply the normalisation before each part and add the residual connection around it. Return the new list of vectors, and do not change `x`.
+
+```python starter
+def block(x, attention, feed_forward, norm):
+    # Normalise each token, then let the tokens exchange information
+    mixed = attention([norm(token) for token in x])
+    # Still missing: both residual connections and the feed-forward network
+    return mixed
 ```
 
-```js solution
-function causalMask(n) {
-  return Array.from({ length: n }, (_, row) =>
-    Array.from({ length: n }, (_, column) => (column > row ? -Infinity : 0))
-  );
-}
+```python solution
+def add(a, b):
+    return [p + q for p, q in zip(a, b)]
+
+def block(x, attention, feed_forward, norm):
+    mixed = attention([norm(token) for token in x])
+    x = [add(token, change) for token, change in zip(x, mixed)]
+    return [add(token, feed_forward(norm(token))) for token in x]
 ```
 
-```js checks
-causalMask(1) // => [[0]]
-causalMask(3).map((row) => row.map((x) => x === 0)) // => [[true,false,false],[true,true,false],[true,true,true]]
-causalMask(2)[0][1] === -Infinity // => true
+```python checks
+block([[1, 2], [3, 4]], lambda x: x, lambda v: v, lambda v: v)  # => [[4, 8], [12, 16]]
+block([[1, 0], [0, 1]], lambda x: [x[0]] * len(x), lambda v: [0, 0], lambda v: v)  # => [[2, 0], [1, 1]]
+block([[1, 2]], lambda x: x, lambda v: [n + 1 for n in v], lambda v: [0, 0])  # => [[2, 3]]
 ```
 
 # Hints
 
-- Write out the 3 by 3 case on paper first. Which corner holds the `-Infinity` entries?
-- "Later" means that the column number is larger than the row number.
-- Build one row at a time with two loops. Make a new array for each row, because a shared one would change all rows at once.
+- For Python lists, `+` joins: `[1, 2] + [3, 4]` is `[1, 2, 3, 4]`. Write a small helper that adds two vectors number by number with `zip`.
+- The residual connection adds the vector from *before* the normalisation. In the third check, `norm` returns only zeros, and the original `[1, 2]` must survive.
+- The feed-forward network works on the result of the first half, residual connection included. If the first check gives you `[[3, 6], [9, 12]]`, you gave it the original `x`.
 
 # Learn more
 

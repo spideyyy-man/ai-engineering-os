@@ -102,41 +102,41 @@ Holtzman et al. (2019) found that always aiming for the most likely text makes l
 
 # Exercise
 
-Write `topP(probs, p)`. Go through the tokens from most to least likely and keep them until their probabilities add up to at least `p`. Set the rest to 0, and rescale so that the result adds up to 1. The result keeps the original order. Always keep at least one token, even if `p` is 0. If two tokens are equally likely, take the one that comes first.
+Write `top_p(probs, p)`. Go through the tokens from most to least likely and keep them until their probabilities add up to at least `p`. Set the rest to 0, and rescale so that the result adds up to 1. The result keeps the original order. Always keep at least one token, even if `p` is 0. If two tokens are equally likely, take the one that comes first.
 
-```js starter
-function topP(probs, p) {
-  // Sort the positions by probability, keep each one's original place
-}
+```python starter
+def top_p(probs, p):
+    # Sort the positions by probability, so that each keeps its place
+    order = sorted(range(len(probs)))
+    ...
 ```
 
-```js solution
-function topP(probs, p) {
-  const order = probs.map((_, i) => i).sort((a, b) => probs[b] - probs[a]);
-  const out = probs.map(() => 0);
-  let mass = 0;
-  for (const i of order) {
-    if (mass > 0 && mass >= p) break;
-    out[i] = probs[i];
-    mass += probs[i];
-  }
-  return out.map((x) => x / mass);
-}
+```python solution
+def top_p(probs, p):
+    order = sorted(range(len(probs)), key=lambda i: probs[i], reverse=True)
+    kept = [0.0] * len(probs)
+    total = 0.0
+    for i in order:
+        kept[i] = probs[i]
+        total += probs[i]
+        if total >= p:
+            break
+    return [x / total for x in kept]
 ```
 
-```js checks
-topP([0.25, 0.5, 0.25], 0.5) // => [0,1,0]
-topP([0.25, 0.5, 0.25], 0.75).map((x) => Number(x.toFixed(3))) // => [0.333,0.667,0]
-topP([0.125, 0.5, 0.25, 0.125], 0.75).map((x) => Number(x.toFixed(3))) // => [0,0.667,0.333,0]
-topP([0.5, 0.25, 0.25], 1) // => [0.5,0.25,0.25]
-topP([0.25, 0.75], 0) // => [0,1]
+```python checks
+top_p([0.25, 0.5, 0.25], 0.5)  # => [0, 1, 0]
+[round(x, 3) for x in top_p([0.25, 0.5, 0.25], 0.75)]  # => [0.333, 0.667, 0]
+[round(x, 3) for x in top_p([0.125, 0.5, 0.25, 0.125], 0.75)]  # => [0, 0.667, 0.333, 0]
+top_p([0.5, 0.25, 0.25], 1)  # => [0.5, 0.25, 0.25]
+top_p([0.25, 0.75], 0)  # => [0, 1]
 ```
 
 # Hints
 
-- Sorting the probabilities themselves loses their places. Sort the positions 0, 1, 2… by their probability instead.
-- Start with a result full of zeros. Fill in one kept token at a time, and keep a running total.
-- Check the total *before* you add the next token, and stop if it has reached `p`. The first token is always added. At the end, divide everything by the total.
+- Sorting the probabilities themselves loses their places. Sort the positions 0, 1, 2… and give `sorted` a `key` that looks up the probability.
+- Use `reverse=True` for the largest first. It leaves equal items in their original order. Sorting upwards and then turning the list round with `[::-1]` would put the later one first.
+- Start with a result full of zeros. Add a token and its probability first, and *then* stop if the total has reached `p`. This way the first token is always kept. At the end, divide everything by the total.
 
 # Learn more
 

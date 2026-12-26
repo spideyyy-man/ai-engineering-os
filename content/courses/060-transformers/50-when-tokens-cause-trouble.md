@@ -78,37 +78,33 @@ Land and Bartolo (2024) searched many models for **glitch tokens**: entries in t
 
 # Exercise
 
-Write `groupDigits(digits)`. Split a string of digits into groups of three, counted from the right, so that only the first group can be shorter. Return a list of strings, from left to right. The string has at least one digit, and zeros must be kept.
+Write `group_digits(digits)`. Split a string of digits into groups of three, counted from the right, so that only the first group can be shorter. Return a list of strings, from left to right. The string has at least one digit, and all zeros must be kept, also those at the start.
 
-```js starter
-function groupDigits(digits) {
-  // This one counts from the left
-  return digits.match(/.{1,3}/g);
-}
+```python starter
+def group_digits(digits):
+    # This one counts from the left
+    return [digits[i : i + 3] for i in range(0, len(digits), 3)]
 ```
 
-```js solution
-function groupDigits(digits) {
-  const groups = [];
-  for (let end = digits.length; end > 0; end -= 3) {
-    groups.unshift(digits.slice(Math.max(0, end - 3), end));
-  }
-  return groups;
-}
+```python solution
+def group_digits(digits):
+    first = len(digits) % 3
+    groups = [digits[i : i + 3] for i in range(first, len(digits), 3)]
+    return [digits[:first], *groups] if first else groups
 ```
 
-```js checks
-groupDigits("1234567") // => ["1","234","567"]
-groupDigits("123456") // => ["123","456"]
-groupDigits("42") // => ["42"]
-groupDigits("1000") // => ["1","000"]
+```python checks
+group_digits("1234567")  # => ["1", "234", "567"]
+group_digits("123456")  # => ["123", "456"]
+group_digits("42")  # => ["42"]
+group_digits("0012000")  # => ["0", "012", "000"]
 ```
 
 # Hints
 
-- Do not turn the string into a number. `000` would become 0.
-- Start at the end of the string and cut off three characters at a time. Put each new group at the front of the list.
-- `slice(-1, 3)` does not start at 0: a negative start counts from the end. Make sure that the start never goes below 0.
+- Do not turn the string into a number. `f"{int(digits):,}"` puts the commas in the right places, but `int` drops the zeros at the start.
+- Only the first group can be short. Its length is what remains when you divide the number of digits by 3: `len(digits) % 3`.
+- Cut off that first part, then take steps of three from there. If nothing remains, there is no short group, so do not add an empty string.
 
 # Learn more
 

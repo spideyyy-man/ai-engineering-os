@@ -91,35 +91,37 @@ Liu et al. (2023) moved the relevant passage around in a long input. Models did 
 
 # Exercise
 
-Write `recallAtK(results, relevant, k)`. `results` is the ranked list of document IDs, best first, and `relevant` holds the IDs that should be found. There is always at least one relevant ID, and no ID appears twice in a list. Return the share of `relevant` that appears in the first `k` results, as a number from 0 to 1.
+Write `recall_at_k(results, relevant, k)`. `results` is the ranked list of document IDs, best first. An ID can appear in it more than once, because several chunks can come from one document. `relevant` lists the IDs that should be found: at least one, each only once. Return the share of `relevant` that appears in the first `k` results, as a number from 0 to 1.
 
-```js starter
-function recallAtK(results, relevant, k) {
-}
+```python starter
+def recall_at_k(results, relevant, k):
+    # Is this the right number to divide by, and what about repeated IDs?
+    hits = [doc for doc in results[:k] if doc in relevant]
+    return len(hits) / k
 ```
 
-```js solution
-function recallAtK(results, relevant, k) {
-  const top = results.slice(0, k);
-  return relevant.filter((id) => top.includes(id)).length / relevant.length;
-}
+```python solution
+def recall_at_k(results, relevant, k):
+    found = set(results[:k]) & set(relevant)
+    return len(found) / len(relevant)
 ```
 
-```js checks
-recallAtK(["a", "b", "c", "d"], ["a", "d"], 2) // => 0.5
-recallAtK(["a", "b", "c", "d"], ["a", "d"], 4) // => 1
-recallAtK(["a", "b"], ["z"], 2) // => 0
+```python checks
+recall_at_k(["a", "b", "c", "d"], ["a", "d"], 2)  # => 0.5
+recall_at_k(["a", "b", "c", "d"], ["a", "d"], 4)  # => 1
+recall_at_k(["a", "a", "b"], ["a", "b"], 2)  # => 0.5
+recall_at_k(["a", "b"], ["z"], 2)  # => 0
+recall_at_k(["a"], ["a", "b"], 5)  # => 0.5
 ```
 
 # Hints
 
-- Only the first `k` results count, so cut the list first.
-- Go through `relevant` and count how many of its IDs are in the cut list.
-- Divide that count by the number of relevant IDs. Dividing by `k` would give precision, which is a different measure.
+- Only the first `k` results count, so cut the list first. A slice is safe even if there are fewer than `k`.
+- Divide by the number of relevant IDs. Dividing by `k` gives precision, which is a different measure.
+- In the third check, "a" is found twice but counts once. Turn both lists into sets, and `&` gives you the IDs that are in both.
 
 # Learn more
 
 - video | [Learn RAG From Scratch](https://www.youtube.com/watch?v=sVcwVQRHIc8&t=1700s) | freeCodeCamp.org | From 28:20: RAG Fusion, which merges several rankings.
 - read | [Lost in the Middle](https://arxiv.org/abs/2307.03172) | Liu et al., 2023 | How the position of a fact affects the answer.
-- read | [Contextual retrieval in AI systems](https://www.anthropic.com/news/contextual-retrieval) | Anthropic | Hybrid search and reranking measured one after the other.
 - read | [Contextual retrieval in AI systems](https://www.anthropic.com/news/contextual-retrieval) | Anthropic | Hybrid search and reranking measured one after the other.

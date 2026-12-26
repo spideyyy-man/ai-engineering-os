@@ -92,32 +92,34 @@ The LIMA paper (2023) fine-tuned a 65B model on only **1,000** carefully chosen 
 
 # Exercise
 
-Write `toPrompt(messages)`. Each message has a `role` and `content`, both strings. Write each one as `<|im_start|>role`, a new line, the content and `<|im_end|>`, followed by a new line. End with `<|im_start|>assistant` and a new line, so the model writes the next turn. An empty list gives only that last part.
+Write `to_prompt(messages, add_generation_prompt=False)`, a small version of the tokenizer's template. Each message is a dict with a `role` and `content`, both strings. Write each one as `<|im_start|>role`, a new line, the content and `<|im_end|>`, followed by a new line. If `add_generation_prompt` is true, end with `<|im_start|>assistant` and a new line, so that the model writes the next turn. Training data does without that ending. Return one string.
 
-```js starter
-function toPrompt(messages) {
-  return messages.map((m) => m.role + ": " + m.content).join("\n");
-}
+```python starter
+def to_prompt(messages, add_generation_prompt=False):
+    return "\n".join(f"{m['role']}: {m['content']}" for m in messages)
 ```
 
-```js solution
-function toPrompt(messages) {
-  const turns = messages.map((m) => "<|im_start|>" + m.role + "\n" + m.content + "<|im_end|>\n");
-  return turns.join("") + "<|im_start|>assistant\n";
-}
+```python solution
+def to_prompt(messages, add_generation_prompt=False):
+    turns = [f"<|im_start|>{m['role']}\n{m['content']}<|im_end|>\n" for m in messages]
+    if add_generation_prompt:
+        turns.append("<|im_start|>assistant\n")
+    return "".join(turns)
 ```
 
-```js checks
-toPrompt([{ role: "user", content: "Hi" }]) // => "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"
-toPrompt([{ role: "system", content: "Be brief." }, { role: "user", content: "Hi" }]) // => "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"
-toPrompt([]) // => "<|im_start|>assistant\n"
+```python checks
+to_prompt([{"role": "user", "content": "Hi"}], add_generation_prompt=True)  # => "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"
+to_prompt([{"role": "user", "content": "2 + 2?"}, {"role": "assistant", "content": "4"}])  # => "<|im_start|>user\n2 + 2?<|im_end|>\n<|im_start|>assistant\n4<|im_end|>\n"
+to_prompt([{"role": "system", "content": "Be brief."}, {"role": "user", "content": "Hi"}], add_generation_prompt=True)  # => "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"
+to_prompt([], add_generation_prompt=True)  # => "<|im_start|>assistant\n"
+to_prompt([])  # => ""
 ```
 
 # Hints
 
 - Build the text of one message first, with `\n` for each new line, and compare it with the first check.
-- Every turn already ends with its own new line, so join the turns with an empty string.
-- After the joined turns, add the opening of the assistant's turn once. It has no `<|im_end|>`, because the model writes that.
+- Every turn already ends with its own new line, so join the turns with an empty string: `"".join(turns)`.
+- The opening of the assistant's turn comes once, after all turns, and only if it was asked for. It has no `<|im_end|>`, because the model writes that.
 
 # Learn more
 

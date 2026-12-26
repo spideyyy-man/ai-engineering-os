@@ -96,40 +96,43 @@ Newer models have changed the picture. Meincke et al. (2025) tested the request 
 
 # Exercise
 
-Write `pickExamples(examples, perLabel)`. Each example is `{ text, label }`, and labels are strings. Return the first `perLabel` examples of every label as an array. Keep the original order of the examples, so no label dominates the prompt and nothing is regrouped.
+Write `pick_examples(examples, per_label)`. Each example is a dict with the keys `text` and `label`, both strings. Return a list with the first `per_label` examples of every label, so that no label dominates the prompt. Keep the examples in their original order, and do not group them by label.
 
-```js starter
-function pickExamples(examples, perLabel) {
-  return examples;
-}
+```python starter
+def pick_examples(examples, per_label):
+    # This takes the first ones, whatever their label
+    return examples[:per_label]
 ```
 
-```js solution
-function pickExamples(examples, perLabel) {
-  const used = new Map();
-  return examples.filter(({ label }) => {
-    const count = (used.get(label) ?? 0) + 1;
-    used.set(label, count);
-    return count <= perLabel;
-  });
-}
+```python solution
+from collections import Counter
+
+def pick_examples(examples, per_label):
+    used = Counter()
+    picked = []
+    for example in examples:
+        label = example["label"]
+        if used[label] < per_label:
+            used[label] += 1
+            picked.append(example)
+    return picked
 ```
 
-```js checks
-pickExamples([{ text: "a", label: "spam" }, { text: "b", label: "spam" }, { text: "c", label: "ok" }], 1).map((e) => e.text) // => ["a","c"]
-pickExamples([{ text: "a", label: "x" }, { text: "b", label: "y" }, { text: "c", label: "x" }, { text: "d", label: "x" }], 2).map((e) => e.text) // => ["a","b","c"]
-pickExamples([], 3) // => []
+```python checks
+[e["text"] for e in pick_examples([{"text": "a", "label": "spam"}, {"text": "b", "label": "spam"}, {"text": "c", "label": "ok"}], 1)]  # => ["a", "c"]
+[e["text"] for e in pick_examples([{"text": "a", "label": "x"}, {"text": "b", "label": "y"}, {"text": "c", "label": "x"}, {"text": "d", "label": "x"}], 2)]  # => ["a", "b", "c"]
+pick_examples([{"text": "a", "label": "x"}], 3)  # => [{"text": "a", "label": "x"}]
+pick_examples([], 3)  # => []
 ```
 
 # Hints
 
 - You do not need to know the labels in advance. Go through the list once and count as you go.
-- Keep one counter per label, for example in a `Map` that starts empty. A label you have not seen has a count of 0.
-- Use `filter`: raise the counter for this example's label, then keep the example if the counter is at most `perLabel`.
+- Keep one counter per label. A plain dict raises a `KeyError` for a label it has not seen. A `Counter` gives 0.
+- For each example, look at the counter of its label. If it is below `per_label`, raise it and keep the example.
 
 # Learn more
 
 - video | [Deep Dive into LLMs like ChatGPT](https://www.youtube.com/watch?v=7xTGNNLPyMI&t=6416s) | Andrej Karpathy | From 1:46:56: why models need tokens to think.
 - read | [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903) | Wei et al., 2022 | The paper on worked reasoning in prompts.
-- read | [The Decreasing Value of Chain of Thought in Prompting](https://arxiv.org/abs/2506.07142) | Meincke et al., 2025 | When asking for steps still helps, and when it only costs time.
 - read | [The Decreasing Value of Chain of Thought in Prompting](https://arxiv.org/abs/2506.07142) | Meincke et al., 2025 | When asking for steps still helps, and when it only costs time.

@@ -101,40 +101,40 @@ The FineWeb team (2024) published a pretraining dataset with every step explaine
 
 # Exercise
 
-Write `cleanPages(pages, minWords)`. `pages` is an array of strings. Drop pages with fewer than `minWords` words, and drop duplicates. Words are separated by any amount of white space. Two pages are duplicates if they differ only in capital letters and spacing. Keep the first copy, exactly as it was, and keep the order.
+Write `clean_pages(pages, min_words)`. `pages` is a list of strings. Drop pages with fewer than `min_words` words, and drop duplicates. Words are separated by any amount of white space. Two pages are duplicates if they differ only in capital letters and white space. Keep the first copy, exactly as it was, and keep the order.
 
-```js starter
-function cleanPages(pages, minWords) {
-  // Compare a normalised copy, but return the original
-  return [...new Set(pages)];
-}
+```python starter
+def clean_pages(pages, min_words):
+    # Finds exact copies only. Compare a normalised copy, but return the original
+    return list(dict.fromkeys(pages))
 ```
 
-```js solution
-function cleanPages(pages, minWords) {
-  const seen = new Set();
-  return pages.filter((page) => {
-    const words = page.toLowerCase().split(/\s+/).filter(Boolean);
-    const key = words.join(" ");
-    if (words.length < minWords || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
+```python solution
+def clean_pages(pages, min_words):
+    seen = set()
+    kept = []
+    for page in pages:
+        words = page.lower().split()
+        key = " ".join(words)
+        if len(words) >= min_words and key not in seen:
+            seen.add(key)
+            kept.append(page)
+    return kept
 ```
 
-```js checks
-cleanPages(["Tides follow the moon", "tides  follow the MOON"], 2) // => ["Tides follow the moon"]
-cleanPages(["Login", "How to bake bread"], 3) // => ["How to bake bread"]
-cleanPages([" a b ", "a b c"], 2) // => [" a b ","a b c"]
-cleanPages(["", "one"], 1) // => ["one"]
+```python checks
+clean_pages(["Tides follow the moon", "tides  follow\nthe MOON"], 2)  # => ["Tides follow the moon"]
+clean_pages(["Login", "How to bake bread"], 3)  # => ["How to bake bread"]
+clean_pages([" a b ", "a b c"], 2)  # => [" a b ", "a b c"]
+clean_pages(["now here", "nowhere", "a   b"], 1)  # => ["now here", "nowhere", "a   b"]
+clean_pages(["", "a   b"], 3)  # => []
 ```
 
 # Hints
 
 - Make a normalised copy of each page to compare with, and return the original.
-- Lower the case, split on white space and drop the empty strings. This gives you the words to count, and joined with single spaces they are the key to compare.
-- Keep a `Set` of the keys you have seen, and use `filter`: reject a page if it is too short or its key is in the set, otherwise add the key and keep the page.
+- `split()` without an argument splits on any white space and gives no empty strings. `split(" ")` does give them, so `"a   b"` would count as 4 words.
+- Join the lower-case words with single spaces to get the key. Keep a `set` of the keys you have seen, and add a page only if it is long enough and its key is new.
 
 # Learn more
 

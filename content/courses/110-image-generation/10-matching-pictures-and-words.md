@@ -82,37 +82,38 @@ Radford et al. (2021) reported that CLIP matched the accuracy of the original Re
 
 # Exercise
 
-Write `classify(image, labels)`. `image` is a vector, and `labels` is an object that maps each caption to its vector. Return the caption whose vector has the highest cosine similarity to `image`. The vectors do not all have length 1, so divide by their lengths. No vector is all zeros.
+Write `classify(image, labels)`. `image` is a vector, and `labels` is a dict that maps each caption to its vector. There is at least one caption. Return the caption whose vector has the highest cosine similarity to `image`. The vectors do not all have length 1, so divide by their lengths. No vector is all zeros.
 
-```js starter
-function classify(image, labels) {
-  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
-  const names = Object.keys(labels);
-  return names.reduce((best, n) => (dot(image, labels[n]) > dot(image, labels[best]) ? n : best));
-}
+```python starter
+import math
+
+def classify(image, labels):
+    # Compares dot products, so long vectors have an advantage
+    return max(labels, key=lambda caption: math.sumprod(image, labels[caption]))
 ```
 
-```js solution
-function classify(image, labels) {
-  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
-  const cosine = (a, b) => dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b));
-  const names = Object.keys(labels);
-  return names.reduce((best, n) => (cosine(image, labels[n]) > cosine(image, labels[best]) ? n : best));
-}
+```python solution
+import math
+
+def cosine(a, b):
+    return math.sumprod(a, b) / (math.hypot(*a) * math.hypot(*b))
+
+def classify(image, labels):
+    return max(labels, key=lambda caption: cosine(image, labels[caption]))
 ```
 
-```js checks
-classify([1, 0], { cat: [1, 0], dog: [0, 1] }) // => "cat"
-classify([1, 0], { cat: [1, 0], dog: [5, 5] }) // => "cat"
-classify([3, 4], { car: [10, 0], tree: [0.6, 0.8] }) // => "tree"
-classify([-1, 2], { sun: [1, 1], moon: [-2, 4] }) // => "moon"
+```python checks
+classify([1, 0], {"cat": [1, 0], "dog": [0, 1]})  # => "cat"
+classify([1, 0], {"cat": [1, 0], "dog": [5, 5]})  # => "cat"
+classify([3, 4], {"car": [10, 0], "tree": [0.6, 0.8]})  # => "tree"
+classify([-1, 0], {"sun": [1, 1], "moon": [2, 9]})  # => "moon"
 ```
 
 # Hints
 
 - The starter compares dot products, so a long vector can win although it points elsewhere. Look at the second check: `[5, 5]` beats `[1, 0]`.
-- Write a `cosine` helper: the dot product of the two vectors, divided by the product of their lengths.
-- The squared length of a vector is its dot product with itself, so the divisor is `Math.sqrt(dot(a, a) * dot(b, b))`.
+- Write a `cosine` helper: the dot product of the two vectors, divided by the product of their lengths. `math.hypot(*a)` gives the length of a vector.
+- `max` goes through the keys of a dict, which are the captions here. You only need to change its `key` function. If you write your own loop, do not start the best score at 0: in the last check, all similarities are negative.
 
 # Learn more
 

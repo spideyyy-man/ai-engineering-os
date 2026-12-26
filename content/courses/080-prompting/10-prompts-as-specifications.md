@@ -99,35 +99,39 @@ If plain code can do the job, use code. Checking a date, adding up an invoice or
 
 # Exercise
 
-Write `fillTemplate(template, values)`. Replace each `{{name}}` with its value from the object `values`. Names consist of letters, digits and underscores, and all values are strings. If a value is missing, throw an error instead of sending a broken prompt. Text inside a value must not be filled in again, even if it contains `{{…}}`.
+Write `fill_template(template, values)`. Replace each `{{name}}` with its value from the dict `values`. Names consist of letters, digits and underscores, and all values are strings. An empty string is a value like any other. If a name is not in `values`, raise a `KeyError` instead of sending a broken prompt. Each value must appear exactly as it is: do not fill in a `{{…}}` inside a value, and keep its backslashes.
 
-```js starter
-function fillTemplate(template, values) {
-  return template;
-}
+The last check uses `assertRaises` from `unittest`. It passes only if your function raises a `KeyError`.
+
+```python starter
+import re
+
+def fill_template(template, values):
+    # The pattern finds the placeholders: {{name}}
+    names = re.findall(r"\{\{(\w+)\}\}", template)
+    return template
 ```
 
-```js solution
-function fillTemplate(template, values) {
-  return template.replace(/{{(\w+)}}/g, (_, name) => {
-    if (!Object.hasOwn(values, name)) throw new Error("Missing value: " + name);
-    return values[name];
-  });
-}
+```python solution
+import re
+
+def fill_template(template, values):
+    return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match[1]], template)
 ```
 
-```js checks
-fillTemplate("Summarise: {{text}}", { text: "hello" }) // => "Summarise: hello"
-fillTemplate("{{a}} and {{b}} and {{a}}", { a: "x", b: "y" }) // => "x and y and x"
-fillTemplate("{{a}}", { a: "{{b}}", b: "leaked" }) // => "{{b}}"
-(() => { try { fillTemplate("{{a}}", {}); return "no error"; } catch { return "threw"; } })() // => "threw"
+```python checks
+fill_template("{{a}} and {{b_2}} and {{a}}", {"a": "x", "b_2": "y"})  # => "x and y and x"
+fill_template("{{a}}", {"a": "{{b}}", "b": "leaked"})  # => "{{b}}"
+fill_template("Open {{path}}", {"path": r"C:\new"})  # => r"Open C:\new"
+fill_template("Note: {{note}}", {"note": ""})  # => "Note: "
+__import__("unittest").TestCase().assertRaises(KeyError, fill_template, "{{a}}", {})  # => None
 ```
 
 # Hints
 
-- Filling in one name after another goes wrong in the third check, because the text you just inserted is searched again. Go through the template once.
-- `replace` accepts a function as its second argument: `text.replace(/{{(\w+)}}/g, (whole, name) => …)`. It runs once per placeholder and never looks at what you return.
-- Inside that function, use `Object.hasOwn(values, name)` to see whether the value exists. Throw if it does not, otherwise return it.
+- Filling in one name after another goes wrong in the second check, because the text you just inserted is searched again. Go through the template once.
+- `re.sub` accepts a function as its second argument. It runs once per placeholder, and `re.sub` never searches what you return. If you pass a string instead, the `\n` in `C:\new` becomes a line break.
+- The function gets a match object, and `match[1]` is the name. Look it up with `values[...]`, which raises the `KeyError` for you. `values.get(...)` would hide the missing value.
 
 # Learn more
 
