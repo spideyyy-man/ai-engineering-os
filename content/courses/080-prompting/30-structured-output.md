@@ -97,52 +97,59 @@ Tam et al. (2024) compared free text with strict formats. Strict formats **lower
 
 # Exercise
 
-Write `parseOrder(reply)`. `reply` is a string that should hold a JSON object with `id` (a whole number above 0) and `status` (`"shipped"`, `"pending"` or `"unknown"`). Return `{ id, status }` if both are valid, and leave out any other fields. Return `null` for everything else, including text that is not JSON. Do not convert types: an `id` of `"7"` is not valid.
+Write `parse_order(reply)`. `reply` is a string that should hold a JSON object with `id` (an integer above 0) and `status` (`"shipped"`, `"pending"` or `"unknown"`). Return a dict with only `id` and `status` if both are valid, and leave out any other fields. Return `None` for everything else, including text that is not JSON and JSON that is not an object. Do not convert types: an `id` of `"7"`, `7.5` or `true` is not valid.
 
-```js starter
-function parseOrder(reply) {
-  return JSON.parse(reply);
-}
+```python starter
+import json
+
+def parse_order(reply):
+    # Trusts the reply completely
+    return json.loads(reply)
 ```
 
-```js solution
-function parseOrder(reply) {
-  let data;
-  try {
-    data = JSON.parse(reply);
-  } catch {
-    return null;
-  }
-  const { id, status } = data ?? {};
-  if (!Number.isInteger(id) || id <= 0) return null;
-  if (!["shipped", "pending", "unknown"].includes(status)) return null;
-  return { id, status };
-}
+```python solution
+import json
+
+STATUSES = ("shipped", "pending", "unknown")
+
+def parse_order(reply):
+    try:
+        data = json.loads(reply)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    order_id, status = data.get("id"), data.get("status")
+    # bool is a kind of int in Python, so isinstance would accept true
+    if type(order_id) is not int or order_id <= 0:
+        return None
+    if status not in STATUSES:
+        return None
+    return {"id": order_id, "status": status}
 ```
 
-```js checks
-parseOrder('{"id": 7, "status": "shipped"}') // => {"id":7,"status":"shipped"}
-parseOrder("Sure! Here is the order.") // => null
-parseOrder('{"id": "7", "status": "shipped"}') // => null
-parseOrder('{"id": 7, "status": "lost"}') // => null
-parseOrder("null") // => null
-parseOrder('{"id": 7, "status": "pending", "note": "hi"}') // => {"id":7,"status":"pending"}
-parseOrder('{"id": 0, "status": "shipped"}') // => null
-parseOrder('{"id": 7, "status": "pending", "note": "hi"}') // => {"id":7,"status":"pending"}
-parseOrder('{"id": 0, "status": "shipped"}') // => null
+```python checks
+parse_order('{"id": 7, "status": "shipped"}')  # => {"id": 7, "status": "shipped"}
+parse_order('{"id": 7, "status": "pending", "note": "hi"}')  # => {"id": 7, "status": "pending"}
+parse_order("Sure! Here is the order.")  # => None
+parse_order('{"id": 812, "status": "ship')  # => None
+parse_order('{"id": "7", "status": "shipped"}')  # => None
+parse_order('{"id": true, "status": "shipped"}')  # => None
+parse_order('{"id": 0, "status": "shipped"}')  # => None
+parse_order('{"id": 7, "status": "lost"}')  # => None
+parse_order('{"id": 7}')  # => None
+parse_order("null")  # => None
 ```
 
 # Hints
 
-- `JSON.parse` throws on text that is not JSON. Catch that and return `null`.
-- `"null"` is valid JSON, and reading a field of `null` crashes. `data ?? {}` gives you a safe object to read from.
-- `Number.isInteger` rejects both `"7"` and `7.5`, and an array with `includes` checks the status. Build a new object for the result.
+- `json.loads` raises a `json.JSONDecodeError` for text that is not JSON, and that is a kind of `ValueError`. Catch it and return `None`.
+- `"null"` is valid JSON and becomes `None`, which has no fields. Check `isinstance(data, dict)` first, then read the fields with `data.get(...)`, which gives `None` for a missing one.
+- `isinstance(True, int)` is true in Python, so compare the type itself: `type(order_id) is int`. Check the status with `in`, and build a new dict for the result.
 
 # Learn more
 
 - video | [Pydantic is STILL all you need](https://www.youtube.com/watch?v=pZ4DIH2BVqg) | Jason Liu, AI Engineer | A talk on typed, validated model output.
 - read | [Creating your first schema](https://json-schema.org/learn/getting-started-step-by-step) | JSON Schema | Types, required fields and nested objects.
-- read | [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs) | OpenAI documentation | How one provider enforces a schema, and what you still have to handle.
-- read | [Let Me Speak Freely?](https://arxiv.org/abs/2408.02442) | Tam et al., 2024 | What strict formats do to reasoning.
 - read | [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs) | OpenAI documentation | How one provider enforces a schema, and what you still have to handle.
 - read | [Let Me Speak Freely?](https://arxiv.org/abs/2408.02442) | Tam et al., 2024 | What strict formats do to reasoning.
