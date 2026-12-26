@@ -46,6 +46,10 @@ A better judge passes 72 of your 80 passes and fails 17 of your 20 fails:
 - on passes: 72 / 80 = **90%**
 - on fails: 17 / 20 = **85%**
 
+```widget
+judge-agreement
+```
+
 ```check
 You use this judge as an alarm that sends each FAIL to a person. In a new batch, 950 answers are good and 50 are bad. About how many of the alarms are false?
 - [ ] 10%, because the judge is right on 90% of passes

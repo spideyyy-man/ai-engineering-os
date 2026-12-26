@@ -30,6 +30,10 @@ Train it on `low low lower`, one letter at a time:
 
 After two merges, "low" is a single token and "lower" takes three. More training text would teach it `er` as well.
 
+```widget
+tokenizer-merges
+```
+
 To tokenize new text, split it into characters and apply the same merges in the same order. Nothing is learned at this point.
 
 ```check

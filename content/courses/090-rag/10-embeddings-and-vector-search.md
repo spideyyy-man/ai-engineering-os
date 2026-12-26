@@ -41,6 +41,10 @@ By mistake, every number in B's vector is multiplied by 100 before it is stored.
 > The direction stays the same, so the cosine stays 0.99. The dot product grows from 0.9 to 90 and now beats A's 3. This is why vectors are usually scaled to length 1 before they are stored.
 ```
 
+```widget
+cosine-similarity
+```
+
 ## Exact or approximate search?
 
 Comparing the query with every vector is **exact** search. It needs one multiplication per number: 5,000 documents with 768 numbers each take about 3.8 million, which a laptop does in a few milliseconds.
