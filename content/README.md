@@ -80,7 +80,24 @@ shape([[1, 2, 3], [4, 5, 6]])  # => (2, 3)
 - read | [Title](https://…) | Author | What to read it for
 ````
 
-`keywords`, `# Objectives` and `# Hints` can be left out. The rest is required. Objectives complete the sentence "After this lesson you can…". The code is Python 3.14 with the standard library, and it runs in the reader's browser. NumPy and other packages are not available there. In the checks, both sides are Python: the call, then `# => `, then the value it must give. Numbers may differ by up to 1e-9, so `0.1 + 0.2` passes for `0.3`; ask for rounding when the last digits could differ more. A tuple equals a list with the same values. The starter must run without an error and fail at least one check. Backticks in questions and options become inline code. The text also supports tables, lists, links, bold and highlighted code blocks.
+`keywords`, `# Objectives` and `# Hints` can be left out. The rest is required. Objectives complete the sentence "After this lesson you can…". The code is Python 3.14, and it runs in the reader's browser. The standard library and NumPy are available, other packages are not. NumPy adds about 5 MB to the first run, so import it only where it helps. A check may compare an array with a list: `f(3)  # => [0, 1, 2]`. In the checks, both sides are Python: the call, then `# => `, then the value it must give. Numbers may differ by up to 1e-9, so `0.1 + 0.2` passes for `0.3`; ask for rounding when the last digits could differ more. A tuple equals a list with the same values. The starter must run without an error and fail at least one check. Backticks in questions and options become inline code. The text also supports tables, lists, links, bold and highlighted code blocks.
+
+## Code the reader can run
+
+Add `run` to a Python block, and the reader can change the code and run it in the lesson:
+
+````md
+```python run
+import numpy as np
+
+a = np.arange(6).reshape(2, 3)
+a, a.sum(axis=0)
+```
+````
+
+The last line shows its value, as in a notebook. NumPy arrays are drawn as coloured cells, several at once when the last line lists them. The blocks of a lesson share their variables from top to bottom, so import NumPy once. `npm test` runs them all. When a block is meant to fail, say so in it: `# raises ValueError`.
+
+Integers in the browser are `int32`, because that Python is a 32-bit program. On a normal computer they are `int64`.
 
 ## Interactive widgets
 

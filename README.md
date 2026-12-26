@@ -27,7 +27,7 @@ There is no account and no backend. Your progress, notes and code stay in your b
 
 Search everything with `Ctrl/⌘ + K`.
 
-**Known limits:** exercises, the Code lab and the Notebook run Python with the standard library. NumPy is not available in the browser. The models in the labs and the playground are small ones made for teaching.
+**Known limits:** Python in the browser has the standard library and NumPy, and no other packages. NumPy is a release candidate (2.6.0rc1), the first version with a build for this Python; replace the file in `vendor/` when a final version is out. The models in the labs and the playground are small ones made for teaching.
 
 ## Add a lesson
 

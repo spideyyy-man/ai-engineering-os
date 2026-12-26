@@ -7,6 +7,7 @@ import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/lang
 import { EditorView } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import CodeMirror from "@uiw/react-codemirror";
+import { cn } from "@/lib/utils";
 
 const LOOK = EditorView.theme({
     "&": { backgroundColor: "transparent", color: "hsl(var(--foreground))", fontSize: "13px" },
@@ -32,7 +33,7 @@ const COLORS = syntaxHighlighting(
 const LANGUAGES = { javascript: [javascript()], python: [python(), indentUnit.of("    ")] };
 
 /** Tab keeps moving the focus, so keyboard users are never stuck; Ctrl/⌘+] indents. */
-export default function CodeEditor({ value, onChange, onRun, label, language = "javascript", minHeight = "8rem", maxHeight }: {
+export default function CodeEditor({ value, onChange, onRun, label, language = "javascript", minHeight = "8rem", maxHeight, bare }: {
     value: string;
     onChange: (value: string) => void;
     /** Ctrl/⌘+Enter */
@@ -42,6 +43,8 @@ export default function CodeEditor({ value, onChange, onRun, label, language = "
     minHeight?: string;
     /** Longer code scrolls inside the editor. */
     maxHeight?: string;
+    /** Without a border, for inside a panel. */
+    bare?: boolean;
 }) {
     const extensions = useMemo(
         () => [
@@ -68,7 +71,7 @@ export default function CodeEditor({ value, onChange, onRun, label, language = "
             minHeight={minHeight}
             maxHeight={maxHeight}
             basicSetup={{ foldGutter: false, autocompletion: false, highlightSelectionMatches: false }}
-            className="overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface focus-within:ring-2 focus-within:ring-ring"
+            className={cn("overflow-hidden focus-within:ring-2 focus-within:ring-ring", bare ? "focus-within:ring-inset" : "rounded-[var(--radius-md)] border border-border bg-surface")}
         />
     );
 }

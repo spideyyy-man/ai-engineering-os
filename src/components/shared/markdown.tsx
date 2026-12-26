@@ -6,6 +6,7 @@ import { AlertTriangle, Check, Copy, Info, Lightbulb } from "lucide-react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
+import { LiveCode, LiveLesson } from "@/components/shared/live-code";
 import { LessonCheck } from "@/components/shared/lesson-check";
 import { Widget } from "@/components/widgets";
 import { parseCheck, slugify } from "@/lib/content/parse";
@@ -92,22 +93,25 @@ const COMPONENTS: Components = {
 };
 
 /**
- * Renders GitHub-flavoured Markdown, with callouts and ```check questions. HTML in the text is shown, not run.
+ * Renders GitHub-flavoured Markdown, with callouts, ```check questions and ```python run blocks that the reader can run. HTML in the text is shown, not run.
  * `course` ties the answers to checks to the learner's review schedule; without it they are not saved.
  * `size="lesson"` is for long reading. Memoised, because rendering again would reset the questions inside.
  */
 export const Markdown = memo(function Markdown({ children, className, course, size }: { children: string; className?: string; course?: string; size?: "lesson" }) {
     return (
-        <div data-size={size} className={cn(size === "lesson" ? "space-y-5 text-[1.0625rem] leading-[1.7] text-foreground/90" : "space-y-3 text-sm leading-relaxed text-foreground-muted", className)}>
+        <LiveLesson><div data-size={size} className={cn(size === "lesson" ? "space-y-5 text-[1.0625rem] leading-[1.7] text-foreground/90" : "space-y-3 text-sm leading-relaxed text-foreground-muted", className)}>
             <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[[rehypeHighlight, { plainText: ["check"] }]]}
                 components={{
                     ...COMPONENTS,
-                    pre: ({ children: code }) => {
+                    pre: ({ node, children: code }) => {
                         const props = isValidElement<{ className?: string; children?: React.ReactNode }>(code) ? code.props : {};
                         const language = props.className?.match(/language-(\S+)/)?.[1] ?? "";
                         const text = textOf(props.children).replace(/\n$/, "");
+                        const child = node?.children[0];
+                        const meta = child?.type === "element" ? (child.data as { meta?: string } | undefined)?.meta : undefined;
+                        if (language === "python" && meta === "run") return <LiveCode code={text} />;
                         if (language === "check") {
                             try {
                                 return <LessonCheck question={parseCheck(text)} course={course} />;
@@ -123,6 +127,6 @@ export const Markdown = memo(function Markdown({ children, className, course, si
             >
                 {children}
             </ReactMarkdown>
-        </div>
+        </div></LiveLesson>
     );
 });

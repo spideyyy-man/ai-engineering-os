@@ -6,7 +6,7 @@ keywords: numpy ndarray axis dimension reshape transpose tensor batch
 
 You pass a model the right numbers in the wrong arrangement. If you are lucky, you get an error. If you are not, you get a wrong answer and no error at all. This lesson gives you the habit that catches both: know the **shape** of every array.
 
-The exercises run Python in your browser, with nothing to install. You need the basics: variables, lists, loops and functions. NumPy itself does not run there. To try the NumPy examples, you need the setup from the next lesson.
+The exercises run Python in your browser, with nothing to install. You need the basics: variables, lists, loops and functions. The code on this page runs there too: change a number, run it again, and see what happens to the array.
 
 ## What a shape tells you
 
@@ -14,13 +14,14 @@ An **array** is a block of numbers arranged in rows, columns and further directi
 
 NumPy is the standard Python library for arrays. Its `np.array` turns nested lists into one:
 
-```python
+```python run
 import numpy as np
 
-np.array(5).shape                 # ()      one number, no axes
-np.array([1, 2, 3]).shape         # (3,)    one axis
-np.array([[1, 2, 3],
-          [4, 5, 6]]).shape       # (2, 3)  2 rows, 3 columns
+row = np.array([1, 2, 3])        # (3,)    one axis
+table = np.array([[1, 2, 3],
+                  [4, 5, 6]])    # (2, 3)  2 rows, 3 columns
+
+row, table
 ```
 
 To read a shape, give each axis a name. A language model cuts text into pieces called **tokens** (roughly, words or parts of words) and describes each token with a list of numbers. So `(32, 128, 768)` means 32 sentences, 128 tokens in each, and 768 numbers for each token.
@@ -31,12 +32,10 @@ The first axis is usually the **batch**: several examples handled together, beca
 
 Take a small batch with 2 sentences, 3 tokens each and 4 numbers per token. It holds 2 x 3 x 4 = 24 numbers.
 
-```python
+```python run
 x = np.arange(24).reshape(2, 3, 4)   # the numbers 0 to 23
 
-x[0].shape      # (3, 4)  the first sentence
-x[:, 0].shape   # (2, 4)  the first token of every sentence
-x[0, 0]         # [0 1 2 3]
+x[0], x[:, 0], x[0, 0]   # the first sentence, the first token of both, one token
 ```
 
 An index picks one position and removes that axis. A `:` keeps the whole axis.
@@ -68,12 +67,11 @@ Two operations change a shape, and they are easy to mix up:
 - `reshape` keeps the numbers in the same reading order and cuts them into new rows.
 - `transpose` swaps axes, so rows become columns.
 
-```python
+```python run
 a = np.array([[0, 1, 2],
               [3, 4, 5]])
 
-a.reshape(3, 2)   # [[0 1] [2 3] [4 5]]
-a.transpose()     # [[0 3] [1 4] [2 5]]
+a, a.reshape(3, 2), a.transpose()
 ```
 
 Both results have shape `(3, 2)`, but the numbers are in different places. If the rows of `a` are two sentences, `transpose` keeps each sentence together, now as a column. `reshape` cuts across them.

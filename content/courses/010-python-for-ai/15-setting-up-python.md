@@ -6,7 +6,7 @@ keywords: install uv pip venv virtual environment requirements.txt lockfile note
 
 You follow a tutorial, install a package, and it works. Two weeks later you install something for another project, and the first one breaks. Or your code runs on your laptop and fails on your colleague's. Both problems come from the same habit: one big pile of packages for everything.
 
-The exercises in this app run Python in your browser, so you can do all of them without this setup. Only Python's standard library is available there. You need your own setup to run the NumPy examples, and for every project of your own.
+The exercises in this app run Python in your browser, so you can do all of them without this setup. NumPy is available there too, but other packages are not. You need your own setup for PyTorch, for files on your computer, and for every project of your own.
 
 ## One project, one environment
 

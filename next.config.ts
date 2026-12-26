@@ -25,6 +25,8 @@ function copyPython() {
   for (const file of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
     cpSync(`node_modules/pyodide/${file}`, `public/pyodide/${file}`);
   }
+  // From https://pypi.org/project/numpy/2.6.0rc1, the first release with a build for this Pyodide. npm has none.
+  cpSync("vendor/numpy-2.6.0rc1-cp314-cp314-pyemscripten_2026_0_wasm32.whl", "public/pyodide/numpy.whl");
 }
 
 export default function config(phase: string) {

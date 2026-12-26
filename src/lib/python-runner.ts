@@ -1,22 +1,27 @@
 import type { Exercise } from "./content/types";
-import { HARNESS, type CellRun, type PythonRun } from "./exercise";
+import { HARNESS, usesNumpy, type CellRun, type PythonRun } from "./exercise";
 import type { OutputLine } from "./js-runner";
 
 const TIMEOUT_MS = 5000;
 
 /* A worker cannot touch the page, and stopping it is the only way out of an endless loop. */
 const WORKER_SOURCE = `
-let functions;
+let python;
 addEventListener("message", async ({ data }) => {
     try {
         if (data.load) {
             const { loadPyodide } = await import(data.load + "pyodide.mjs");
-            const python = await loadPyodide({ indexURL: data.load });
+            python = await loadPyodide({ indexURL: data.load });
             python.runPython(data.harness);
-            functions = python.globals;
+            postMessage({ ready: true });
+        } else if (data.numpy) {
+            const response = await fetch(data.numpy);
+            if (!response.ok) throw new Error(response.status);
+            python.unpackArchive(new Uint8Array(await response.arrayBuffer()), "wheel");
+            python.runPython("import numpy");
             postMessage({ ready: true });
         } else {
-            postMessage({ result: functions.get(data.name)(...data.args) });
+            postMessage({ result: python.globals.get(data.name)(...data.args) });
         }
     } catch (error) {
         postMessage({ failure: String(error) });
@@ -24,19 +29,43 @@ addEventListener("message", async ({ data }) => {
 });
 `;
 
+const file = (name: string) => new URL(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/pyodide/${name}`, window.location.origin).href;
+
+/** Python in a worker. The app shares one, `python`, so that it starts once and stays warm between lessons. */
 export class PythonRunner {
     private worker: Worker | null = null;
     private ready: Promise<void> | null = null;
+    private numpy: Promise<void> | null = null;
     private cancel: ((reason: string) => void) | null = null;
-    private session = 0;
+    private running = false;
+    /** Runs wait for the one before. */
+    private queue: Promise<unknown> = Promise.resolve();
+    /** Changes when Python starts again. Variables from an earlier start are gone. */
+    starts = 0;
 
-    /** Downloads and starts Python. Safe to call early and often. */
-    load(): Promise<void> {
-        this.ready ??= new Promise<void>((resolve, reject) => {
-            const url = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
-            const worker = new Worker(url, { type: "module" });
-            URL.revokeObjectURL(url);
-            this.worker = worker;
+    /** Gets Python ready early, and NumPy when the code needs it. A failed download is reported by the run. */
+    preload(code = "") {
+        this.queue = this.queue.then(() => this.load(code)).catch(() => {});
+    }
+
+    private async load(code = ""): Promise<void> {
+        this.ready ??= this.start();
+        await this.ready;
+        if (usesNumpy(code)) await (this.numpy ??= this.ask({ numpy: file("numpy.whl") }));
+    }
+
+    private start() {
+        const url = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
+        this.worker = new Worker(url, { type: "module" });
+        URL.revokeObjectURL(url);
+        this.starts++;
+        return this.ask({ load: file(""), harness: HARNESS });
+    }
+
+    /** Waits for the worker to load something. */
+    private ask(message: object) {
+        const worker = this.worker!;
+        return new Promise<void>((resolve, reject) => {
             this.cancel = (reason) => reject(new Error(reason));
             const fail = () => {
                 this.close();
@@ -44,36 +73,30 @@ export class PythonRunner {
             };
             worker.onerror = fail;
             worker.onmessage = ({ data }) => (data.ready ? resolve() : fail());
-            const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-            worker.postMessage({ load: new URL(`${base}/pyodide/`, window.location.origin).href, harness: HARNESS });
+            worker.postMessage(message);
         });
-        return this.ready;
     }
 
     /** Runs the code, then the checks. Rejects only when Python cannot be loaded or the run is stopped. */
-    async run(code: string, checks: Exercise["checks"]): Promise<PythonRun> {
-        return { results: null, ...(await this.call<PythonRun>("run_exercise", [code, JSON.stringify(checks)])) };
+    async run(code: string, checks: Exercise["checks"], onReady?: () => void): Promise<PythonRun> {
+        return { results: null, ...(await this.call<PythonRun>("run_exercise", [code, JSON.stringify(checks)], onReady)) };
     }
 
-    /** Runs a notebook cell, which shares its variables with the cells after it. */
-    async runCell(code: string): Promise<CellRun> {
-        return { value: null, ...(await this.call<CellRun>("run_cell", [code, this.session], " This cleared the Python variables, so run the earlier cells again.")) };
-    }
-
-    /** The next cell starts without variables. */
-    clearVariables() {
-        this.session++;
+    /** Runs a cell. Cells with the same `session` share their variables; a new session clears the one before. */
+    async runCell(code: string, session: string, onReady?: () => void): Promise<CellRun> {
+        return { value: null, arrays: [], ...(await this.call<CellRun>("run_cell", [code, session], onReady, " This cleared the Python variables, so run the earlier cells again.")) };
     }
 
     /** The same result as JsRunner.runTimed. The time does not include starting Python. */
-    async runTimed(code: string, { cell = false, onReady }: { cell?: boolean; onReady: () => void }) {
+    async runTimed(code: string, { session, onReady }: { session?: string; onReady: () => void }) {
         let start = performance.now();
         const lines: OutputLine[] = [];
-        try {
-            await this.load();
+        const ready = () => {
             onReady();
             start = performance.now();
-            const run: Partial<CellRun> = cell ? await this.runCell(code) : await this.run(code, []);
+        };
+        try {
+            const run: Partial<CellRun> = session === undefined ? await this.run(code, [], ready) : await this.runCell(code, session, ready);
             if (run.output) lines.push({ level: "log", text: run.output.replace(/\n$/, "") });
             if (run.value != null) lines.push({ level: "result", text: run.value });
             if (run.error) lines.push({ level: "error", text: run.error });
@@ -83,11 +106,19 @@ export class PythonRunner {
         return { lines, ms: performance.now() - start, failed: lines.at(-1)?.level === "error" };
     }
 
+    private call<Run>(name: string, args: [code: string, other: string], onReady?: () => void, lost = "") {
+        const run = this.queue.then(() => this.callNow<Run>(name, args, onReady, lost));
+        this.queue = run.catch(() => {});
+        return run;
+    }
+
     /** Calls a function of the harness. `lost` tells the learner what is gone when Python has to be stopped. */
-    private async call<Run>(name: string, args: (string | number)[], lost = ""): Promise<Run | { output: string; error: string }> {
-        await this.load();
+    private async callNow<Run>(name: string, args: [string, string], onReady?: () => void, lost = ""): Promise<Run | { output: string; error: string }> {
+        await this.load(args[0]);
+        onReady?.();
         const worker = this.worker!;
-        return new Promise((resolve, reject) => {
+        this.running = true;
+        return new Promise<Run | { output: string; error: string }>((resolve, reject) => {
             const giveUp = (reason: string) => {
                 this.close();
                 this.cancel = null;
@@ -107,19 +138,27 @@ export class PythonRunner {
                 else resolve(JSON.parse(data.result));
             };
             worker.postMessage({ name, args });
-        });
+        }).finally(() => { this.running = false; });
     }
 
-    close() {
+    private close() {
         this.worker?.terminate();
         this.worker = null;
         this.ready = null;
+        this.numpy = null;
     }
 
-    /** For the Stop button, and for when the page is left. */
+    /** For the Stop button. */
     stop() {
         this.close();
         this.cancel?.("Stopped.");
         this.cancel = null;
     }
+
+    /** For when the page is left: stops a run, but keeps an idle Python for the next page. */
+    leave() {
+        if (this.running) this.stop();
+    }
 }
+
+export const python = new PythonRunner();

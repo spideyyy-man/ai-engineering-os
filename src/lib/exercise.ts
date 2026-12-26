@@ -20,11 +20,20 @@ export interface PythonRun {
     results: CheckResult[] | null;
 }
 
+/** An array to draw. `data` holds the numbers in row order; true and false are 1 and 0, and null is nan or infinity. */
+export interface ArrayView {
+    shape: number[];
+    dtype: string;
+    data: (number | null)[];
+}
+
 /** What one run of a notebook cell gives. */
 export interface CellRun {
     output: string;
     /** The value of the last expression, as Python writes it. Null when there is none, or when it is None. */
     value: string | null;
+    /** The NumPy arrays in that value: the value itself, or the items of a tuple such as `a, b, a + b`. */
+    arrays: ArrayView[];
     error: string | null;
 }
 
@@ -39,6 +48,7 @@ import ast, builtins, contextlib, io, itertools, json, math, traceback
 
 FILE = "your code"
 MAX_OUTPUT = 20_000
+MAX_DRAWN = 100 * 100 * 3
 
 class Output(io.StringIO):
     def write(self, text):
@@ -60,7 +70,7 @@ def explain(error, file=FILE):
         where = lines[-1] if lines else None
         text = "".join(traceback.format_exception_only(error)).strip()
         if isinstance(error, ModuleNotFoundError):
-            text = f"ModuleNotFoundError: No module named {error.name!r}. Only Python's standard library is available here."
+            text = f"ModuleNotFoundError: No module named {error.name!r}. Python's standard library and NumPy are available here."
     return f"Line {where}: {text}" if where else text
 
 def same(a, b):
@@ -74,11 +84,32 @@ def same(a, b):
         return a.keys() == b.keys() and all(same(a[k], b[k]) for k in b)
     return type(a) is type(b) and a == b
 
+def is_numpy(value):
+    return type(value).__module__.split(".")[0] == "numpy" and hasattr(value, "tolist")
+
+def plain(value):
+    """NumPy values as Python lists and numbers, so that a check can write [1, 2]."""
+    if is_numpy(value):
+        return value.tolist()
+    if isinstance(value, (list, tuple)):
+        return type(value)(map(plain, value)) if type(value) in (list, tuple) else value
+    if type(value) is dict:
+        return {key: plain(item) for key, item in value.items()}
+    return value
+
+def views(value):
+    arrays = value if isinstance(value, tuple) else (value,)
+    return [
+        {"shape": a.shape, "dtype": str(a.dtype), "data": [x if math.isfinite(x) else None for x in a.astype(float).ravel().tolist()]}
+        for a in arrays[:6]
+        if is_numpy(a) and getattr(a, "dtype", None) is not None and a.dtype.kind in "biuf" and 1 <= a.ndim <= 3 and 0 < a.size <= MAX_DRAWN
+    ]
+
 def check(call, expected, names):
     want = eval(expected, {"nan": math.nan, "inf": math.inf})
     try:
         got = eval(call, names)
-        return {"call": call, "expected": repr(want), "actual": repr(got), "pass": bool(same(got, want))}
+        return {"call": call, "expected": repr(want), "actual": repr(got), "pass": bool(same(plain(got), want))}
     except BaseException as error:
         return {"call": call, "expected": repr(want), "actual": explain(error), "pass": False}
 
@@ -104,7 +135,7 @@ def run_cell(code, session):
     names = sessions[session]
     # Its own name, so that an error in a function from another cell gives the line of the call in this one.
     file = f"run {next(runs)}"
-    out, value, error = Output(), None, None
+    out, value, arrays, error = Output(), None, [], None
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
         try:
             tree = ast.parse(code, file)
@@ -113,9 +144,10 @@ def run_cell(code, session):
             if last:
                 result = eval(compile(ast.Expression(last.value), file, "eval"), names)
                 value = None if result is None else repr(result)[:MAX_OUTPUT]
+                arrays = views(result)
         except BaseException as e:
             error = explain(e, file)
-    return json.dumps({"output": out.getvalue(), "value": value, "error": error})
+    return json.dumps({"output": out.getvalue(), "value": value, "arrays": arrays, "error": error})
 `;
 
 /** The part of Pyodide used here. */
@@ -123,6 +155,9 @@ export interface Python {
     runPython: (code: string) => unknown;
     globals: { get: (name: string) => (...args: (string | number)[]) => string };
 }
+
+/** Whether the code needs NumPy, which is loaded only then. */
+export const usesNumpy = (code: string) => /^\s*(?:import|from)\b[^\n#]*\bnumpy\b/m.test(code);
 
 /** For a loaded Pyodide: returns a function that runs an exercise. */
 export function exerciseRunner(python: Python) {

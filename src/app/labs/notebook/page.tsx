@@ -9,7 +9,7 @@ import { Markdown } from "@/components/shared/markdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { JsRunner } from "@/lib/js-runner";
-import { PythonRunner } from "@/lib/python-runner";
+import { python } from "@/lib/python-runner";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
 import { useWorkspaceStore, type Cell } from "@/stores/workspace-store";
@@ -26,7 +26,7 @@ export default function NotebookPage() {
     const { cells, addCell, updateCell, moveCell, removeCell } = useWorkspaceStore();
     const log = useLearnerStore((s) => s.log);
     const [js] = useState(() => new JsRunner());
-    const [python] = useState(() => new PythonRunner());
+    const [session, setSession] = useState(1);
     const [running, setRunning] = useState<string | null>(null);
     const [starting, setStarting] = useState(false);
     const [runs, setRuns] = useState<Record<string, Run>>({});
@@ -36,8 +36,8 @@ export default function NotebookPage() {
 
     useEffect(() => () => {
         js.reset();
-        python.stop();
-    }, [js, python]);
+        python.leave();
+    }, [js]);
 
     /** Runs the cells in order and stops at the first error. */
     const run = async (ids: string[]) => {
@@ -48,7 +48,7 @@ export default function NotebookPage() {
             setRunning(id);
             setStarting(cell.language === "python");
             const { lines, ms, failed } = cell.language === "python"
-                ? await python.runTimed(cell.source, { cell: true, onReady: () => setStarting(false) })
+                ? await python.runTimed(cell.source, { session: `notebook-${session}`, onReady: () => setStarting(false) })
                 : await js.runTimed(cell.source);
             const finished = { order: ++order.current, source: cell.source, ms, failed };
             updateCell(id, { output: lines });
@@ -64,7 +64,7 @@ export default function NotebookPage() {
 
     const restart = () => {
         js.reset();
-        python.clearVariables();
+        setSession(session + 1);
         order.current = 0;
         setRuns({});
         cells.forEach((c) => updateCell(c.id, { output: [] }));

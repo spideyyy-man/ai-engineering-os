@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useMounted } from "@/hooks/use-mounted";
 import type { Exercise } from "@/lib/content/types";
 import type { CheckResult, PythonRun } from "@/lib/exercise";
-import { PythonRunner } from "@/lib/python-runner";
+import { python } from "@/lib/python-runner";
 import { useLearnerStore } from "@/stores/learner-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
@@ -21,7 +21,6 @@ export function ExercisePanel({ lessonId, title, exercise }: { lessonId: string;
     const draftId = `${lessonId}.py`;
     const draft = useWorkspaceStore((s) => s.drafts[draftId]);
     const saveDraft = useWorkspaceStore((s) => s.saveDraft);
-    const [runner] = useState(() => new PythonRunner());
     const [state, setState] = useState<"idle" | "starting" | "checking">("idle");
     const running = state !== "idle";
     const [run, setRun] = useState<PythonRun | null>(null);
@@ -30,7 +29,7 @@ export function ExercisePanel({ lessonId, title, exercise }: { lessonId: string;
     const [hints, setHints] = useState(0);
     const [solution, setSolution] = useState<"hidden" | "asking" | "shown">("hidden");
 
-    useEffect(() => () => runner.stop(), [runner]);
+    useEffect(() => () => python.leave(), []);
 
     const code = (mounted ? draft : undefined) ?? exercise.starter;
     const tried = run !== null || solved;
@@ -46,9 +45,7 @@ export function ExercisePanel({ lessonId, title, exercise }: { lessonId: string;
         setState("starting");
         setEdited(false);
         try {
-            await runner.load();
-            setState("checking");
-            const result = await runner.run(code, exercise.checks);
+            const result = await python.run(code, exercise.checks, () => setState("checking"));
             setRun(result);
             if (result.results?.every((r) => r.pass)) solve(lessonId, title);
         } catch (error) {
@@ -59,7 +56,7 @@ export function ExercisePanel({ lessonId, title, exercise }: { lessonId: string;
 
     return (
         /* Whoever goes to the editor will want Python soon. A failed download is reported when the code is checked. */
-        <div className="space-y-4" onFocus={() => void runner.load().catch(() => {})}>
+        <div className="space-y-4" onFocus={() => python.preload(code)}>
             <Markdown size="lesson">{exercise.task}</Markdown>
             <CodeEditor label="Your code" language="python" value={code} onRun={check} onChange={replaceCode} minHeight="12rem" maxHeight="32rem" />
             <div className="flex flex-wrap items-center gap-2">

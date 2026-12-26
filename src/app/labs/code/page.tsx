@@ -7,7 +7,7 @@ import { CodeOutput } from "@/components/shared/code-output";
 import { CodeEditor } from "@/components/shared/lazy-code-editor";
 import { Button } from "@/components/ui/button";
 import { JsRunner, type OutputLine } from "@/lib/js-runner";
-import { PythonRunner } from "@/lib/python-runner";
+import { python } from "@/lib/python-runner";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
@@ -28,7 +28,6 @@ export default function CodeLabPage() {
     const { files, saveFile, removeFile } = useWorkspaceStore();
     const log = useLearnerStore((s) => s.log);
     const [js] = useState(() => new JsRunner());
-    const [python] = useState(() => new PythonRunner());
     const [selected, setSelected] = useState("");
     const [result, setResult] = useState<Result | null>(null);
     const [state, setState] = useState<"idle" | "starting" | "running">("idle");
@@ -37,8 +36,11 @@ export default function CodeLabPage() {
     const stop = useCallback(() => {
         js.reset();
         python.stop();
-    }, [js, python]);
-    useEffect(() => stop, [stop]);
+    }, [js]);
+    useEffect(() => () => {
+        js.reset();
+        python.leave();
+    }, [js]);
 
     const active = files.find((f) => f.name === selected) ?? files[0];
     const activeName = active?.name;
@@ -59,7 +61,7 @@ export default function CodeLabPage() {
         setResult({ file: file.name, code: file.content, ...(await run()) });
         setState("idle");
         log("lab", "Code Lab");
-    }, [activeName, running, js, python, log]);
+    }, [activeName, running, js, log]);
 
     const addFile = () => {
         let n = 1;

@@ -1,6 +1,6 @@
 import type { Exercise } from "@/lib/content/types";
 import type { PythonRun } from "@/lib/exercise";
-import { PythonRunner } from "@/lib/python-runner";
+import { python } from "@/lib/python-runner";
 
 export interface ExerciseTest {
     ok: boolean;
@@ -11,15 +11,12 @@ export interface ExerciseTest {
 
 /** The solution must pass every check, and the starter must fail at least one. */
 export async function testExercise({ solution, starter, checks }: Exercise): Promise<ExerciseTest> {
-    const runner = new PythonRunner();
     try {
-        const solved = await runner.run(solution, checks);
-        const started = await runner.run(starter, checks);
+        const solved = await python.run(solution, checks);
+        const started = await python.run(starter, checks);
         return judge(solved, started, checks.length);
     } catch (error) {
         return { ok: false, message: (error as Error).message, details: [] };
-    } finally {
-        runner.close();
     }
 }
 

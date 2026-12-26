@@ -4,13 +4,13 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] text-sm font-medium transition-[color,background-color,border-color,box-shadow,transform] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
     {
         variants: {
             variant: {
-                default: "bg-accent text-accent-foreground hover:bg-accent-hover",
+                default: "bg-accent text-accent-foreground font-semibold shadow-[0_3px_0_hsl(var(--accent-edge))] hover:bg-accent-hover active:translate-y-[3px] active:shadow-none",
                 secondary: "bg-surface text-foreground border border-border hover:bg-surface-hover",
-                outline: "border border-border bg-transparent hover:bg-surface-hover text-foreground",
+                outline: "border border-border bg-surface text-foreground shadow-[0_2px_0_hsl(var(--border))] hover:bg-surface-hover active:translate-y-[2px] active:shadow-none",
                 ghost: "hover:bg-surface-hover text-foreground",
                 destructive: "bg-destructive-muted text-destructive border border-destructive/30 hover:border-destructive",
                 link: "text-accent underline-offset-4 hover:underline",

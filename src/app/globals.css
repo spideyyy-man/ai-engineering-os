@@ -2,33 +2,36 @@
 
 /* ============================================================
    AI Engineering OS: theme tokens and base styles.
-   Calm and text-first. The accent is for the main action and for progress.
+   The picture language is the array: grids of coloured cells, cold for low and warm for high.
+   Cobalt is for the main action. Each stage of the roadmap has its own colour, used wherever it appears.
    ============================================================ */
 
 /* -------- CSS Custom Properties (Light) -------- */
 :root {
   /* Backgrounds */
-  --background: 0 0% 100%;
-  --background-secondary: 0 0% 97%;
-  --background-tertiary: 0 0% 94%;
+  --background: 220 40% 98%;
+  --background-secondary: 221 38% 95%;
+  --background-tertiary: 221 34% 92%;
 
   /* Foregrounds */
-  --foreground: 240 10% 4%;
-  --foreground-muted: 240 5% 38%;
-  --foreground-subtle: 240 4% 44%;
+  --foreground: 228 45% 13%;
+  --foreground-muted: 226 18% 37%;
+  --foreground-subtle: 226 14% 44%;
 
   /* Surfaces (cards, panels) */
   --surface: 0 0% 100%;
-  --surface-hover: 0 0% 97%;
+  --surface-hover: 221 44% 96%;
 
   /* Borders */
-  --border: 240 6% 90%;
-  --border-hover: 240 5% 80%;
+  --border: 222 28% 88%;
+  --border-hover: 222 24% 76%;
 
   /* Brand / Accent */
-  --accent: 252 87% 64%;
-  --accent-hover: 252 87% 57%;
-  --accent-muted: 252 87% 95%;
+  --accent: 228 84% 55%;
+  --accent-hover: 228 78% 48%;
+  --accent-muted: 228 90% 95%;
+  /* The side of a button, which is pressed down on a click */
+  --accent-edge: 230 74% 36%;
   --accent-foreground: 0 0% 100%;
 
   /* Semantic */
@@ -42,11 +45,30 @@
   --info-muted: 217 91% 94%;
 
   /* Text shades: at least 4.5:1 on every surface, badges included */
-  --accent-text: 252 87% 58%;
+  --accent-text: 228 78% 50%;
   --success-text: 142 71% 26%;
   --warning-text: 38 92% 28%;
   --destructive-text: 0 84% 40%;
   --info-text: 217 91% 44%;
+
+  /* Stages of the roadmap (lib/stages.ts). -text has at least 4.5:1 on the background */
+  --stage-foundations: 187 85% 43%;
+  --stage-deep-learning: 16 92% 58%;
+  --stage-llm-applications: 42 98% 52%;
+  --stage-production: 330 82% 60%;
+  --stage-agents: 268 84% 66%;
+  --stage-milestone: 152 66% 44%;
+  --stage-foundations-text: 190 90% 26%;
+  --stage-deep-learning-text: 14 82% 40%;
+  --stage-llm-applications-text: 36 95% 28%;
+  --stage-production-text: 330 68% 43%;
+  --stage-agents-text: 266 62% 50%;
+  --stage-milestone-text: 155 75% 25%;
+
+  /* Values of an array, from low through zero to high */
+  --cell-low: 205 90% 52%;
+  --cell-zero: 221 34% 92%;
+  --cell-high: 16 92% 58%;
 
   /* Code, in lessons and in the editor */
   --syntax-keyword: 252 70% 50%;
@@ -55,15 +77,15 @@
   --syntax-function: 214 85% 42%;
 
   /* Ring / Focus */
-  --ring: 252 87% 64%;
+  --ring: 228 84% 55%;
 
   /* Sidebar */
-  --sidebar: 240 6% 97%;
-  --sidebar-hover: 240 6% 93%;
-  --sidebar-active: 252 87% 97%;
-  --sidebar-foreground: 240 10% 4%;
-  --sidebar-foreground-muted: 240 4% 40%;
-  --sidebar-border: 240 6% 90%;
+  --sidebar: 221 42% 96%;
+  --sidebar-hover: 221 36% 91%;
+  --sidebar-active: 228 90% 93%;
+  --sidebar-foreground: 228 45% 13%;
+  --sidebar-foreground-muted: 226 18% 38%;
+  --sidebar-border: 222 28% 88%;
   --sidebar-width: 260px;
   --sidebar-collapsed-width: 64px;
 
@@ -72,11 +94,11 @@
 
   /* Radius */
   --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 24px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 30px;
   --radius-full: 9999px;
 
   /* Shadows */
@@ -103,27 +125,36 @@
 
 /* -------- Dark Mode -------- */
 .dark {
-  --background: 240 10% 4%;
-  --background-secondary: 240 6% 7%;
-  --background-tertiary: 240 5% 10%;
+  --background: 229 38% 9%;
+  --background-secondary: 229 32% 12%;
+  --background-tertiary: 229 28% 16%;
 
-  --foreground: 0 0% 95%;
-  --foreground-muted: 240 6% 68%;
-  --foreground-subtle: 240 4% 58%;
+  --foreground: 220 40% 96%;
+  --foreground-muted: 224 20% 73%;
+  --foreground-subtle: 225 14% 62%;
 
-  --surface: 240 6% 9%;
-  --surface-hover: 240 5% 12%;
+  --surface: 229 32% 13%;
+  --surface-hover: 229 28% 18%;
 
-  --border: 240 4% 16%;
-  --border-hover: 240 4% 22%;
+  --border: 228 24% 22%;
+  --border-hover: 228 22% 34%;
 
-  --accent-muted: 252 50% 15%;
+  --accent-muted: 228 50% 20%;
 
-  --accent-text: 252 87% 73%;
+  --accent-text: 222 96% 75%;
   --success-text: 142 71% 45%;
   --warning-text: 38 92% 50%;
   --destructive-text: 0 84% 67%;
   --info-text: 217 91% 66%;
+
+  --stage-foundations-text: 186 75% 62%;
+  --stage-deep-learning-text: 18 96% 72%;
+  --stage-llm-applications-text: 44 96% 65%;
+  --stage-production-text: 330 88% 76%;
+  --stage-agents-text: 266 96% 80%;
+  --stage-milestone-text: 150 60% 60%;
+
+  --cell-zero: 229 26% 20%;
 
   --syntax-keyword: 252 90% 78%;
   --syntax-string: 146 50% 64%;
@@ -135,12 +166,12 @@
   --destructive-muted: 0 40% 12%;
   --info-muted: 217 40% 12%;
 
-  --sidebar: 240 6% 6%;
-  --sidebar-hover: 240 5% 10%;
-  --sidebar-active: 252 30% 12%;
-  --sidebar-foreground: 0 0% 92%;
-  --sidebar-foreground-muted: 240 5% 58%;
-  --sidebar-border: 240 4% 14%;
+  --sidebar: 229 40% 7%;
+  --sidebar-hover: 229 30% 14%;
+  --sidebar-active: 228 50% 20%;
+  --sidebar-foreground: 220 40% 95%;
+  --sidebar-foreground-muted: 224 18% 66%;
+  --sidebar-border: 228 26% 17%;
 
   --glass-bg: hsl(240 6% 9% / 0.7);
   --glass-border: hsl(240 5% 20% / 0.3);
@@ -192,7 +223,12 @@
   --color-sidebar-foreground-muted: hsl(var(--sidebar-foreground-muted));
   --color-sidebar-border: hsl(var(--sidebar-border));
 
+  /* Set by data-stage, see below */
+  --color-stage: hsl(var(--stage));
+  --text-color-stage: hsl(var(--stage-text));
+
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-gabarito);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -202,6 +238,18 @@
   * {
     border-color: hsl(var(--border));
   }
+
+  h1, h2, h3 {
+    font-family: var(--font-display), var(--font-geist-sans), sans-serif;
+  }
+
+  /* bg-stage, border-stage and text-stage inside an element with data-stage take its colour. */
+  :root, [data-stage="foundations"] { --stage: var(--stage-foundations); --stage-text: var(--stage-foundations-text); }
+  [data-stage="deep-learning"] { --stage: var(--stage-deep-learning); --stage-text: var(--stage-deep-learning-text); }
+  [data-stage="llm-applications"] { --stage: var(--stage-llm-applications); --stage-text: var(--stage-llm-applications-text); }
+  [data-stage="production"] { --stage: var(--stage-production); --stage-text: var(--stage-production-text); }
+  [data-stage="agents"] { --stage: var(--stage-agents); --stage-text: var(--stage-agents-text); }
+  [data-stage="milestone"] { --stage: var(--stage-milestone); --stage-text: var(--stage-milestone-text); }
 
   :focus-visible {
     outline: 2px solid hsl(var(--ring));
@@ -243,6 +291,16 @@
 .hljs-number, .hljs-symbol { color: hsl(var(--syntax-number)); }
 .hljs-title, .hljs-built_in, .hljs-type { color: hsl(var(--syntax-function)); }
 .hljs-deletion { color: hsl(var(--destructive-text)); }
+
+/* -------- Motion -------- */
+/* Three moves, used everywhere. `--i` staggers a group: style={{ "--i": index }}. */
+.animate-rise { animation: rise 0.5s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.animate-pop { animation: pop 0.35s var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 25ms); }
+.animate-draw { stroke-dasharray: 1; animation: draw 1.2s var(--ease-default) both; animation-delay: calc(var(--i, 0) * 120ms); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } /* needs pathLength={1} */
 
 /* -------- Drawer (components/layout/mobile-sidebar.tsx) -------- */
 .animate-drawer-in {
@@ -286,6 +344,7 @@
 /* Everything else that moves only decorates a change of state. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
