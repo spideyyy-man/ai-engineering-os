@@ -83,43 +83,44 @@ OpenAI (2024) reported an average of **0.32 seconds** for GPT-4o, a speech-to-sp
 
 # Exercise
 
-Write `turnEnd(frames, frameMs, silenceMs)`. Each frame is 1 for speech or 0 for silence. Each frame lasts `frameMs` milliseconds. Return the time in milliseconds, counted from the start to the end of the current frame, at which the user has spoken and then been silent for at least `silenceMs` without a break, or `null` if that never happens. Silence before the first word does not count.
+Write `turn_end(frames, frame_ms, silence_ms)`. Each frame is 1 for speech or 0 for silence, and lasts `frame_ms` milliseconds. The user's turn is over once they have spoken and then been silent for at least `silence_ms` without a break. Return the time at which that happens, in milliseconds from the start of the first frame to the end of the current one. Return `None` if it never happens. Silence before the first word does not count.
 
-```js starter
-function turnEnd(frames, frameMs, silenceMs) {
-  // Speech sets the silence back to 0
-}
+```python starter
+def turn_end(frames, frame_ms, silence_ms):
+    spoken = False
+    silence = 0
+    # Speech sets the silence back to 0
+    ...
 ```
 
-```js solution
-function turnEnd(frames, frameMs, silenceMs) {
-  let spoken = false;
-  let silence = 0;
-  for (let i = 0; i < frames.length; i++) {
-    if (frames[i]) {
-      spoken = true;
-      silence = 0;
-    } else if (spoken) {
-      silence += frameMs;
-      if (silence >= silenceMs) return (i + 1) * frameMs;
-    }
-  }
-  return null;
-}
+```python solution
+def turn_end(frames, frame_ms, silence_ms):
+    spoken = False
+    silence = 0
+    for count, speech in enumerate(frames, start=1):
+        if speech:
+            spoken = True
+            silence = 0
+        elif spoken:
+            silence += frame_ms
+            if silence >= silence_ms:
+                return count * frame_ms
+    return None
 ```
 
-```js checks
-turnEnd([1, 1, 0, 0, 0], 100, 300) // => 500
-turnEnd([1, 0, 0, 1, 1, 0, 0, 0, 0], 100, 300) // => 800
-turnEnd([0, 0, 0, 0, 1, 0, 0], 100, 200) // => 700
-turnEnd([1, 1, 0, 0, 1], 100, 300) // => null
+```python checks
+turn_end([1, 1, 0, 0, 0], 100, 300)  # => 500
+turn_end([1, 0, 0, 1, 1, 0, 0, 0, 0], 100, 300)  # => 800
+turn_end([0, 0, 0, 0, 1, 0, 0], 100, 200)  # => 700
+turn_end([1, 0, 0, 0], 100, 250)  # => 400
+turn_end([1, 1, 0, 0, 1], 100, 300)  # => None
 ```
 
 # Hints
 
 - Remember two things while you go through the frames: whether the user has spoken yet, and how long the current silence is.
-- A speech frame sets the silence back to 0. A silent frame adds `frameMs`, but only after the first speech.
-- Frame `i` ends at `(i + 1) * frameMs`. Return that as soon as the silence reaches `silenceMs`.
+- A speech frame sets the silence back to 0. A silent frame adds `frame_ms`, but only after the first speech.
+- `enumerate(frames, start=1)` counts the frames from 1, so the current frame ends at `count * frame_ms`. Return that as soon as the silence reaches `silence_ms`.
 
 # Learn more
 
