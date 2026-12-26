@@ -89,45 +89,110 @@ An engine handles y = x * x + x correctly in the forward pass, but at x = 3 it g
 
 # Exercise
 
-`nodes` lists a graph in forward order: every node comes after its inputs, and the last node is the output. Each node has a `value`. Calculated nodes also have an `op` (`"+"` or `"*"`) and the positions `a` and `b` of their inputs in the list. `a` and `b` can be the same position. Write `backward(nodes)`, which returns a list with the gradient of every node, in the same order.
+The starter holds the `Value` class and the `in_order` function from the lessons. Write the method `backward`. Called on the output, it fills in `grad` for every node behind it: set the gradient of the output to 1, visit the nodes in a safe order, and apply the rule for `"+"`, `"*"` or `"relu"` to each. All gradients are 0 before the call.
 
-```js starter
-function backward(nodes) {
-  const grads = nodes.map(() => 0);
-  grads[grads.length - 1] = 1;
-  for (let i = nodes.length - 1; i >= 0; i--) {
-    const { op, a, b } = nodes[i];
-    // Pass grads[i] back to a and b
-  }
-  return grads;
-}
+The checks use `gradients`, which is already complete. It turns numbers into nodes, runs a formula on them, calls your `backward` and returns the gradients of the inputs.
+
+```python starter
+class Value:
+    def __init__(self, data, inputs=(), op=""):
+        self.data = data
+        self.inputs = inputs
+        self.op = op
+        self.grad = 0.0
+
+    def __add__(self, other):
+        return Value(self.data + other.data, (self, other), "+")
+
+    def __mul__(self, other):
+        return Value(self.data * other.data, (self, other), "*")
+
+    def relu(self):
+        return Value(max(0, self.data), (self,), "relu")
+
+    def backward(self):
+        ...  # your code
+
+
+def in_order(node, seen=None, result=None):
+    seen = set() if seen is None else seen
+    result = [] if result is None else result
+    if node not in seen:
+        seen.add(node)
+        for source in node.inputs:
+            in_order(source, seen, result)
+        result.append(node)
+    return result
+
+
+def gradients(formula, *numbers):
+    nodes = [Value(number) for number in numbers]
+    formula(*nodes).backward()
+    return [node.grad for node in nodes]
 ```
 
-```js solution
-function backward(nodes) {
-  const grads = nodes.map(() => 0);
-  grads[grads.length - 1] = 1;
-  for (let i = nodes.length - 1; i >= 0; i--) {
-    const { op, a, b } = nodes[i];
-    if (!op) continue;
-    grads[a] += grads[i] * (op === "+" ? 1 : nodes[b].value);
-    grads[b] += grads[i] * (op === "+" ? 1 : nodes[a].value);
-  }
-  return grads;
-}
+```python solution
+class Value:
+    def __init__(self, data, inputs=(), op=""):
+        self.data = data
+        self.inputs = inputs
+        self.op = op
+        self.grad = 0.0
+
+    def __add__(self, other):
+        return Value(self.data + other.data, (self, other), "+")
+
+    def __mul__(self, other):
+        return Value(self.data * other.data, (self, other), "*")
+
+    def relu(self):
+        return Value(max(0, self.data), (self,), "relu")
+
+    def backward(self):
+        self.grad = 1.0
+        for node in reversed(in_order(self)):
+            match node.op, node.inputs:
+                case "+", (a, b):
+                    a.grad += node.grad
+                    b.grad += node.grad
+                case "*", (a, b):
+                    a.grad += node.grad * b.data
+                    b.grad += node.grad * a.data
+                case "relu", (a,):
+                    a.grad += node.grad if a.data > 0 else 0
+
+
+def in_order(node, seen=None, result=None):
+    seen = set() if seen is None else seen
+    result = [] if result is None else result
+    if node not in seen:
+        seen.add(node)
+        for source in node.inputs:
+            in_order(source, seen, result)
+        result.append(node)
+    return result
+
+
+def gradients(formula, *numbers):
+    nodes = [Value(number) for number in numbers]
+    formula(*nodes).backward()
+    return [node.grad for node in nodes]
 ```
 
-```js checks
-backward([{ value: 5 }, { value: 2 }, { value: 10, op: "*", a: 0, b: 1 }]) // => [2,5,1]
-backward([{ value: 3 }, { value: -2 }, { value: 7 }, { value: 4 }, { value: -6, op: "*", a: 0, b: 1 }, { value: 1, op: "+", a: 4, b: 2 }, { value: 4, op: "*", a: 5, b: 3 }]) // => [-8,12,4,1,4,4,1]
-backward([{ value: 3 }, { value: 9, op: "*", a: 0, b: 0 }, { value: 12, op: "+", a: 1, b: 0 }]) // => [7,1,1]
+```python checks
+gradients(lambda a, b: a * b, 5, 2)  # => [2, 5]
+gradients(lambda a, b, c, f: (a * b + c) * f, 3, -2, 7, 4)  # => [-8, 12, 4, 1]
+gradients(lambda x: x * x + x, 3)  # => [7]
+gradients(lambda a, b: (a + b).relu() * b, 1, 2)  # => [2, 5]
+gradients(lambda a, b: (a + b).relu() + b, -5, 2)  # => [0, 1]
+gradients(lambda a: (lambda square: square * square + square)(a * a), 2)  # => [36]
 ```
 
 # Hints
 
-- The loop already runs in the right order. Input nodes have no `op`, so there is nothing to pass back from them.
-- For `"+"`, both inputs receive `grads[i]`. For `"*"`, each receives `grads[i]` times the value of the other input.
-- If only the last check fails, look at how you store the result. Position 0 receives three gradients there.
+- Set `self.grad = 1.0`, then loop over `reversed(in_order(self))`. Input nodes have no `op`, so there is nothing to pass back from them.
+- For `"+"`, both inputs receive `node.grad`. For `"*"`, each receives `node.grad` times the `data` of the other input. For `"relu"`, the one input receives `node.grad` if its `data` is above 0.
+- If only the checks that use a value twice fail, look at how you store the result. It must be `+=`, not `=`. The last check also fails if a node passes its gradient on before it has received all of it.
 
 # Learn more
 

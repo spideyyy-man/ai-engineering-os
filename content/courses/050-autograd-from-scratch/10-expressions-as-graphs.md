@@ -84,7 +84,7 @@ You want to plot the loss, so after each step you run losses.append(loss), where
 
 ## Common mistakes
 
-- **Mixing in plain numbers.** `a + 2` fails with the class above, because `2` has no `data`. A full engine turns plain numbers into nodes first.
+- **Mixing in plain numbers.** `a + 2` fails with the class above, because `2` has no `data`. A full engine turns plain numbers into nodes first, and you will do that in the exercise.
 - **Thinking this works only for neural networks.** It works for any expression built from operations with known derivatives.
 - **Keeping whole loss nodes.** Store the plain number instead.
 
@@ -96,34 +96,80 @@ You want to plot the loss, so after each step you run losses.append(loss), where
 
 # Exercise
 
-A node is either `{ value }` for an input, or `{ op, inputs }` with `op` equal to `"+"` or `"*"` and exactly two input nodes. Write `forward(node)`, which returns the value of the node as a number. Inputs can themselves be calculated nodes, to any depth.
+Extend the `Value` class from the lesson, and write a function that walks its graph.
 
-```js starter
-function forward(node) {
-  if (!node.op) return node.value;
-  return 0;
-}
+- Make `+` and `*` work between two `Value` objects, and between a `Value` and a plain number on **either** side: `a + 2`, `2 + a`, `a * 2` and `2 * a`. A plain number becomes a node of its own, so every calculated node has exactly two inputs. Set `op` to `"+"` or `"*"`.
+- Write `count_nodes(output)`. It returns how many different nodes the graph behind `output` has, including `output` itself. A node that is used twice counts once. Two nodes that hold the same number are still two nodes.
+
+For `2 + a`, Python first asks the number 2, which does not know your class. Then it calls `a.__radd__(2)`. For `2 * a` it calls `a.__rmul__(2)`.
+
+```python starter
+class Value:
+    def __init__(self, data, inputs=(), op=""):
+        self.data = data
+        self.inputs = inputs
+        self.op = op
+        self.grad = 0.0
+
+    def __add__(self, other):
+        return Value(self.data + other.data, (self, other), "+")
+
+
+def count_nodes(output):
+    ...
 ```
 
-```js solution
-function forward(node) {
-  if (!node.op) return node.value;
-  const [a, b] = node.inputs.map(forward);
-  return node.op === "+" ? a + b : a * b;
-}
+```python solution
+class Value:
+    def __init__(self, data, inputs=(), op=""):
+        self.data = data
+        self.inputs = inputs
+        self.op = op
+        self.grad = 0.0
+
+    def __add__(self, other):
+        other = as_value(other)
+        return Value(self.data + other.data, (self, other), "+")
+
+    def __mul__(self, other):
+        other = as_value(other)
+        return Value(self.data * other.data, (self, other), "*")
+
+    # The order does not matter for plus and times
+    __radd__ = __add__
+    __rmul__ = __mul__
+
+
+def as_value(x):
+    return x if isinstance(x, Value) else Value(x)
+
+
+def count_nodes(output):
+    seen = set()
+    waiting = [output]
+    while waiting:
+        node = waiting.pop()
+        if node not in seen:
+            seen.add(node)
+            waiting.extend(node.inputs)
+    return len(seen)
 ```
 
-```js checks
-forward({ op: "+", inputs: [{ value: 2 }, { value: 5 }] }) // => 7
-forward({ op: "*", inputs: [{ value: 3 }, { value: -2 }] }) // => -6
-forward({ op: "*", inputs: [{ op: "+", inputs: [{ op: "*", inputs: [{ value: 3 }, { value: -2 }] }, { value: 7 }] }, { value: 4 }] }) // => 4
+```python checks
+((Value(3) * Value(-2) + Value(7)) * Value(4)).data  # => 4
+(2 * Value(3) + 1).data  # => 7
+(1 + Value(3) * 2).op  # => "+"
+sorted(node.data for node in (2 * Value(3)).inputs)  # => [2, 3]
+(lambda a, b: count_nodes(a * b + a))(Value(3), Value(-2))  # => 4
+count_nodes(Value(2) + Value(2))  # => 3
+count_nodes(Value(5))  # => 1
 ```
 
 # Hints
 
-- The starter already handles inputs. For a calculated node, what do you need before you can add or multiply?
-- You need the values of both inputs, and you are writing the function that finds the value of any node.
-- Call `forward` on each of the two inputs, then add or multiply the results, depending on `op`.
+- Start with `__mul__`, which looks like `__add__`. Then turn `other` into a `Value` at the start of both methods if it is not one already. `isinstance(other, Value)` tells you.
+- `2 + a` and `a + 2` give the same result, so `__radd__` can be the same method: write `__radd__ = __add__` inside the class.
+- To count, walk back from the output through `inputs` and put every node in a set. If a node is already in the set, skip it. A set compares these objects by identity, so two nodes with the same number stay separate.
 
 # Learn more
 
