@@ -28,6 +28,8 @@ export interface CodeFile {
 export interface Cell {
     id: string;
     type: "code" | "markdown";
+    /** Code cells without it are JavaScript, from before the notebook used Python. */
+    language?: "python";
     source: string;
     output: OutputLine[];
 }
@@ -55,48 +57,46 @@ interface WorkspaceState {
 
 const STARTER_FILES: CodeFile[] = [
     {
-        name: "softmax.js",
-        content: `// Turn scores into probabilities. Lower temperature = sharper.
-function softmax(scores, temperature = 1) {
-  const max = Math.max(...scores);
-  const exps = scores.map((s) => Math.exp((s - max) / temperature));
-  const total = exps.reduce((a, b) => a + b, 0);
-  return exps.map((e) => +(e / total).toFixed(3));
-}
+        name: "softmax.py",
+        content: `# Turn scores into probabilities. Lower temperature = sharper.
+import math
 
-for (const t of [0.5, 1, 2]) {
-  console.log("temperature", t, softmax([2, 1, 0.1], t));
-}
+
+def softmax(scores, temperature=1.0):
+    top = max(scores)
+    exps = [math.exp((s - top) / temperature) for s in scores]
+    total = sum(exps)
+    return [round(e / total, 3) for e in exps]
+
+
+for t in (0.5, 1, 2):
+    print("temperature", t, softmax([2, 1, 0.1], t))
 `,
     },
     {
-        name: "gradient-descent.js",
-        content: `// Fit y = w * x + b with gradient descent.
-const data = [[1, 3], [2, 5], [3, 7], [4, 9]]; // y = 2x + 1
-let w = 0;
-let b = 0;
-const rate = 0.05;
+        name: "gradient-descent.py",
+        content: `# Fit y = w * x + b with gradient descent.
+data = [(1, 3), (2, 5), (3, 7), (4, 9)]  # y = 2x + 1
+w = b = 0.0
+rate = 0.05
 
-for (let step = 0; step <= 1000; step++) {
-  let dw = 0, db = 0, loss = 0;
-  for (const [x, y] of data) {
-    const error = w * x + b - y;
-    loss += error ** 2 / data.length;
-    dw += (2 * error * x) / data.length;
-    db += (2 * error) / data.length;
-  }
-  if (step % 250 === 0) console.log(\`step \${step}: loss \${loss.toFixed(4)}, w \${w.toFixed(2)}, b \${b.toFixed(2)}\`);
-  w -= rate * dw;
-  b -= rate * db;
-}
+for step in range(1001):
+    errors = [w * x + b - y for x, y in data]
+    if step % 250 == 0:
+        loss = sum(e**2 for e in errors) / len(data)
+        print(f"step {step}: loss {loss:.4f}, w {w:.2f}, b {b:.2f}")
+    dw = 2 * sum(e * x for e, (x, _) in zip(errors, data)) / len(data)
+    db = 2 * sum(errors) / len(data)
+    w -= rate * dw
+    b -= rate * db
 `,
     },
 ];
 
 const STARTER_CELLS: Cell[] = [
     { id: "intro", type: "markdown", source: "## Cosine similarity\n\nTwo vectors that point the same way score **1**. Run the cells in order with `Shift+Enter`.", output: [] },
-    { id: "define", type: "code", source: "const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);\nconst cosine = (a, b) => dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b));", output: [] },
-    { id: "use", type: "code", source: "console.log(\"same direction:\", cosine([1, 2], [2, 4]));\ncosine([1, 0], [0, 1])", output: [] },
+    { id: "define", type: "code", language: "python", source: "import math\n\ndef dot(a, b):\n    return sum(x * y for x, y in zip(a, b))\n\ndef cosine(a, b):\n    return dot(a, b) / math.sqrt(dot(a, a) * dot(b, b))", output: [] },
+    { id: "use", type: "code", language: "python", source: "print(\"same direction:\", cosine([1, 2], [2, 4]))\ncosine([1, 0], [0, 1])", output: [] },
 ];
 
 /** The learner's own projects, code files and notebook, saved in this browser. */
@@ -123,7 +123,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
             cells: STARTER_CELLS,
             addCell: (type) =>
-                set((s) => ({ cells: [...s.cells, { id: crypto.randomUUID(), type, source: "", output: [] }] })),
+                set((s) => ({ cells: [...s.cells, { id: crypto.randomUUID(), type, ...(type === "code" && { language: "python" }), source: "", output: [] }] })),
             updateCell: (id, patch) =>
                 set((s) => ({ cells: s.cells.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
             moveCell: (id, by) =>

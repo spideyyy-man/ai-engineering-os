@@ -24,8 +24,8 @@ const GROUPS = [
     {
         title: "Write code",
         tools: [
-            { href: "/labs/code", title: "Code lab", description: "JavaScript files that run in your browser. Softmax and gradient descent are there to start from." },
-            { href: "/labs/notebook", title: "Notebook", description: "Notes and code cells that share variables, for working through an idea step by step." },
+            { href: "/labs/code", title: "Code lab", description: "Python files that run in your browser. Softmax and gradient descent are there to start from." },
+            { href: "/labs/notebook", title: "Notebook", description: "Notes and Python cells that share variables, for working through an idea step by step." },
         ],
     },
 ];

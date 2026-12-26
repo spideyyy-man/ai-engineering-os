@@ -16,7 +16,7 @@ There is no account and no backend. Your progress, notes and code stay in your b
 | Roadmap | `/roadmap` | The order to study in, with what depends on what |
 | Courses | `/courses` | Lessons with quick checks, interactive widgets, exercises, sources and notes. A quiz ends each course |
 | Review | `/review` | Brings questions back after 1 to 90 days, so that you remember them |
-| Labs | `/labs` | Build a RAG pipeline, fine-tune a small model, and write JavaScript in an editor or a notebook. All of it runs in the browser |
+| Labs | `/labs` | Build a RAG pipeline, fine-tune a small model, and write Python in an editor or a notebook. All of it runs in the browser |
 | Playground | `/playground` | Small models that show tokens, embeddings and sampling at work |
 | Projects | `/projects` | 8 guided projects, or track your own |
 | Interview | `/interview` | 50 questions with model answers, and a timed mock interview |
@@ -27,7 +27,7 @@ There is no account and no backend. Your progress, notes and code stay in your b
 
 Search everything with `Ctrl/⌘ + K`.
 
-**Known limits:** exercises and labs run JavaScript, although the lessons show Python. The models in the labs and the playground are small ones made for teaching.
+**Known limits:** exercises, the Code lab and the Notebook run Python with the standard library. NumPy is not available in the browser. The models in the labs and the playground are small ones made for teaching.
 
 ## Add a lesson
 

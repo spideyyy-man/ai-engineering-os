@@ -14,7 +14,7 @@ export interface QuizQuestion {
     why: string;
 }
 
-/** A JavaScript exercise, checked in the browser by lib/exercise.ts. */
+/** A Python exercise, checked in the browser by lib/exercise.ts. */
 export interface Exercise {
     task: string;
     /** Shown one at a time, from a nudge to nearly the answer. */
