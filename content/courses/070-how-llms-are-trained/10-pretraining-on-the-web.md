@@ -1,6 +1,6 @@
 ---
 title: Pretraining on the web
-minutes: 10
+minutes: 9
 keywords: pre-training pretrain base model web data Common Crawl FineWeb trained ChatGPT
 ---
 

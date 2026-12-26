@@ -1,6 +1,6 @@
 ---
 title: From base model to assistant
-minutes: 10
+minutes: 8
 keywords: SFT supervised fine-tuning post-training chat template instruct conversations
 ---
 

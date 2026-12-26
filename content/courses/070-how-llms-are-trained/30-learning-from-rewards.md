@@ -1,6 +1,6 @@
 ---
 title: Learning from rewards
-minutes: 12
+minutes: 9
 keywords: RLHF reinforcement learning human feedback reward model DPO preference reasoning alignment
 ---
 
