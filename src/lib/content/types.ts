@@ -67,6 +67,13 @@ export interface CourseMeta extends CourseBase {
     questions: string[];
 }
 
+/** The names of a course's files in /content/courses, in order. */
+export interface CourseFiles {
+    course: string;
+    folder: string;
+    files: string[];
+}
+
 export interface Course extends CourseBase {
     lessons: Lesson[];
     quiz: QuizQuestion[];

@@ -4,13 +4,17 @@ Everything learners read is a Markdown file in this folder. No code changes are 
 
 | To add | Do this |
 |---|---|
-| A lesson | `npm run new:lesson -- agents "Planning ahead"` |
+| A lesson | Write it in the browser at `/studio`, or run `npm run new:lesson -- agents "Planning ahead"`. Add `--after the-agent-loop` to put it after that lesson |
 | A course | `npm run new:course -- "Graph Neural Networks"`, then add it to `src/lib/content/roadmap.ts` |
 | An interview question | Copy a file in `interview/` |
 | A paper | Copy a file in `papers/`. The file name is its arXiv ID |
 | A guided project | Copy a file in `projects/` |
 
-Run `npm run dev` and open the page. It updates each time you save. If something is wrong, the terminal says which file and what to fix. Prefer the browser? The app's **Lesson studio** (`/studio`) checks and previews a lesson as you type.
+Run `npm run dev` and open the page. It updates each time you save. If something is wrong, the terminal says which file, which line where it can, and what to fix.
+
+## The lesson studio
+
+The page `/studio` needs no set-up. It shows the lesson as learners will see it while you type, names the first problem with its line, and has buttons for questions, callouts, widgets, tables and code. Choose the course and the position, and it works out the file name. **Test the exercise** runs the solution and the starter code. **Propose on GitHub** opens a page with the new file filled in, and GitHub leads you to a pull request. Add a question about the lesson to the quiz in the course's `course.md` too. The draft stays in your browser.
 
 ## File names
 
@@ -75,7 +79,33 @@ shape([1, 2, 3]) // => [3]
 - read | [Title](https://…) | Author | What to read it for
 ````
 
-`keywords`, `# Objectives` and `# Hints` can be left out. The rest is required. Objectives complete the sentence "After this lesson you can…". In the checks, the expected value is JSON. The text also supports tables, lists, links, bold and highlighted code blocks.
+`keywords`, `# Objectives` and `# Hints` can be left out. The rest is required. Objectives complete the sentence "After this lesson you can…". In the checks, the expected value is JSON: a number, text, list, object, `true`, `false` or `null`. Numbers may differ by up to 1e-9, so `0.1 + 0.2` passes for `0.3`; ask for rounding when the last digits could differ more. Lists and objects are compared by their content, and the order of keys does not matter. Backticks in questions and options become inline code. The text also supports tables, lists, links, bold and highlighted code blocks.
+
+## Interactive widgets
+
+A widget lets the reader try the idea. Put its name in a block of its own:
+
+````markdown
+```widget
+gradient-descent
+```
+````
+
+| Name | The reader changes | The reader sees |
+|---|---|---|
+| `broadcasting` | the shapes of two arrays | which axes stretch, or why they do not fit |
+| `gradient-descent` | the learning rate | slow, good and diverging steps on `(w - 3)^2` |
+| `softmax-temperature` | temperature and top-p | the chance of each next word |
+| `self-attention` | a query, and the causal mask | scores and weights over a short sentence |
+| `tokenizer-merges` | the training text | byte-pair merges, one at a time |
+| `cosine-similarity` | two vectors, by dragging | dot product, lengths and cosine |
+| `lora-parameters` | rank and matrix size | trained numbers, and their share |
+| `kv-cache-memory` | model, context and users | memory for weights and cache on a 24 GB GPU |
+| `chunking-overlap` | chunk size and overlap | whether a sentence stays whole |
+| `quantisation` | bits, and one large weight | levels and rounding error |
+| `judge-agreement` | how a judge votes | overall agreement against passes and fails |
+
+Put it right after the text or worked example it belongs to; the first values match the lessons. One for each lesson is usually enough. To build a new one, follow the note at the top of `src/lib/widgets/names.ts`.
 
 ## What makes a good lesson
 

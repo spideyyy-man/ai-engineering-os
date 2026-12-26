@@ -45,6 +45,10 @@ print(with_temperature([0.5, 0.3, 0.15, 0.05], 0.5).round(2))   # [0.68 0.25 0.0
 
 Compare settings yourself in the [Model playground](/playground/model).
 
+```widget
+softmax-temperature
+```
+
 ```check
 The most likely token has a probability of 0.95. You sample with top-p = 0.9 and temperature 1. What can come out?
 - [ ] Any token, but the first one in 95% of cases

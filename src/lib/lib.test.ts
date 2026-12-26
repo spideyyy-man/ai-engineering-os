@@ -8,7 +8,7 @@ import { LEGACY_LESSONS } from "./content/legacy-lessons.ts";
 import { ContentError, parseCheck, parseLesson } from "./content/parse.ts";
 import { courseQuestions } from "./content/questions.ts";
 import { ROADMAP } from "./content/roadmap.ts";
-import { lessonTemplate } from "./content/templates.ts";
+import { EXAMPLE_NOTE, lessonTemplate } from "./content/templates.ts";
 import { crumbs } from "./crumbs.ts";
 import { gradedProgram, readResults } from "./exercise.ts";
 import { activeCourses, minutesByDay, suggestCourse } from "./home.ts";
@@ -184,19 +184,19 @@ test("breadcrumbs use real titles", () => {
 
 test("mistakes in a lesson file are explained", () => {
     const good = lessonTemplate("Test");
-    assert.equal(parseLesson("test", good).exercise.checks.length, 2);
+    assert.equal(parseLesson("test", good).exercise.checks.length, 3);
     const broken: [from: string, to: string, message: RegExp][] = [
-        ["minutes: 10", "minutes: ten", /whole number/],
-        ["minutes: 10", "time: 10", /Unknown detail "time"/],
+        ["minutes: 5", "minutes: ten", /whole number/],
+        ["minutes: 5", "time: 5", /Unknown detail "time"/],
         ["# Hints", "# Hint", /Unknown section/],
         ["- [x]", "- [ ]", /no right answer/],
-        ["// => 4", "// 4", /call \/\/ => expected/],
+        ["// => 3000", "// 3000", /call \/\/ => expected/],
         ["- video |", "- film |", /each source/],
         ["```js starter", "```js start", /js starter/],
     ];
     for (const [from, to, message] of broken) assert.throws(() => parseLesson("test", good.replace(from, to)), (e) => e instanceof ContentError && message.test(e.message), to);
     /* A # inside code is a comment, not a section. */
-    assert.match(parseLesson("test", good.replace('print("A', '# Exercise\nprint("A')).body, /# Exercise/);
+    assert.match(parseLesson("test", good.replace("200 210", "# Exercise\n200 210")).body, /# Exercise/);
     assert.throws(() => parseCheck("Question?\n- [x] a\n- [ ] a\n> why"), /same option twice/);
 });
 
@@ -206,7 +206,7 @@ test("every course is on the roadmap", () => {
 });
 
 test("no lesson still has text from the template", () => {
-    for (const { title, references } of COURSES.flatMap((c) => c.lessons)) assert.ok(references.every((r) => !/example\.com|youtube\.com\/$/.test(r.url)), title);
+    for (const { title, body, references } of COURSES.flatMap((c) => c.lessons)) assert.ok(!body.includes(EXAMPLE_NOTE) && references.every((r) => !/example\.com|youtube\.com\/$/.test(r.url)), title);
 });
 
 test("every exercise is passed by its solution and failed by its starter", () => {

@@ -7,8 +7,10 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import { LessonCheck } from "@/components/shared/lesson-check";
+import { Widget } from "@/components/widgets";
 import { parseCheck, slugify } from "@/lib/content/parse";
 import { cn } from "@/lib/utils";
+import { isWidget, type WidgetName } from "@/lib/widgets/names";
 
 const textOf = (node: React.ReactNode): string => {
     if (Array.isArray(node)) return node.map(textOf).join("");
@@ -113,6 +115,7 @@ export const Markdown = memo(function Markdown({ children, className, course, si
                                 /* Half-written in the studio: show the source. The compiler reports it for real lessons. */
                             }
                         }
+                        if (language === "widget" && isWidget(text.trim())) return <Widget name={text.trim() as WidgetName} />;
                         /* The class makes the fence without a language look like a block, not inline code. */
                         return <CodeBlock language={language} code={text}>{props.className ? code : <code className="hljs">{props.children}</code>}</CodeBlock>;
                     },

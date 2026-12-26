@@ -19,7 +19,8 @@ Here 1 GB means 10^9 bytes. Real 4-bit files are a little larger, because they a
 **The KV cache** grows with use. In attention, each new token looks back at the **keys** and **values** of all earlier tokens. The server keeps them, so that it does not compute them again for every new token. So for every token of every running conversation, each layer stores a key and a value:
 
 ```text
-bytes per token = 2 x layers x key-value heads x head size x bytes per number
+bytes per token = 2 x layers x key-value heads
+                  x head size x bytes per number
 ```
 
 The first 2 stands for one key and one value. You find the other numbers in the model's configuration file.
@@ -48,6 +49,10 @@ An 8-billion-parameter model has 32 layers, 8 key-value heads and a head size of
 - So at most **7 such conversations** fit at once, and fewer in practice, because the software needs memory too.
 
 The model fits easily. The number of users is what runs into the limit.
+
+```widget
+kv-cache-memory
+```
 
 The same calculation in Python:
 
