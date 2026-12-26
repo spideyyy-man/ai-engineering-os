@@ -83,42 +83,52 @@ Validation accuracy stays at 80%, but the validation loss goes up. What is the m
 
 # Exercise
 
-Write two functions:
+Write two functions, and do not round:
 
 - `mse(predicted, actual)` takes two lists of the same length and returns the mean of the squared errors.
-- `crossEntropy(probs, target)` takes the probabilities of all classes and the position of the right class. It returns `-log` of the probability of that class, with the natural logarithm. Do not round.
+- `cross_entropy(scores, target)` takes the raw scores of all classes and the position of the right class. Apply softmax, then return `-log` of the probability of the right class, with the natural logarithm. It must also work for scores as large as 1000.
 
-```js starter
-function mse(predicted, actual) {
-}
+```python starter
+import math
 
-function crossEntropy(probs, target) {
-}
+
+def mse(predicted, actual):
+    ...
+
+
+def cross_entropy(scores, target):
+    # Softmax first, then -log of one probability
+    ...
 ```
 
-```js solution
-function mse(predicted, actual) {
-  return predicted.reduce((sum, p, i) => sum + (p - actual[i]) ** 2, 0) / predicted.length;
-}
+```python solution
+import math
 
-function crossEntropy(probs, target) {
-  return -Math.log(probs[target]);
-}
+
+def mse(predicted, actual):
+    return sum((p - a) ** 2 for p, a in zip(predicted, actual, strict=True)) / len(predicted)
+
+
+def cross_entropy(scores, target):
+    highest = max(scores)
+    exps = [math.exp(s - highest) for s in scores]
+    return -math.log(exps[target] / sum(exps))
 ```
 
-```js checks
-mse([3, 5], [1, 5]) // => 2
-mse([12, 20], [10, 14]) // => 20
-mse([1, 2, 3], [1, 2, 3]) // => 0
-Number(crossEntropy([0.1, 0.9], 1).toFixed(2)) // => 0.11
-Number(crossEntropy([0.01, 0.99], 0).toFixed(2)) // => 4.61
+```python checks
+mse([12, 20], [10, 14])  # => 20
+mse([1, 2, 3], [1, 2, 3])  # => 0
+round(cross_entropy([2.0, 1.0, 0.0], 0), 3)  # => 0.408
+round(cross_entropy([2.0, 1.0, 0.0], 2), 3)  # => 2.408
+round(cross_entropy([0] * 10, 3), 3)  # => 2.303
+round(cross_entropy([1000, 1000], 0), 3)  # => 0.693
 ```
 
 # Hints
 
-- For `mse`, go through both lists together. The position `i` gives you the prediction and the true value that belong together.
-- Add up the squared differences first, then divide once by the number of predictions.
-- `crossEntropy` ignores all the other classes. Pick the entry of `probs` at position `target` and use `Math.log`.
+- For `mse`, `zip(predicted, actual)` gives you each prediction with its true value. Add up the squared differences first, then divide once by the number of predictions.
+- For `cross_entropy`, take `math.exp` of each score and divide the one at position `target` by the total. Then apply `-math.log`. The other classes matter only through the total.
+- `math.exp(1000)` raises an `OverflowError`. Subtract the highest score from every score first, as in the NumPy code of the lesson. The probabilities stay the same.
 
 # Learn more
 

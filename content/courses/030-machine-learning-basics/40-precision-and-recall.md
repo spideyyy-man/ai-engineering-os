@@ -120,44 +120,51 @@ If both classes are about equally common and both errors cost the same, plain ac
 
 # Exercise
 
-Write `evaluate(labels, scores, threshold)`. `labels` holds 1 for positive and 0 for negative, and `scores` holds the model's score for the same cases. A case is flagged if its score is **at or above** the threshold. Return an object `{ precision, recall, f1 }`, without rounding. Wherever you would divide by 0, use 0 as the result.
+Write `evaluate(labels, scores, threshold)`. `labels` holds 1 for positive and 0 for negative, and `scores` holds the model's score for the same cases. A case is flagged if its score is **at or above** the threshold. Return a dict with the keys `"precision"`, `"recall"` and `"f1"`, without rounding. Wherever you would divide by 0, use 0 as the result.
 
-```js starter
-function evaluate(labels, scores, threshold) {
-  let tp = 0, fp = 0, fn = 0;
-  // Count the three, then compute the results
-  return { precision: 0, recall: 0, f1: 0 };
-}
+```python starter
+def evaluate(labels, scores, threshold):
+    tp = fp = fn = 0
+    # Count the three, then compute the results
+    return {"precision": 0, "recall": 0, "f1": 0}
 ```
 
-```js solution
-function evaluate(labels, scores, threshold) {
-  let tp = 0, fp = 0, fn = 0;
-  labels.forEach((label, i) => {
-    const flagged = scores[i] >= threshold;
-    if (flagged && label === 1) tp++;
-    else if (flagged) fp++;
-    else if (label === 1) fn++;
-  });
-  const ratio = (a, b) => (b === 0 ? 0 : a / b);
-  const precision = ratio(tp, tp + fp);
-  const recall = ratio(tp, tp + fn);
-  return { precision, recall, f1: ratio(2 * precision * recall, precision + recall) };
-}
+```python solution
+def ratio(part, whole):
+    return part / whole if whole else 0
+
+
+def evaluate(labels, scores, threshold):
+    tp = fp = fn = 0
+    for label, score in zip(labels, scores):
+        match score >= threshold, label:
+            case True, 1:
+                tp += 1
+            case True, 0:
+                fp += 1
+            case False, 1:
+                fn += 1
+    precision = ratio(tp, tp + fp)
+    recall = ratio(tp, tp + fn)
+    return {
+        "precision": precision,
+        "recall": recall,
+        "f1": ratio(2 * precision * recall, precision + recall),
+    }
 ```
 
-```js checks
-evaluate([1, 1, 0, 1, 0, 0, 1, 0, 0, 0], [0.95, 0.9, 0.8, 0.7, 0.6, 0.5, 0.3, 0.2, 0.1, 0.05], 0.65) // => {"precision":0.75,"recall":0.75,"f1":0.75}
-evaluate([1, 0, 0, 0], [0.9, 0.5, 0.2, 0.1], 0.5) // => {"precision":0.5,"recall":1,"f1":0.6666666666666666}
-evaluate([1, 0], [0.4, 0.3], 0.9) // => {"precision":0,"recall":0,"f1":0}
-evaluate([0, 0], [0.8, 0.1], 0.5) // => {"precision":0,"recall":0,"f1":0}
+```python checks
+evaluate([1, 1, 0, 1, 0, 0, 1, 0, 0, 0], [0.95, 0.9, 0.8, 0.7, 0.6, 0.5, 0.3, 0.2, 0.1, 0.05], 0.25)  # => {"precision": 4 / 7, "recall": 1, "f1": 8 / 11}
+evaluate([1, 0, 0, 0], [0.9, 0.5, 0.2, 0.1], 0.5)  # => {"precision": 0.5, "recall": 1, "f1": 2 / 3}
+evaluate([1, 0], [0.4, 0.3], 0.9)  # => {"precision": 0, "recall": 0, "f1": 0}
+evaluate([0, 0], [0.8, 0.1], 0.5)  # => {"precision": 0, "recall": 0, "f1": 0}
 ```
 
 # Hints
 
-- For each case, two questions decide where it goes: was it flagged, and is its label 1? You do not need the true negatives.
+- Go through `zip(labels, scores)`. For each case, two questions decide where it goes: was it flagged, and is its label 1? You do not need the true negatives.
 - Precision divides by everything you flagged. Recall divides by everything that is really positive.
-- Three divisions can hit 0. A small helper that takes the two numbers and returns 0 when the second one is 0 handles them all.
+- Three divisions can hit 0, and Python raises a `ZeroDivisionError` for each. A small helper that takes the two numbers and returns 0 when the second one is 0 handles them all.
 
 # Learn more
 

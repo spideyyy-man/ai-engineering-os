@@ -76,39 +76,38 @@ You fill in missing ages with the average age of the whole dataset. Then you spl
 
 # Exercise
 
-Write `bestEpoch(valLosses, patience)` for early stopping. Go through the validation losses in order and remember the epoch with the lowest loss so far. Only a strictly lower loss counts as an improvement. Stop once `patience` epochs in a row have brought no improvement. Return the index of the best epoch seen by then, counting from 0. The list has at least one entry.
+Write `best_epoch(val_losses, patience)` for early stopping. Go through the validation losses in order and remember the epoch with the lowest loss so far. Only a strictly lower loss counts as an improvement. Stop once `patience` epochs in a row have brought no improvement. Return the index of the best epoch seen by then, counting from 0. The list has at least one entry, and `patience` is at least 1.
 
-```js starter
-function bestEpoch(valLosses, patience) {
-  let best = 0;
-  return best;
-}
+```python starter
+def best_epoch(val_losses, patience):
+    best = 0
+    return best
 ```
 
-```js solution
-function bestEpoch(valLosses, patience) {
-  let best = 0;
-  for (let i = 1; i < valLosses.length; i++) {
-    if (valLosses[i] < valLosses[best]) best = i;
-    else if (i - best >= patience) break;
-  }
-  return best;
-}
+```python solution
+def best_epoch(val_losses, patience):
+    best = 0
+    for epoch, loss in enumerate(val_losses):
+        if loss < val_losses[best]:
+            best = epoch
+        elif epoch - best >= patience:
+            break
+    return best
 ```
 
-```js checks
-bestEpoch([0.9, 0.7, 0.6, 0.65, 0.7], 2) // => 2
-bestEpoch([0.9, 0.8, 0.85, 0.86, 0.1], 2) // => 1
-bestEpoch([0.9, 0.8, 0.85, 0.86, 0.1], 3) // => 4
-bestEpoch([0.5, 0.6], 5) // => 0
-bestEpoch([0.5, 0.5, 0.5, 0.1], 2) // => 0
+```python checks
+best_epoch([0.9, 0.7, 0.6, 0.65, 0.7], 2)  # => 2
+best_epoch([0.9, 0.8, 0.85, 0.86, 0.1], 2)  # => 1
+best_epoch([0.9, 0.8, 0.85, 0.86, 0.1], 3)  # => 4
+best_epoch([0.9, 1.0, 0.8, 0.85, 0.7], 2)  # => 4
+best_epoch([0.5, 0.5, 0.5, 0.1], 2)  # => 0
 ```
 
 # Hints
 
-- In the second check, the last loss of 0.1 is never reached. Training had already stopped.
-- For each epoch there are two cases: a new best, or one more epoch without improvement.
-- The number of epochs without improvement is the distance between the current index and the best one. Leave the loop when it reaches `patience`.
+- In the second check, the last loss of 0.1 is never reached. Training had already stopped. So `val_losses.index(min(val_losses))` is not enough.
+- Go through `enumerate(val_losses)`. For each epoch there are two cases: a new best, or one more epoch without improvement.
+- The number of epochs without improvement is the distance between the current index and the best one. It starts again from 0 at each new best. Leave the loop when it reaches `patience`.
 
 # Learn more
 
