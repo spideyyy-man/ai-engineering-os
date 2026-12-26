@@ -1,7 +1,9 @@
 import { ToolTabs } from "@/components/labs/tool-tabs";
 
 const TABS = [
-    { href: "/playground/tokenizer", name: "Tokenizer", also: "/playground" },
+    { href: "/playground", name: "All" },
+    { href: "/playground/arrays", name: "Arrays" },
+    { href: "/playground/tokenizer", name: "Tokenizer" },
     { href: "/playground/embedding", name: "Embeddings" },
     { href: "/playground/model", name: "Language model" },
 ];

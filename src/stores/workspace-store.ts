@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { PROJECT_TYPES } from "@/lib/content/types";
+import { FILE_EXAMPLES, NOTEBOOK_EXAMPLES, type NotebookExample } from "@/components/labs/starters";
+import type { ArrayView } from "@/lib/exercise";
 import type { OutputLine } from "@/lib/js-runner";
 import { migrateWorkspace } from "@/lib/migrate";
 
@@ -32,6 +34,8 @@ export interface Cell {
     language?: "python";
     source: string;
     output: OutputLine[];
+    /** The NumPy arrays in the value, to draw. */
+    arrays?: ArrayView[];
 }
 
 interface WorkspaceState {
@@ -50,54 +54,22 @@ interface WorkspaceState {
 
     cells: Cell[];
     addCell: (type: Cell["type"]) => void;
+    addExample: (example: NotebookExample) => void;
     updateCell: (id: string, patch: Partial<Cell>) => void;
     moveCell: (id: string, by: 1 | -1) => void;
     removeCell: (id: string) => void;
 }
 
-const STARTER_FILES: CodeFile[] = [
-    {
-        name: "softmax.py",
-        content: `# Turn scores into probabilities. Lower temperature = sharper.
-import math
-
-
-def softmax(scores, temperature=1.0):
-    top = max(scores)
-    exps = [math.exp((s - top) / temperature) for s in scores]
-    total = sum(exps)
-    return [round(e / total, 3) for e in exps]
-
-
-for t in (0.5, 1, 2):
-    print("temperature", t, softmax([2, 1, 0.1], t))
-`,
-    },
-    {
-        name: "gradient-descent.py",
-        content: `# Fit y = w * x + b with gradient descent.
-data = [(1, 3), (2, 5), (3, 7), (4, 9)]  # y = 2x + 1
-w = b = 0.0
-rate = 0.05
-
-for step in range(1001):
-    errors = [w * x + b - y for x, y in data]
-    if step % 250 == 0:
-        loss = sum(e**2 for e in errors) / len(data)
-        print(f"step {step}: loss {loss:.4f}, w {w:.2f}, b {b:.2f}")
-    dw = 2 * sum(e * x for e, (x, _) in zip(errors, data)) / len(data)
-    db = 2 * sum(errors) / len(data)
-    w -= rate * dw
-    b -= rate * db
-`,
-    },
+const newCells = ({ note, code }: NotebookExample, id: string): Cell[] => [
+    { id: `${id}-note`, type: "markdown", source: note, output: [] },
+    ...code.map((source, i): Cell => ({ id: `${id}-${i}`, type: "code", language: "python", source, output: [] })),
 ];
 
-const STARTER_CELLS: Cell[] = [
-    { id: "intro", type: "markdown", source: "## Cosine similarity\n\nTwo vectors that point the same way score **1**. Run the cells in order with `Shift+Enter`.", output: [] },
-    { id: "define", type: "code", language: "python", source: "import math\n\ndef dot(a, b):\n    return sum(x * y for x, y in zip(a, b))\n\ndef cosine(a, b):\n    return dot(a, b) / math.sqrt(dot(a, a) * dot(b, b))", output: [] },
-    { id: "use", type: "code", language: "python", source: "print(\"same direction:\", cosine([1, 2], [2, 4]))\ncosine([1, 0], [0, 1])", output: [] },
-];
+/* Arrays larger than this are left out of what is saved: the browser gives a site only a few megabytes. */
+const MAX_SAVED_VALUES = 600;
+
+const forSaving = (cell: Cell): Cell =>
+    (cell.arrays ?? []).reduce((sum, a) => sum + a.data.length, 0) > MAX_SAVED_VALUES ? { ...cell, arrays: undefined } : cell;
 
 /** The learner's own projects, code files and notebook, saved in this browser. */
 export const useWorkspaceStore = create<WorkspaceState>()(
@@ -109,7 +81,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 set((s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
             removeProject: (id) => set((s) => ({ projects: s.projects.filter((p) => p.id !== id) })),
 
-            files: STARTER_FILES,
+            files: FILE_EXAMPLES.slice(0, 3),
             saveFile: (name, content) =>
                 set((s) => ({
                     files: s.files.some((f) => f.name === name)
@@ -121,9 +93,10 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             drafts: {},
             saveDraft: (lessonId, code) => set((s) => ({ drafts: { ...s.drafts, [lessonId]: code } })),
 
-            cells: STARTER_CELLS,
+            cells: newCells(NOTEBOOK_EXAMPLES[0], "start"),
             addCell: (type) =>
                 set((s) => ({ cells: [...s.cells, { id: crypto.randomUUID(), type, ...(type === "code" && { language: "python" }), source: "", output: [] }] })),
+            addExample: (example) => set((s) => ({ cells: [...s.cells, ...newCells(example, crypto.randomUUID())] })),
             updateCell: (id, patch) =>
                 set((s) => ({ cells: s.cells.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
             moveCell: (id, by) =>
@@ -135,6 +108,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 }),
             removeCell: (id) => set((s) => ({ cells: s.cells.filter((c) => c.id !== id) })),
         }),
-        { name: "aios-workspace", version: 1, migrate: (saved) => migrateWorkspace(saved) as unknown as WorkspaceState }
+        { name: "aios-workspace", version: 1, partialize: (s) => ({ ...s, cells: s.cells.map(forSaving) }), migrate: (saved) => migrateWorkspace(saved) as unknown as WorkspaceState }
     )
 );

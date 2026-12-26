@@ -70,6 +70,7 @@ const SUB_PAGES: { label: string; href: string; words?: string }[] = [
     { label: "Notebook", href: "/labs/notebook", words: "python cells jupyter" },
     { label: "RAG lab", href: "/labs/rag", words: "retrieval" },
     { label: "Fine-tuning lab", href: "/labs/fine-tuning", words: "lora" },
+    { label: "Array playground", href: "/playground/arrays", words: "numpy ndarray experiment broadcasting slicing masks axes" },
     { label: "Model playground", href: "/playground/model", words: "temperature sampling top-p" },
     { label: "Embedding playground", href: "/playground/embedding", words: "vectors similarity" },
     { label: "Tokenizer", href: "/playground/tokenizer", words: "tokens bpe" },

@@ -1,31 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { CodePicture, LoraPicture, NotebookPicture, RagPicture } from "@/components/labs/pictures";
 import { PageHeader } from "@/components/layout/page-header";
+import { HubCard } from "@/components/shared/hub-card";
 import { useLearnerStore } from "@/stores/learner-store";
 
 const GROUPS = [
     {
+        title: "Write your own code",
+        about: "A blank page with Python and NumPy behind it. What you write is saved in this browser.",
+        tools: [
+            { href: "/labs/notebook", title: "Notebook", description: "Notes and Python cells that share their variables. Arrays are drawn under the cell that made them.", when: "work through an idea step by step, and keep your notes with it.", picture: <NotebookPicture /> },
+            { href: "/labs/code", title: "Code lab", description: "Whole Python files, each run from the top. Start from attention, softmax or edge detection.", when: "write something you want to run again as one piece.", picture: <CodePicture /> },
+        ],
+    },
+    {
         title: "Run an experiment",
+        about: "A real system with its settings laid out. Change one, measure, and compare with the run before.",
         tools: [
-            { href: "/labs/rag", title: "RAG lab", description: "Chunk a document, search it three ways and measure which settings find the answers." },
-            { href: "/labs/fine-tuning", title: "Fine-tuning lab", description: "Train a small network, teach it a second task with LoRA, and see what it forgets." },
-        ],
-    },
-    {
-        title: "Play with an idea",
-        tools: [
-            { href: "/playground/tokenizer", title: "Tokenizer", description: "Type a sentence and see how five tokenizers cut it up." },
-            { href: "/playground/embedding", title: "Embeddings", description: "Turn sentences into vectors, map them, and find where simple ones fail." },
-            { href: "/playground/model", title: "Language model", description: "See the next-word odds of a tiny model, and what temperature and top-p do to them." },
-        ],
-    },
-    {
-        title: "Write code",
-        tools: [
-            { href: "/labs/code", title: "Code lab", description: "Python files that run in your browser. Softmax and gradient descent are there to start from." },
-            { href: "/labs/notebook", title: "Notebook", description: "Notes and Python cells that share variables, for working through an idea step by step." },
+            { href: "/labs/rag", title: "RAG lab", description: "Cut a document into chunks, search it three ways and count how often the answer is found.", when: "see why chunk size and search method matter.", picture: <RagPicture /> },
+            { href: "/labs/fine-tuning", title: "Fine-tuning lab", description: "Train a small network, then teach it a second task in full or with LoRA.", when: "see what a model forgets when it learns.", picture: <LoraPicture /> },
         ],
     },
 ];
@@ -35,34 +30,25 @@ export default function LabsPage() {
     const recent = activities.filter((a) => a.kind === "lab").slice(-5).reverse();
 
     return (
-        <div className="max-w-3xl space-y-10">
-            <PageHeader title="Labs" description="Try things out. Everything here really computes, in your browser, with nothing to install." />
-            {GROUPS.map(({ title, tools }) => (
+        <div className="space-y-12">
+            <PageHeader hero title="Labs" description="Build and measure. Everything here really computes, in your browser, with nothing to install." />
+            {GROUPS.map(({ title, about, tools }) => (
                 <section key={title} aria-label={title}>
-                    <h2 className="text-base font-semibold text-foreground">{title}</h2>
-                    <ul className="mt-2 divide-y divide-border border-y border-border">
-                        {tools.map((tool) => (
-                            <li key={tool.href}>
-                                <Link href={tool.href} className="group flex items-center gap-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block text-base font-medium text-foreground group-hover:text-accent">{tool.title}</span>
-                                        <span className="mt-0.5 block text-base leading-relaxed text-foreground-muted">{tool.description}</span>
-                                    </span>
-                                    <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-foreground-subtle" />
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
+                    <h2 className="text-2xl font-bold tracking-tight text-foreground">{title}</h2>
+                    <p className="mt-1 max-w-[60ch] text-base text-foreground-muted">{about}</p>
+                    <div className="mt-5 grid gap-5 md:grid-cols-2">{tools.map((tool) => <HubCard key={tool.href} {...tool} />)}</div>
                 </section>
             ))}
+            <p className="text-base text-foreground-muted">
+                Want to try one line of NumPy and see it at once? The <Link href="/playground/arrays" className="text-accent underline underline-offset-4">array playground</Link> is quicker.
+            </p>
             {recent.length > 0 && (
                 <section aria-label="Recently used">
-                    <h2 className="text-base font-semibold text-foreground">Recently used</h2>
-                    <ul className="mt-2 space-y-2 text-sm">
+                    <h2 className="text-lg font-semibold text-foreground">Recently used</h2>
+                    <ul className="mt-2 flex flex-wrap gap-x-8 gap-y-2 text-base">
                         {recent.map((a) => (
-                            <li key={a.at} className="flex justify-between gap-4">
-                                <span className="text-foreground">{a.label}</span>
-                                <span className="text-foreground-muted">{new Date(a.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                            <li key={a.at}>
+                                <span className="text-foreground">{a.label}</span> <span className="text-foreground-muted">{new Date(a.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
                             </li>
                         ))}
                     </ul>
