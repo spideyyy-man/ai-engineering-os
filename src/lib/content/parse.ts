@@ -20,7 +20,7 @@ export const slugify = (title: string) =>
 const list = (value: string) => value.split(",").map((v) => v.trim()).filter(Boolean);
 
 /** Splits at headings of one level, ignoring `#` lines inside code fences. */
-function split(text: string, marker: "#" | "##") {
+export function split(text: string, marker: "#" | "##") {
     const parts: { heading: string; text: string }[] = [{ heading: "", text: "" }];
     let fence: string | null = null;
     for (const line of text.split("\n")) {

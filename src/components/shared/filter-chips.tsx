@@ -8,7 +8,7 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
     onChange: (value: T) => void;
 }) {
     return (
-        <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={label} className="flex flex-wrap gap-2 sm:gap-1.5">
             {options.map((option) => (
                 <button
                     key={option}
@@ -16,9 +16,9 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
                     aria-pressed={option === value}
                     onClick={() => onChange(option)}
                     className={cn(
-                        "cursor-pointer rounded-[var(--radius-full)] border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "min-h-11 cursor-pointer rounded-[var(--radius-full)] border px-3.5 text-sm transition-colors sm:min-h-8 sm:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         option === value
-                            ? "border-accent bg-accent/10 text-accent"
+                            ? "border-accent bg-accent/10 font-medium text-accent"
                             : "border-border text-foreground-muted hover:border-border-hover hover:bg-surface-hover"
                     )}
                 >
