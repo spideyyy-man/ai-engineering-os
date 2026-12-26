@@ -99,34 +99,51 @@ A layer computes w * x, and the input x happens to be 0 for this example. What d
 
 # Exercise
 
-For `loss = (w * x + b - y)^2`, write `gradients(w, b, x, y)`. It returns `[dw, db]`, the derivatives of the loss for `w` and for `b`, as exact numbers. Use the chain rule, not a nudge.
+Take the two-layer network from the lesson and add a bias to its first layer:
 
-```js starter
-function gradients(w, b, x, y) {
-  const error = w * x + b - y;
-  return [0, 0];
-}
+- `h = relu(w1 * x + b)`
+- `loss = (w2 * h - y) ** 2`
+
+Write `gradients(w1, b, w2, x, y)`. It returns the derivatives of the loss for `w1`, `b` and `w2`, in this order, as a tuple. Use the chain rule, not a nudge. The slope of ReLU is 1 above 0, and 0 otherwise.
+
+```python starter
+def gradients(w1, b, w2, x, y):
+    # Forward
+    before_relu = w1 * x + b
+    h = max(0, before_relu)
+    error = w2 * h - y
+
+    # Backward, from the error to the inputs
+    return 0, 0, 0
 ```
 
-```js solution
-function gradients(w, b, x, y) {
-  const error = w * x + b - y;
-  const dError = 2 * error;
-  return [dError * x, dError];
-}
+```python solution
+def gradients(w1, b, w2, x, y):
+    # Forward
+    before_relu = w1 * x + b
+    h = max(0, before_relu)
+    error = w2 * h - y
+
+    # Backward, from the error to the inputs
+    d_error = 2 * error
+    d_w2 = d_error * h
+    d_h = d_error * w2
+    d_before_relu = d_h if before_relu > 0 else 0
+    return d_before_relu * x, d_before_relu, d_w2
 ```
 
-```js checks
-gradients(2, 0, 3, 5) // => [6,2]
-gradients(1, 1, 2, 3) // => [0,0]
-gradients(1, 0, 2, 5) // => [-12,-6]
+```python checks
+gradients(1.5, 0, 2, 2, 5)  # => (8, 4, 6)
+gradients(1, 1, 2, 2, 4)  # => (16, 8, 12)
+gradients(1, 0, -1, 2, 1)  # => (12, 6, -12)
+gradients(-1.5, 0, 2, 2, 5)  # => (0, 0, 0)
 ```
 
 # Hints
 
-- Both gradients start with the same factor: the derivative of the loss for the error.
-- How much does the error change when `w` goes up by 1? And when `b` goes up by 1?
-- The answers are `x` and 1. Multiply each one by twice the error.
+- Follow the table in the lesson from top to bottom. The first check is the same example, so you can compare every step.
+- All three gradients share a factor: the derivative of the loss for the error, which is twice the error. For `w2`, multiply it by `h`.
+- To reach the first layer, multiply by `w2` and then by the slope of ReLU. How much does `w1 * x + b` change when `w1` goes up by 1? And when `b` goes up by 1?
 
 # Learn more
 

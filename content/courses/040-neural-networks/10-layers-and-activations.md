@@ -102,31 +102,34 @@ Your model predicts tomorrow's temperature in °C. After training, it never pred
 
 # Exercise
 
-Write `dense(x, W, b)` for one input vector. It returns the list `relu(x @ W + b)`. `W` has one row per input and one column per output, so `W[i][j]` connects input `i` to output `j`. `b` has one entry per output.
+Write `dense(x, W, b)` for one input vector. It returns the list `relu(x @ W + b)`. `W` has one row per input and one column per output, so `W[i][j]` connects input `i` to output `j`. `b` has one entry per output. The last check stacks two of your layers into the switch network from the lesson.
 
-```js starter
-function dense(x, W, b) {
-  // One output for each entry of b
-}
+```python starter
+def dense(x, W, b):
+    # One output for each entry of b
+    ...
 ```
 
-```js solution
-function dense(x, W, b) {
-  return b.map((bias, j) => Math.max(0, x.reduce((sum, value, i) => sum + value * W[i][j], bias)));
-}
+```python solution
+from math import sumprod
+
+
+def dense(x, W, b):
+    return [max(0, sumprod(x, weights) + bias) for weights, bias in zip(zip(*W), b)]
 ```
 
-```js checks
-dense([1, 2], [[1, 0], [0, 1]], [0, 0]) // => [1,2]
-dense([1, 2], [[1, -1], [1, -1]], [0.5, 0]) // => [3.5,0]
-dense([2], [[1, 2, 3]], [0, 0, -10]) // => [2,4,0]
+```python checks
+dense([1, 2], [[1, 3], [2, 4]], [0, 0])  # => [5, 11]
+dense([1, 2], [[1, -1], [1, -1]], [0.5, 0])  # => [3.5, 0]
+dense([2], [[1, 2, 3]], [0, 0, -10])  # => [2, 4, 0]
+[dense(dense(x, [[1, 1], [1, 1]], [0, -1]), [[1], [-2]], [0]) for x in ([0, 0], [1, 0], [0, 1], [1, 1])]  # => [[0], [1], [1], [0]]
 ```
 
 # Hints
 
 - Work out one output at a time. How many outputs are there?
-- For output `j`, start with `b[j]` and add `x[i] * W[i][j]` for every input `i`.
-- Apply `Math.max(0, …)` once per output, after the sum is complete.
+- Output `j` needs column `j` of `W`, not row `j`. `zip(*W)` gives you the columns.
+- For each column, multiply it with `x` position by position, add up the results and add the bias. Apply `max(0, ...)` once per output, after the sum is complete.
 
 # Learn more
 

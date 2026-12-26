@@ -91,39 +91,37 @@ You train with mini-batches. The loss of batch 501 is higher than that of batch 
 
 # Exercise
 
-Write `fit(xs, ys, learningRate, steps)`. It fits `y = w * x` by gradient descent on the mean squared error, starting from `w = 0`. Use all the data in every step. The gradient is the mean of `2 * (w * x - y) * x` over all pairs. Return `w` after `steps` updates, without rounding.
+Write `fit(xs, ys, learning_rate, steps)`. It fits `y = w * x` by gradient descent on the mean squared error, starting from `w = 0`. Use all the data in every step. The gradient is the mean of `2 * (w * x - y) * x` over all pairs. Return `w` after `steps` updates, without rounding.
 
-```js starter
-function fit(xs, ys, learningRate, steps) {
-  let w = 0;
-  // Repeat: work out the gradient, then step the other way
-  return w;
-}
+```python starter
+def fit(xs, ys, learning_rate, steps):
+    w = 0.0
+    # Repeat: work out the gradient, then step the other way
+    return w
 ```
 
-```js solution
-function fit(xs, ys, learningRate, steps) {
-  let w = 0;
-  for (let step = 0; step < steps; step++) {
-    const gradient = xs.reduce((sum, x, i) => sum + 2 * (w * x - ys[i]) * x, 0) / xs.length;
-    w -= learningRate * gradient;
-  }
-  return w;
-}
+```python solution
+def fit(xs, ys, learning_rate, steps):
+    w = 0.0
+    for _ in range(steps):
+        gradient = sum(2 * (w * x - y) * x for x, y in zip(xs, ys)) / len(xs)
+        w -= learning_rate * gradient
+    return w
 ```
 
-```js checks
-fit([1], [1], 0.25, 1) // => 0.5
-fit([1], [1], 0.25, 2) // => 0.75
-Number(fit([1, 2, 3], [2, 4, 6], 0.05, 200).toFixed(3)) // => 2
-Math.abs(fit([1, 2, 3], [2, 4, 6], 0.5, 50)) > 1000 // => true
+```python checks
+fit([1], [1], 0.25, 1)  # => 0.5
+fit([1], [1], 0.25, 2)  # => 0.75
+fit([1, 3], [1, 3], 0.05, 1)  # => 0.5
+round(fit([1, 2, 3], [2, 4, 6], 0.05, 200), 3)  # => 2
+abs(fit([1, 2, 3], [2, 4, 6], 0.5, 50)) > 1000  # => True
 ```
 
 # Hints
 
-- You need two loops: one over the steps, and inside it one over the data.
-- Set the sum for the gradient back to 0 at the start of each step. Change `w` only after you have gone through all the data.
-- Divide the sum by the number of examples, then subtract the learning rate times the result from `w`.
+- Loop over the steps with `for _ in range(steps)`. Inside each step, go through all pairs with `zip(xs, ys)`.
+- Work out the whole gradient before you change `w`. If you change `w` after each pair, you take several steps instead of one.
+- Divide the sum by the number of examples, then subtract the learning rate times the result from `w`. The third check fails if you forget to divide.
 
 # Learn more
 

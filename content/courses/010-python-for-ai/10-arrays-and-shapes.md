@@ -6,16 +6,7 @@ keywords: numpy ndarray axis dimension reshape transpose tensor batch
 
 You pass a model the right numbers in the wrong arrangement. If you are lucky, you get an error. If you are not, you get a wrong answer and no error at all. This lesson gives you the habit that catches both: know the **shape** of every array.
 
-> [!NOTE]
-> You need basic Python: variables, lists, loops and functions. The lessons show Python, because AI work is done in Python. The exercises use JavaScript, because it runs in your browser with nothing to install. The next lesson sets up Python on your own computer. The table below covers what you need for the first one.
-
-| Python | JavaScript |
-|---|---|
-| `len(x)` | `x.length` |
-| `[a] + rest` | `[a, ...rest]` |
-| `isinstance(x, list)` | `Array.isArray(x)` |
-| `a if test else b` | `test ? a : b` |
-| `def f(x): return x + 1` | `function f(x) { return x + 1; }` |
+The exercises run Python in your browser, with nothing to install. You need the basics: variables, lists, loops and functions. NumPy itself does not run there. To try the NumPy examples, you need the setup from the next lesson.
 
 ## What a shape tells you
 
@@ -112,35 +103,37 @@ images has shape (10, 3, 224, 224): batch, colour, height, width. A library want
 
 # Exercise
 
-Write `shape(x)`. It returns the shape of a nested array as a list, like `x.shape` in NumPy. A plain number has the shape `[]`, and an empty array has the shape `[0]`. Assume every row has the same length.
+Write `shape(x)`. It returns the shape of a nested list as a tuple, like `x.shape` in NumPy. A plain number has the shape `()`, and an empty list has the shape `(0,)`. Assume every row has the same length.
 
-```js starter
-function shape(x) {
-  // A plain number has shape []
-}
+```python starter
+def shape(x):
+    # A plain number has no axes
+    ...
 ```
 
-```js solution
-function shape(x) {
-  if (!Array.isArray(x)) return [];
-  if (x.length === 0) return [0];
-  return [x.length, ...shape(x[0])];
-}
+```python solution
+def shape(x):
+    if not isinstance(x, list):
+        return ()
+    if not x:
+        return (0,)
+    return (len(x), *shape(x[0]))
 ```
 
-```js checks
-shape(5) // => []
-shape([1, 2, 3]) // => [3]
-shape([[1, 2, 3], [4, 5, 6]]) // => [2,3]
-shape([[[1], [2]], [[3], [4]], [[5], [6]]]) // => [3,2,1]
-shape([]) // => [0]
+```python checks
+shape(5)  # => ()
+shape([1, 2, 3])  # => (3,)
+shape([[1, 2, 3], [4, 5, 6]])  # => (2, 3)
+shape([[[1], [2]], [[3], [4]], [[5], [6]]])  # => (3, 2, 1)
+shape([[], []])  # => (2, 0)
+shape(0)  # => ()
 ```
 
 # Hints
 
-- The first size is easy: it is the length of the outer array. What is left to find?
-- The remaining sizes are the shape of one row, and every row has the same shape. So look at the first row only.
-- Let the function call itself on `x[0]`. It stops when it reaches something that is not an array.
+- The first size is easy: it is the length of the outer list. What is left to find?
+- The remaining sizes are the shape of one row, and every row has the same shape. So look at the first row only. An empty list has no first row, so handle it before.
+- Let the function call itself on `x[0]`. It stops when `isinstance(x, list)` is false. A tuple with one item needs a comma: `(3,)` is a tuple, but `(3)` is just the number 3.
 
 # Learn more
 

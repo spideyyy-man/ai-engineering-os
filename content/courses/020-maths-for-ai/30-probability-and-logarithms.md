@@ -91,33 +91,38 @@ A model has learned nothing: it gives each of its 50,000 tokens the same probabi
 
 # Exercise
 
-Write `perplexity(probabilities)`: `exp` of the average of `-log(p)`. The list has at least one entry, and every probability is above 0. It must also work for long texts, where the product of all probabilities is too small to store.
+Write `perplexity(probabilities)`: `exp` of the average of `-log(p)`. The list has at least one entry, and every probability is above 0. It must also work for long texts, where the product of all probabilities is too small to store. Do not round.
 
-```js starter
-function perplexity(probabilities) {
-  // Multiplying 2,000 probabilities gives 0, so add logarithms
-}
+```python starter
+import math
+
+
+def perplexity(probabilities):
+    # Multiplying 2,000 probabilities gives 0, so add logarithms
+    ...
 ```
 
-```js solution
-function perplexity(probabilities) {
-  const total = probabilities.reduce((sum, p) => sum - Math.log(p), 0);
-  return Math.exp(total / probabilities.length);
-}
+```python solution
+import math
+from statistics import fmean
+
+
+def perplexity(probabilities):
+    return math.exp(fmean(-math.log(p) for p in probabilities))
 ```
 
-```js checks
-perplexity([0.5, 0.5]) // => 2
-perplexity([1, 1, 1]) // => 1
-perplexity([0.25, 0.25, 0.25]) // => 4
-perplexity(Array(2000).fill(0.1)) // => 10
+```python checks
+perplexity([0.5, 0.5])  # => 2
+perplexity([1, 1, 1])  # => 1
+round(perplexity([0.5, 0.25, 0.5, 0.1]), 2)  # => 3.56
+perplexity([0.1] * 2000)  # => 10
 ```
 
 # Hints
 
 - Follow the three steps of the worked example: surprises, average, `exp`.
-- In JavaScript, the natural logarithm is `Math.log`, and its reverse is `Math.exp`.
-- Keep a running total and subtract `Math.log(p)` for each probability. Divide by the number of tokens before you apply `Math.exp`.
+- In Python, `math.log` with one argument is the natural logarithm, and its reverse is `math.exp`. `math.log2` and `math.log10` use other bases and do not go with `exp`.
+- Add up `-math.log(p)` for all probabilities and divide by how many there are. `statistics.fmean` does both. Apply `math.exp` last, to the average.
 
 # Learn more
 

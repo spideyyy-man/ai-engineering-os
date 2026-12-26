@@ -6,7 +6,7 @@ keywords: install uv pip venv virtual environment requirements.txt lockfile note
 
 You follow a tutorial, install a package, and it works. Two weeks later you install something for another project, and the first one breaks. Or your code runs on your laptop and fails on your colleague's. Both problems come from the same habit: one big pile of packages for everything.
 
-The exercises in this app run in your browser, so you can finish the course without this setup. You need it to run the Python examples, and for every project of your own.
+The exercises in this app run Python in your browser, so you can do all of them without this setup. Only Python's standard library is available there. You need your own setup to run the NumPy examples, and for every project of your own.
 
 ## One project, one environment
 
@@ -136,41 +136,45 @@ Run the script with `uv run --env-file .env call.py`. Then add a line with `.env
 
 # Exercise
 
-A colleague sends you a `requirements.txt` and you want to know which packages are not pinned. Write `unpinned(text)`. It returns the names of all packages without an exact version, in the order of the file.
+A colleague sends you a `requirements.txt` and you want to know which packages are not pinned. Write `unpinned(text)`. It returns a list with the names of all packages without an exact version, in the order of the file.
 
 - `numpy==2.3.0` is pinned. `numpy`, `numpy>=2.0` and `numpy~=2.0` are not.
 - Skip empty lines and lines that start with `#`. Lines may have spaces at both ends.
 - A name contains only letters, digits, `-`, `_` and `.`. It may be followed directly by the version, or by spaces first.
+- A line may end with a condition after a `;`, such as `tomli>=2.0; python_version == '3.10'`. It says when the package is needed, not which version, so ignore it.
 
-```js starter
-function unpinned(text) {
-  const lines = text.split("\n");
-  return lines;
-}
+```python starter
+def unpinned(text):
+    return text.splitlines()
 ```
 
-```js solution
-function unpinned(text) {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#") && !line.includes("=="))
-    .map((line) => line.match(/^[\w.-]+/)[0]);
-}
+```python solution
+import re
+
+
+def unpinned(text):
+    names = []
+    for line in text.splitlines():
+        requirement = line.split(";")[0].strip()
+        if not requirement or requirement.startswith("#") or "==" in requirement:
+            continue
+        names.append(re.match(r"[\w.-]+", requirement).group())
+    return names
 ```
 
-```js checks
-unpinned("numpy==2.3.0\npandas") // => ["pandas"]
-unpinned("numpy>=2.0\ntorch~=2.5\nscikit-learn==1.7.0") // => ["numpy","torch"]
-unpinned("# tools\n\n  requests >= 2.0  \n") // => ["requests"]
-unpinned("numpy==2.3.0") // => []
+```python checks
+unpinned("numpy==2.3.0\npandas")  # => ["pandas"]
+unpinned("numpy>=2.0\ntorch~=2.5\nscikit-learn==1.7.0")  # => ["numpy", "torch"]
+unpinned("# tools\n\n  requests >= 2.0  \n")  # => ["requests"]
+unpinned("tomli>=2.0; python_version == '3.10'")  # => ["tomli"]
+unpinned("numpy==2.3.0")  # => []
 ```
 
 # Hints
 
 - Work in three steps: clean each line, drop the lines you do not need, and cut what is left down to the name.
-- `trim()` removes the spaces at both ends. After that, an empty line is `""`. Only `==` means pinned.
-- For the name, take the characters from the start of the line for as long as they are allowed in a name. A regular expression with `match` can do that.
+- `line.split(";")[0]` drops the condition, and `strip()` removes the spaces at both ends. After that, an empty line is `""`. Only `==` means pinned.
+- For the name, take the characters from the start of the line for as long as they are allowed in a name. `re.match(r"[\w.-]+", line).group()` does that.
 
 # Learn more
 

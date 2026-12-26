@@ -80,33 +80,40 @@ He et al. (2015) found that a plain network with 56 layers had a higher error th
 
 # Exercise
 
-Write `clip(gradient, maxNorm)` for a gradient given as a list of numbers. If the length of the gradient (the square root of the sum of squares) is more than `maxNorm`, scale it down to exactly that length and keep its direction. Otherwise return it unchanged. A gradient of zeros must stay zeros. Do not round.
+Write `clip(gradient, max_norm)` for a gradient given as a list of numbers. If the length of the gradient (the square root of the sum of squares) is more than `max_norm`, return a list scaled down to exactly that length, with the same direction. Otherwise return the same numbers. A gradient of zeros must stay zeros. Do not round, and do not change the list you were given.
 
-```js starter
-function clip(gradient, maxNorm) {
-  return gradient;
-}
+```python starter
+import math
+
+
+def clip(gradient, max_norm):
+    return gradient
 ```
 
-```js solution
-function clip(gradient, maxNorm) {
-  const norm = Math.hypot(...gradient);
-  return norm > maxNorm ? gradient.map((g) => (g * maxNorm) / norm) : gradient;
-}
+```python solution
+import math
+
+
+def clip(gradient, max_norm):
+    norm = math.hypot(*gradient)
+    if norm <= max_norm:
+        return gradient
+    return [g * max_norm / norm for g in gradient]
 ```
 
-```js checks
-clip([3, 4], 1) // => [0.6,0.8]
-clip([3, 4], 10) // => [3,4]
-clip([0, 0], 1) // => [0,0]
-clip([-6, 8], 5) // => [-3,4]
+```python checks
+clip([3, 4], 1)  # => [0.6, 0.8]
+clip([3, 4], 10)  # => [3, 4]
+clip([0, 0], 1)  # => [0, 0]
+clip([-6, 8], 5)  # => [-3, 4]
+(lambda gradient: (clip(gradient, 5), gradient))([30, 40])  # => ([3, 4], [30, 40])
 ```
 
 # Hints
 
-- Compute the length once, for the whole list. `Math.hypot(...list)` does this.
+- Compute the length once, for the whole list. `math.hypot(*gradient)` does this for any number of entries.
 - To give a vector a new length without turning it, multiply every number by the same factor.
-- The factor is the wanted length divided by the current length. Use it only when the current length is above the limit, which also avoids dividing by 0.
+- The factor is the wanted length divided by the current length. Use it only when the current length is above the limit. That also avoids a `ZeroDivisionError` for a gradient of zeros.
 
 # Learn more
 

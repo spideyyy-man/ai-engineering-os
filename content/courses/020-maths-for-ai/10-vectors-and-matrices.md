@@ -79,33 +79,37 @@ inputs has shape (100, 768) and you want 10 scores for each input. Which weights
 
 # Exercise
 
-Write `matmul(a, b)` for two matrices given as arrays of rows. Return `null` if the inner sizes do not match.
+Write `matmul(a, b)` for two matrices given as lists of rows. It returns the product `a @ b` as a list of rows. Return `None` if the inner sizes do not match. Both matrices have at least one row and one column.
 
-```js starter
-function matmul(a, b) {
-  // Each result is a row of a, times a column of b
-}
+```python starter
+def matmul(a, b):
+    # Each result is a row of a, times a column of b
+    ...
 ```
 
-```js solution
-function matmul(a, b) {
-  if (a[0].length !== b.length) return null;
-  return a.map((row) => b[0].map((_, col) => row.reduce((sum, x, i) => sum + x * b[i][col], 0)));
-}
+```python solution
+from math import sumprod
+
+
+def matmul(a, b):
+    if len(a[0]) != len(b):
+        return None
+    columns = list(zip(*b))
+    return [[sumprod(row, column) for column in columns] for row in a]
 ```
 
-```js checks
-matmul([[1, 2], [3, 4], [5, 6]], [[10], [1]]) // => [[12],[34],[56]]
-matmul([[1, 0], [0, 1]], [[5, 6], [7, 8]]) // => [[5,6],[7,8]]
-matmul([[1, 2, 3]], [[4], [5], [6]]) // => [[32]]
-matmul([[1, 2]], [[1, 2]]) // => null
+```python checks
+matmul([[1, 2], [3, 4], [5, 6]], [[10], [1]])  # => [[12], [34], [56]]
+matmul([[1, 2], [3, 4], [5, 6]], [[1, 0, 2], [0, 1, 3]])  # => [[1, 2, 8], [3, 4, 18], [5, 6, 28]]
+matmul([[1, 2, 3]], [[4], [5], [6]])  # => [[32]]
+matmul([[1, 2]], [[1, 2]])  # => None
 ```
 
 # Hints
 
-- Check the sizes first: the length of a row in `a` must equal the number of rows in `b`.
-- The result has one row for each row of `a`, and one column for each column of `b`.
-- For one position, go along the row of `a` and down the column of `b` together. The numbers of that column are `b[0][col]`, `b[1][col]` and so on.
+- Check the sizes first: the length of a row in `a` must equal the number of rows in `b`. Without this check, `zip` cuts the longer list short and you get a wrong answer without an error.
+- The result has one row for each row of `a`, and one column for each column of `b`. `zip(*b)` gives you the columns of `b`.
+- `zip(*b)` can be read only once, and you need the columns again for every row of `a`. Turn it into a list first. The dot product is `sum(x * y for x, y in zip(row, column))`, or `math.sumprod(row, column)`.
 
 # Learn more
 
