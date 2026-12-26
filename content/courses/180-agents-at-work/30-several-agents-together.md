@@ -1,8 +1,10 @@
 ---
 title: Several agents together
-minutes: 13
+minutes: 9
 keywords: multi-agent orchestrator worker subagent sub-agent delegation handover handoff parallel agents swarm team cost
 ---
+
+One agent that reads fifty documents fills its context with details and loses track of the goal. Splitting the work can help, but it adds cost and new ways to fail.
 
 In a **multi-agent system**, several agents work on one job, each with its own context. The most common form has an **orchestrator**, which splits the job, and **workers**, which each do one part and report back. The orchestrator then checks and combines the results.
 
@@ -24,7 +26,24 @@ A worker knows only what you send it. Include:
 - the **result** you expect, and its form
 - when to **stop**
 
-Ask workers to report sources and what they could not find.
+Ask workers to report sources and what they could not find. A complete order can be short:
+
+```text
+Goal: find the yearly price of Supplier B for 20 users.
+We use it to choose between 5 suppliers. Others cover A, C, D and E.
+Use only the supplier's own website. Prices in euros, without tax.
+Return: price, plan name, link, date you looked.
+If the price is not public, say so. Stop after 10 pages.
+```
+
+```check
+A worker answers "Supplier B is the cheapest". You asked it to "look into Supplier B". What was the main gap in the order?
+- [x] It did not say what to return, or that others cover the rest
+- [ ] It did not say that the answer must be correct
+- [ ] It did not name a larger model for the worker
+- [ ] It did not include the full history of the main agent
+> The worker compared suppliers it had not studied and gave no price or source. A clear scope and result form prevent both. The full history would fill the worker's context, which is what you wanted to avoid.
+```
 
 Reading in parallel is fairly safe. Writing in parallel is not: two workers can make choices that do not fit together. Let one agent do the writing, or give each worker its own files.
 
@@ -44,6 +63,15 @@ You compare 5 suppliers. The numbers are invented, at 3 dollars per million toke
 
 The team is more than twice as fast and costs almost three times as much. If each worker is right 95% of the time, all five are right in only 0.95^5 = **77%** of runs. So the orchestrator must check.
 
+```check
+You now compare 10 suppliers with 10 workers. The orchestrator's work and the time of the slowest worker stay the same. What happens to the team's time and tokens?
+- [ ] Both double
+- [ ] The time doubles and the tokens stay the same
+- [x] The time stays the same and the tokens almost double
+- [ ] Both stay the same
+> Workers run at the same time, so the slowest one sets the time: still 4.5 minutes. The tokens rise from 170,000 to 320,000. One agent alone would now need 20 minutes and 120,000 tokens.
+```
+
 ## Common mistakes
 
 - Copying a company, with a planner, a coder and a tester. Every handover loses information.
@@ -56,9 +84,15 @@ The team is more than twice as fast and costs almost three times as much. If eac
 
 **Teams fail in their own ways.** Cemri et al. (2025) studied more than 1,600 runs from 7 multi-agent frameworks. They found 14 kinds of failure in three groups: poor system design, agents misunderstanding each other, and weak checking.
 
+# Objectives
+
+- decide whether a job suits one agent or several
+- write an order that a worker can follow without asking
+- estimate the time and the token cost of a team
+
 # Exercise
 
-Write `conflicts(tasks)`. Before workers start in parallel, find the files that more than one of them wants to write. Each task has a `worker` name and a list `writes` without repeats. Return those file names once each, in alphabetical order.
+Write `conflicts(tasks)`. Before workers start in parallel, find the files that more than one of them wants to write. Worker names are unique. Each task has a `worker` name and a list `writes` without repeats. Return those file names once each, in alphabetical order.
 
 ```js starter
 function conflicts(tasks) {
@@ -83,6 +117,12 @@ conflicts([{ worker: "a", writes: ["style.css", "cart.js"] }, { worker: "b", wri
 conflicts([{ worker: "a", writes: ["notes.md"] }, { worker: "b", writes: ["notes.md"] }, { worker: "c", writes: ["notes.md"] }]) // => ["notes.md"]
 conflicts([{ worker: "a", writes: [] }, { worker: "b", writes: [] }]) // => []
 ```
+
+# Hints
+
+- Read all tasks before you decide. A file is a conflict only when you have seen it twice.
+- Use a `Map` from file name to the number of tasks that write it.
+- Keep the names whose count is above 1, then sort them.
 
 # Learn more
 

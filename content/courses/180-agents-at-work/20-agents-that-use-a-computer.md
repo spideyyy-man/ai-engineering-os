@@ -1,17 +1,33 @@
 ---
 title: Agents that use a computer
-minutes: 12
+minutes: 9
 keywords: computer use browser agent GUI screenshot accessibility tree DOM click OSWorld WebArena sandbox virtual machine RPA
 ---
 
-Some software has no API. A **computer-use agent** works with the screen instead: it looks, chooses a click or some typing, and looks again.
+Some software has no API, so a program cannot ask it for data directly. A **computer-use agent** works with the screen instead: it looks, chooses a click or some typing, and looks again. This opens almost any program to an agent, but every click is one more thing that can go wrong.
 
 ## Two ways to see
 
-- **Screenshots.** The model sees an image and answers with a position, such as "click at 640, 410". This works with almost any program. But small icons get lost, and a button can move before the click arrives.
-- **Page structure.** Browsers build an **accessibility tree** for screen readers. It lists each element with its role, name and state, such as `button "Continue"`. The agent can choose an element instead of guessing a position. This fails when the page is badly built, for example when a button is only coloured text.
+**Screenshots.** The model sees an image and answers with a position, such as "click at 640, 410".
+
+**Page structure.** Browsers build an **accessibility tree** for screen readers. It lists each element with its role, name and state, such as `button "Continue"`. The agent can choose an element instead of guessing a position.
+
+| | Screenshots | Page structure |
+|---|---|---|
+| Works with | Almost any program | Mostly web pages |
+| Weak point | Small icons, and buttons that move before the click | Badly built pages |
+| Size of the input | An image at each step | Text, which can be very long on a large page |
 
 Many agents mix both: the tree to act, and a screenshot to check.
+
+```check
+On a web page, "Buy" is plain coloured text that reacts to clicks. The agent uses only the accessibility tree and looks for a button called "Buy". What happens?
+- [ ] It clicks the right place, because the text is in the tree
+- [x] It finds no such button, so it needs a screenshot
+- [ ] It finds two buttons and must choose
+- [ ] The browser turns the text into a button
+> The tree shows the role that the page declares. This element was never declared as a button. The same mistake shuts out people who use a screen reader, so the best fix is in the page.
+```
 
 ## Use the screen last
 
@@ -31,31 +47,58 @@ An agent must copy an invoice into an old program. That takes 30 steps, and each
 - At 99% for each step: 0.99^30 = **74%**.
 - If an API does most of the work and 5 screen steps remain: 0.98^5 = **90%**.
 
+```check
+You can improve this 30-step agent in one of two ways. Which one gives the higher success rate?
+- [ ] Keep 30 steps and raise each step from 98% to 99%
+- [ ] Both give the same result
+- [ ] Neither changes the result much
+- [x] Keep 98% and cut the task to 10 steps
+> 0.99^30 is 74%, but 0.98^10 is 82%. Removing steps is often easier than making each one more reliable.
+```
+
 Checking helps too. Suppose the agent notices every failed step and can safely try it once more. A step then fails only if both tries fail: 0.02 x 0.02 = 0.0004. Thirty steps succeed in 0.9996^30 = **99%** of runs. Real checks miss some errors, so expect less.
 
 ## A safe environment
 
 - Run the agent in a **virtual machine or container**, not on your own desktop.
 - Use a separate account with few rights, and test data while you develop.
-- Allow only the websites it needs. Text on a page can contain instructions for the agent.
+- Allow only the websites it needs.
 - Let a person confirm payments, messages, deletions and legal terms.
 - Set a limit on steps and time.
+
+> [!WARNING]
+> Text on a page can contain instructions written for the agent. Treat every page as untrusted, also one that you visit every day.
 
 ## Common mistakes
 
 - Clicking on without checking the screen. One missed click makes later steps wrong.
-- Retrying an action that may have worked. "Pay" pressed twice can pay twice, so check first.
+- Retrying an action that may have worked. "Pay" pressed twice can pay twice, so check first:
+
+```python
+click("Pay")
+if not page_shows("Payment received"):
+    status = look_up_payment(order_id)  # look before you repeat
+    if status == "not found":
+        click("Pay")
+```
+
 - Measuring only success. Time and cost matter as well.
 
 ## What the research shows
 
 **APIs help, and mixing helps more.** Song et al. (2024) compared agents on the WebArena websites. Browsing alone solved **14.8%** of tasks, APIs alone **29.2%**, and both together **38.9%**. The gain depended on how good each site's API was.
 
-**Long tasks remain hard.** In the first OSWorld paper (2024), the best agent solved 12% of desktop tasks and people solved 72%. Agents have improved a lot since, so the authors built OSWorld 2.0 (2026) with work that takes a person about 1.6 hours. The best agent in that paper finished **20.6%** of the tasks. Typical problems were losing track of rules, guessing instead of asking, and not checking the result.
+**Long tasks remain hard.** In the first OSWorld paper (2024), the best agent solved 12% of desktop tasks and people solved 72%. Agents have improved a lot since, so the authors built OSWorld 2.0 (2026) with work that takes a person about 1.6 hours. The best agent in that paper finished **20.6%** of the tasks. Later systems score higher, so look at a current leaderboard for today's numbers. Typical problems in the paper were losing track of rules, guessing instead of asking, and not checking the result.
+
+# Objectives
+
+- choose between an API, the page structure and screenshots
+- compute how often a task with many steps succeeds
+- design a retry that cannot do the same action twice
 
 # Exercise
 
-Write `findElement(node, role, name)`. It searches an accessibility tree. Each node has `id`, `role` and `name`, and may have a list of `children`. Return the `id` of the element with that role and name. Return `null` if there is no match or more than one, because the agent must not guess.
+Write `findElement(node, role, name)`. It searches an accessibility tree. Each node has `id`, `role` and `name`, and may have a list of `children`, at any depth. Role and name must match exactly. Return the `id` of the element with that role and name. Return `null` if there is no match or more than one, because the agent must not guess.
 
 ```js starter
 function findElement(node, role, name) {
@@ -82,6 +125,12 @@ findElement({ id: 1, role: "page", name: "Seats", children: [{ id: 2, role: "tex
 findElement({ id: 1, role: "page", name: "Files", children: [{ id: 2, role: "button", name: "Delete" }, { id: 3, role: "button", name: "Delete" }] }, "button", "Delete") // => null
 findElement({ id: 7, role: "button", name: "Save" }, "button", "Save") // => 7
 ```
+
+# Hints
+
+- Collect every match first, and decide at the end. If you return at the first match, you cannot notice a second one.
+- Write an inner function that looks at one node and then calls itself for each child. Some nodes have no `children`, so use `n.children ?? []`.
+- Push the `id` of each match into a list. Return the only entry if the list has length 1, and `null` otherwise.
 
 # Learn more
 
