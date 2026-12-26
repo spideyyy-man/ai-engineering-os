@@ -8,7 +8,7 @@ const COLORS: Record<OutputLine["level"], string> = {
     result: "text-accent",
 };
 
-/** Lines printed by a JsRunner run. */
+/** What a run of JsRunner or PythonRunner gives. */
 export function CodeOutput({ lines }: { lines: OutputLine[] }) {
     return (
         <div className="overflow-x-auto font-mono text-xs leading-relaxed">

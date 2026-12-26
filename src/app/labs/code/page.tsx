@@ -7,6 +7,7 @@ import { CodeOutput } from "@/components/shared/code-output";
 import { CodeEditor } from "@/components/shared/lazy-code-editor";
 import { Button } from "@/components/ui/button";
 import { JsRunner, type OutputLine } from "@/lib/js-runner";
+import { PythonRunner } from "@/lib/python-runner";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
@@ -20,15 +21,24 @@ interface Result {
     failed: boolean;
 }
 
+/* Files from before the lab used Python end in .js. */
+const isJs = (name: string) => name.endsWith(".js");
+
 export default function CodeLabPage() {
     const { files, saveFile, removeFile } = useWorkspaceStore();
     const log = useLearnerStore((s) => s.log);
-    const [runner] = useState(() => new JsRunner());
+    const [js] = useState(() => new JsRunner());
+    const [python] = useState(() => new PythonRunner());
     const [selected, setSelected] = useState("");
     const [result, setResult] = useState<Result | null>(null);
-    const [running, setRunning] = useState(false);
+    const [state, setState] = useState<"idle" | "starting" | "running">("idle");
+    const running = state !== "idle";
 
-    useEffect(() => () => runner.reset(), [runner]);
+    const stop = useCallback(() => {
+        js.reset();
+        python.stop();
+    }, [js, python]);
+    useEffect(() => stop, [stop]);
 
     const active = files.find((f) => f.name === selected) ?? files[0];
     const activeName = active?.name;
@@ -36,24 +46,31 @@ export default function CodeLabPage() {
     const run = useCallback(async () => {
         const file = useWorkspaceStore.getState().files.find((f) => f.name === activeName);
         if (!file || running) return;
-        setRunning(true);
-        runner.reset(); // each run starts clean
-        const run = await runner.runTimed(file.content);
-        setResult({ file: file.name, code: file.content, ...run });
-        setRunning(false);
+        /* Each run starts clean. */
+        const run = async () => {
+            if (isJs(file.name)) {
+                setState("running");
+                js.reset();
+                return js.runTimed(file.content);
+            }
+            setState("starting");
+            return python.runTimed(file.content, { onReady: () => setState("running") });
+        };
+        setResult({ file: file.name, code: file.content, ...(await run()) });
+        setState("idle");
         log("lab", "Code Lab");
-    }, [activeName, running, runner, log]);
+    }, [activeName, running, js, python, log]);
 
     const addFile = () => {
         let n = 1;
-        while (files.some((f) => f.name === `untitled-${n}.js`)) n++;
-        saveFile(`untitled-${n}.js`, "");
-        setSelected(`untitled-${n}.js`);
+        while (files.some((f) => f.name === `untitled-${n}.py`)) n++;
+        saveFile(`untitled-${n}.py`, "");
+        setSelected(`untitled-${n}.py`);
     };
 
     const failed = result?.failed;
     const status = running
-        ? "Running…"
+        ? state === "starting" ? "Starting Python…" : "Running…"
         : !result
             ? "Not run yet"
             : `${result.file} ${failed ? "stopped with an error" : "finished"} after ${Math.round(result.ms)} ms`;
@@ -61,7 +78,7 @@ export default function CodeLabPage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Code lab" description="Write JavaScript and run it in your browser. Files are saved on this device." />
+            <PageHeader title="Code lab" description="Write Python and run it in your browser. Files are saved on this device." />
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
                 <section aria-label="Editor" className="min-w-0 space-y-3 lg:col-span-3">
@@ -85,10 +102,10 @@ export default function CodeLabPage() {
                     {active ? (
                         <>
                             {/* One editor per file, so undo never brings back another file's text. */}
-                            <CodeEditor key={active.name} label={`Code in ${active.name}`} value={active.content} onChange={(value) => saveFile(active.name, value)} onRun={run} minHeight="22rem" />
+                            <CodeEditor key={active.name} label={`Code in ${active.name}`} language={isJs(active.name) ? "javascript" : "python"} value={active.content} onChange={(value) => saveFile(active.name, value)} onRun={run} minHeight="22rem" />
                             <div className="flex flex-wrap items-center gap-2">
                                 {running ? (
-                                    <Button variant="outline" className="h-11" onClick={() => runner.reset()}><Square className="h-4 w-4" /> Stop</Button>
+                                    <Button variant="outline" className="h-11" onClick={stop}><Square className="h-4 w-4" /> Stop</Button>
                                 ) : (
                                     <Button className="h-11" onClick={run}><Play className="h-4 w-4" /> Run</Button>
                                 )}
@@ -122,7 +139,7 @@ export default function CodeLabPage() {
                             <CodeOutput lines={result.lines} />
                         ) : (
                             <p className="text-sm text-foreground-muted">
-                                {result ? "The code ran and printed nothing. Use console.log to see a value." : "What your code prints appears here. A run is stopped after 3 seconds, so an endless loop is safe."}
+                                {result ? `The code ran and printed nothing. Use ${isJs(result.file) ? "console.log" : "print"} to see a value.` : "What your code prints appears here. A run that takes more than a few seconds is stopped, so an endless loop is safe."}
                             </p>
                         )}
                     </div>

@@ -20,12 +20,22 @@ export interface PythonRun {
     results: CheckResult[] | null;
 }
 
+/** What one run of a notebook cell gives. */
+export interface CellRun {
+    output: string;
+    /** The value of the last expression, as Python writes it. Null when there is none, or when it is None. */
+    value: string | null;
+    error: string | null;
+}
+
 /**
- * Defines `run_exercise(code, checks)`, which returns JSON. The learner's code gets its own namespace each time.
- * Checks are Python too. A tuple equals a list with the same values, and floats may differ a little.
+ * Defines two functions that return JSON.
+ * `run_exercise(code, checks)` gives the learner's code its own namespace each time. Checks are Python too.
+ * A tuple equals a list with the same values, and floats may differ a little.
+ * `run_cell(code, session)` keeps the variables for the next cell of the same session.
  */
 export const HARNESS = String.raw`
-import ast, contextlib, io, json, math, traceback
+import ast, builtins, contextlib, io, itertools, json, math, traceback
 
 FILE = "your code"
 MAX_OUTPUT = 20_000
@@ -36,14 +46,21 @@ class Output(io.StringIO):
             super().write(text[: MAX_OUTPUT - self.tell()])
         return len(text)
 
-def explain(error):
+def no_input(prompt=""):
+    raise RuntimeError("input() does not work here. Write the value in the code instead.")
+
+builtins.input = no_input
+
+def explain(error, file=FILE):
     if isinstance(error, SyntaxError):
-        where = error.lineno if error.filename == FILE else None
+        where = error.lineno if error.filename == file else None
         text = f"{type(error).__name__}: {error.msg}"
     else:
-        lines = [f.lineno for f in traceback.extract_tb(error.__traceback__) if f.filename == FILE]
+        lines = [f.lineno for f in traceback.extract_tb(error.__traceback__) if f.filename == file]
         where = lines[-1] if lines else None
         text = "".join(traceback.format_exception_only(error)).strip()
+        if isinstance(error, ModuleNotFoundError):
+            text = f"ModuleNotFoundError: No module named {error.name!r}. Only Python's standard library is available here."
     return f"Line {where}: {text}" if where else text
 
 def same(a, b):
@@ -62,7 +79,7 @@ def check(call, expected, names):
     try:
         got = eval(call, names)
         return {"call": call, "expected": repr(want), "actual": repr(got), "pass": bool(same(got, want))}
-    except Exception as error:
+    except BaseException as error:
         return {"call": call, "expected": repr(want), "actual": explain(error), "pass": False}
 
 def run_exercise(code, checks):
@@ -76,12 +93,35 @@ def run_exercise(code, checks):
         if error is None:
             results = [check(call, expected, names) for call, expected in json.loads(checks)]
     return json.dumps({"output": out.getvalue(), "error": error, "results": results})
+
+sessions = {}
+runs = itertools.count(1)
+
+def run_cell(code, session):
+    if session not in sessions:
+        sessions.clear()
+        sessions[session] = {"__name__": "__main__"}
+    names = sessions[session]
+    # Its own name, so that an error in a function from another cell gives the line of the call in this one.
+    file = f"run {next(runs)}"
+    out, value, error = Output(), None, None
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        try:
+            tree = ast.parse(code, file)
+            last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+            exec(compile(tree, file, "exec"), names)
+            if last:
+                result = eval(compile(ast.Expression(last.value), file, "eval"), names)
+                value = None if result is None else repr(result)[:MAX_OUTPUT]
+        except BaseException as e:
+            error = explain(e, file)
+    return json.dumps({"output": out.getvalue(), "value": value, "error": error})
 `;
 
 /** The part of Pyodide used here. */
 export interface Python {
     runPython: (code: string) => unknown;
-    globals: { get: (name: string) => (code: string, checks: string) => string };
+    globals: { get: (name: string) => (...args: (string | number)[]) => string };
 }
 
 /** For a loaded Pyodide: returns a function that runs an exercise. */

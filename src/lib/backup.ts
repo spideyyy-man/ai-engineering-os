@@ -43,6 +43,7 @@ const SCHEMAS = {
         cells: z.array(z.looseObject({
             id: z.string(),
             type: z.enum(["code", "markdown"]),
+            language: z.literal("python").optional(),
             source: z.string(),
             output: z.array(z.object({ level: z.enum(["log", "warn", "error", "result"]), text: z.string() })),
         })),
