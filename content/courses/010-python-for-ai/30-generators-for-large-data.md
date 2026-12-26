@@ -1,9 +1,14 @@
 ---
 title: Generators for large data
-minutes: 7
+minutes: 9
+keywords: yield iterator streaming jsonl lazy memory batches dataset
 ---
 
-Datasets are often bigger than memory. A **generator** yields one item at a time instead of building a full list:
+Your training data is a 200 GB file and your computer has 16 GB of memory. `rows = f.readlines()` will crash. You do not need all rows at once, though. You need one batch, then the next.
+
+## Yield one item at a time
+
+A **generator** is a function that hands out values one by one with `yield`:
 
 ```python
 import json
@@ -14,11 +19,35 @@ def read_jsonl(path):
             yield json.loads(line)
 ```
 
-Memory use stays flat however long the file is. The trade-off is that you can only go through it once, and you cannot ask for its length.
+JSONL is a common format for datasets: one JSON object on each line.
 
-## Worked example
+`yield` works like a `return` that pauses. The function gives out one row and stops. When the loop asks for the next row, it continues where it stopped, with its variables intact. So memory use stays flat however long the file is.
 
-Generators can be chained, and each item flows through the whole chain before the next one is read:
+Calling the function does not run it yet:
+
+```python
+def numbers():
+    print("start")
+    yield 1
+    yield 2
+
+g = numbers()     # prints nothing
+print(next(g))    # prints "start", then 1
+print(next(g))    # prints 2
+```
+
+```check
+rows = read_jsonl("missing.jsonl") names a file that does not exist. When do you get the error?
+- [ ] At once, when read_jsonl is called
+- [x] When the first row is asked for
+- [ ] When the last row has been read
+- [ ] Never, because a generator skips missing data
+> Calling a generator function runs none of its code. The open() line runs at the first next() or at the start of the loop, which can be far from the line with the mistake.
+```
+
+## Worked example: a chain
+
+Generators can feed each other. Each item goes through the whole chain before the next one is read:
 
 ```python
 def long_enough(rows, minimum):
@@ -26,20 +55,52 @@ def long_enough(rows, minimum):
         if len(row["text"]) >= minimum:
             yield row
 
-for row in long_enough(read_jsonl("data.jsonl"), 20):
+rows = read_jsonl("data.jsonl")
+for row in long_enough(rows, 20):
     print(row["text"])
 ```
 
-Only one row is in memory at a time, even though the code reads like it works on a full list.
+The code reads as if it worked on a full list, but only one row is in memory at a time.
+
+For short steps there is a shorter form. `(len(r["text"]) for r in rows)` with round brackets is a generator. With square brackets it would build a full list.
+
+## List or generator?
+
+| You need to… | List | Generator |
+|---|---|---|
+| read data larger than memory | no | yes |
+| go through it many times | yes | only by making a new one |
+| know its length, or jump to item 500 | yes | no |
+| shuffle it | yes | only part by part |
+
+If the data fits in memory, a list is simpler. Use a generator when size forces you to, or when the source has no end, such as a stream of messages.
+
+```check
+You write: rows = read_jsonl("data.jsonl"), then n = sum(1 for _ in rows), then you train with "for row in rows". What happens?
+- [ ] Training runs normally on n rows
+- [ ] Python raises an error at the second loop
+- [ ] Training starts, but skips the first row
+- [x] Training finishes at once, without seeing a row
+> Counting used the generator up. The second loop finds nothing left and ends without an error. Call read_jsonl again to get a fresh one.
+```
 
 ## Common mistakes
 
-- Looping over the same generator twice. The second loop sees nothing and raises no error. Call the function again to get a new one.
-- Shuffling. A generator cannot be shuffled as a whole. Shuffle a buffer of items, or shuffle the file first.
+- **Reusing a generator for the second epoch.** An epoch is one pass over the data. Make a new generator for each one.
+- **Forgetting to shuffle.** If the file is sorted by topic, each batch holds one topic only. Shuffle the file first, or fill a buffer of, say, 10,000 rows and draw from it at random.
+- **Losing the last batch.** The number of rows is rarely a multiple of the batch size. Decide whether to keep the short batch or drop it.
+
+# Objectives
+
+- write a generator that reads a large file in constant memory
+- predict when the code inside a generator runs
+- choose between a list and a generator for a given task
 
 # Exercise
 
-Write a generator `batches(items, size)` that yields arrays of up to `size` items. It must read only as much as it needs, so it also works on an endless source.
+Write a generator `batches(items, size)` that yields arrays of up to `size` items, in order. If items are left at the end, yield them as a shorter batch. Never yield an empty batch. Read only as much as you need, so that it also works on an endless source.
+
+In JavaScript, a generator is written `function*`, and `yield` works as in Python.
 
 ```js starter
 function* batches(items, size) {
@@ -67,6 +128,12 @@ function* batches(items, size) {
 [...batches([], 3)] // => []
 batches((function* () { let n = 0; while (true) yield n++; })(), 3).next().value // => [0,1,2]
 ```
+
+# Hints
+
+- Keep one array for the batch you are filling, and go through `items` with `for (const item of items)`.
+- After you add an item, check whether the batch is full. If it is, yield it and start a new array.
+- When the loop ends, a batch may be half full. Yield it only if it has items in it.
 
 # Learn more
 

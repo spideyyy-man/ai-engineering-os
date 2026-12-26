@@ -1,36 +1,105 @@
 ---
 title: Backpropagation
-minutes: 12
+minutes: 13
+keywords: backprop chain rule gradient backward pass numerical gradient check zero_grad
 ---
 
-**Backpropagation** is the chain rule applied from the loss back to the inputs. Each operation needs to know only its own local derivative.
+To train a network you need the gradient for every weight. You could nudge each weight and run the network again, but with a million weights that is a million runs for a single step. **Backpropagation** gets all the gradients from one pass forward and one pass back.
 
-For `loss = (w * x - y)^2` with `w = 2`, `x = 3`, `y = 5`:
+## The idea
+
+Backpropagation is the chain rule, applied from the loss back to the inputs. Each operation needs to know only its own **local derivative**: how its output changes when its input changes. It receives a gradient from the operation after it, multiplies by the local derivative, and passes the result on.
+
+For `loss = (w * x - y) ** 2` with `w = 2`, `x = 3`, `y = 5`:
 
 - Forward: `w * x = 6`, error `= 1`, loss `= 1`.
 - Backward: d loss / d error `= 2 * 1 = 2`, and d error / d w `= x = 3`.
-- Gradient for `w` is `2 * 3 = 6`.
+- The gradient for `w` is `2 * 3 = 6`.
 
-Frameworks record the forward pass and do these steps for you. The forward values must be kept for the backward pass, which is why training needs much more memory than inference.
+Read "d loss / d error" as "how the loss changes when the error changes".
 
-## Worked example
+## Two layers
 
-Check a gradient without calculus by nudging the weight. With `x = 3`, `y = 5`:
+Now a small network with two weights: `h = relu(w1 * x)`, then `loss = (w2 * h - y) ** 2`. Take `x = 2`, `w1 = 1.5`, `w2 = 2`, `y = 5`.
 
-- At `w = 2.001` the loss is `(6.003 - 5)^2 = 1.006009`.
-- At `w = 1.999` the loss is `(5.997 - 5)^2 = 0.994009`.
-- The slope is `(1.006009 - 0.994009) / 0.002 = 6`, which matches the result above.
+**Forward:** `w1 * x = 3`, `h = 3`, `w2 * h = 6`, error `= 1`, loss `= 1`.
 
-This **numerical gradient check** is slow, because it needs two forward passes per weight, but it is a good way to test your own backward code.
+**Backward**, from the end to the start:
+
+| Step | Local derivative | Gradient |
+|---|---|---|
+| error | `2 * error = 2` | 2 |
+| `w2` | `h = 3` | 2 x 3 = **6** |
+| `h` | `w2 = 2` | 2 x 2 = 4 |
+| before ReLU | 1, because the input is above 0 | 4 x 1 = 4 |
+| `w1` | `x = 2` | 4 x 2 = **8** |
+
+The gradient of 2 at the error was computed once and used for both weights. In a deep network, this sharing is what saves the work.
+
+Notice also that the backward pass needed `h`, `x` and the error from the forward pass. These values must be kept, which is one reason why training needs much more memory than running a finished model.
+
+```check
+In this network, change w1 to -1.5 and keep the rest. What is the gradient for w1 now?
+- [ ] -8, because the sign of w1 has changed
+- [x] 0, because ReLU outputs 0 there and has a slope of 0
+- [ ] 8, because the gradient does not depend on w1
+- [ ] It does not exist, because ReLU has no derivative
+> w1 * x is -3, so ReLU gives 0 and its slope there is 0. That 0 multiplies everything behind it. A unit that is below 0 for every input stops learning, which is known as a dead ReLU.
+```
+
+## Check it with a nudge
+
+You can test a gradient without calculus. Nudge the weight and measure:
+
+```python
+def loss(w1, w2, x=2, y=5):
+    h = max(0, w1 * x)
+    return (w2 * h - y) ** 2
+
+h = 0.001
+print((loss(1.5 + h, 2) - loss(1.5 - h, 2)) / (2 * h))   # about 8
+print((loss(1.5, 2 + h) - loss(1.5, 2 - h)) / (2 * h))   # about 6
+```
+
+This **numerical gradient check** needs two forward passes per weight, so it is far too slow for training. It is a good way to test backward code you wrote yourself.
+
+## What a framework does
+
+PyTorch records the forward pass and does the backward steps for you:
+
+```python
+optimizer.zero_grad()            # forget the old gradients
+loss = loss_fn(model(x), y)      # forward
+loss.backward()                  # backward: fills in every gradient
+optimizer.step()                 # update the weights
+```
+
+You will rarely write backward code by hand. You need to understand it to find out why a gradient is zero, missing or huge.
+
+```check
+A layer computes w * x, and the input x happens to be 0 for this example. What does this example teach the weight w?
+- [ ] To grow, because the output is too small
+- [ ] To shrink towards 0, like the input
+- [x] Nothing, because its gradient is 0
+- [ ] Nothing, unless the loss is above 1
+> The local derivative for w is x. If x is 0, changing w does not change the output, so the gradient is 0 whatever the loss is. The weight learns only from examples where its input is active.
+```
 
 ## Common mistakes
 
-- Forgetting to reset gradients between steps. PyTorch adds new gradients to the old ones unless you call `optimizer.zero_grad()`.
-- Dropping a path. If a value is used in two places, its gradient is the **sum** of the gradients from both.
+- **Forgetting to reset gradients between steps.** PyTorch adds new gradients to the old ones until you call `optimizer.zero_grad()`.
+- **Dropping a path.** If a value is used in two places, its gradient is the **sum** of the gradients from both.
+- **Confusing two jobs.** Backpropagation only computes gradients. Changing the weights is the job of gradient descent or Adam.
+
+# Objectives
+
+- compute the gradients of a two-layer network by hand
+- check a gradient with a small nudge in code
+- explain why a weight can get a gradient of 0
 
 # Exercise
 
-For `loss = (w * x + b - y)^2`, write `gradients(w, b, x, y)`. It returns `[dw, db]`, the derivatives of the loss for `w` and `b`. Use the chain rule.
+For `loss = (w * x + b - y)^2`, write `gradients(w, b, x, y)`. It returns `[dw, db]`, the derivatives of the loss for `w` and for `b`, as exact numbers. Use the chain rule, not a nudge.
 
 ```js starter
 function gradients(w, b, x, y) {
@@ -52,6 +121,12 @@ gradients(2, 0, 3, 5) // => [6,2]
 gradients(1, 1, 2, 3) // => [0,0]
 gradients(1, 0, 2, 5) // => [-12,-6]
 ```
+
+# Hints
+
+- Both gradients start with the same factor: the derivative of the loss for the error.
+- How much does the error change when `w` goes up by 1? And when `b` goes up by 1?
+- The answers are `x` and 1. Multiply each one by twice the error.
 
 # Learn more
 

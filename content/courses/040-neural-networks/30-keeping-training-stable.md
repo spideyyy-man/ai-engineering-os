@@ -1,37 +1,86 @@
 ---
 title: Keeping training stable
-minutes: 10
+minutes: 12
+keywords: vanishing exploding gradients residual skip connection layer norm batch norm gradient clipping warmup NaN
 ---
 
-Deep networks multiply many derivatives together, so gradients can vanish or explode.
+You add more layers to a network that works, and it gets worse. Or training runs well for an hour and then the loss becomes `NaN` (not a number). Both problems usually have the same source: numbers that shrink or grow a little at every layer.
 
-- **Residual connections** (`x + f(x)`) give gradients a direct path back.
-- **Normalisation** keeps activations in a sensible range.
-- **Gradient clipping** scales a gradient down when its length passes a limit.
-- **Learning-rate warm-up** starts with small steps while statistics are still noisy.
+## Vanishing and exploding gradients
 
-When the loss turns into `NaN`, lower the learning rate first, then check the data for bad values.
+The backward pass multiplies one derivative per layer. Suppose each of 50 layers multiplies the gradient by 0.9. Then `0.9 ** 50` is about 0.005, so the first layer hardly learns. This is a **vanishing gradient**.
 
-## Worked example
+If each layer multiplies by 1.1 instead, the gradient grows about 117 times. This is an **exploding gradient**. The difference between 0.9 and 1.1 looks small, but depth magnifies it.
 
-Suppose each of 50 layers multiplies the gradient by 0.9. Then `0.9^50` is about 0.005, so the first layer hardly learns. If each multiplies by 1.1 instead, the gradient grows about 117 times.
+## Four tools
 
-With a residual connection the derivative of `x + f(x)` is `1 + f'(x)`. Even when `f'(x)` is close to 0, the gradient still passes through.
+**Residual connections** compute `x + f(x)` instead of `f(x)`. The derivative is `1 + f'(x)`. Even when `f'(x)` is close to 0, the gradient still passes through.
 
-Clipping example: the gradient `[3, 4]` has length 5. With a limit of 1 it becomes `[0.6, 0.8]`, which has the same direction and length 1.
+**Normalisation** brings the numbers inside the network back to a similar scale. Layer normalisation takes the numbers of one token, subtracts their mean and divides by their standard deviation. `[2, 4, 6]` becomes about `[-1.22, 0, 1.22]`, and `[200, 400, 600]` becomes the same. Two learned numbers for each place in the list can then scale and shift the result.
 
-## Common mistakes
+**Gradient clipping** scales a gradient down when its length passes a limit. The gradient `[3, 4]` has length 5. With a limit of 1 it becomes `[0.6, 0.8]`: same direction, length 1.
 
-- Clipping each number on its own when you meant to clip by length. That changes the direction of the step.
-- Hiding a problem with clipping. If almost every step is clipped, the learning rate is probably too high.
+**Learning-rate warm-up** starts with very small steps and raises the rate over the first few hundred or thousand steps. At the start the weights are random and Adam's running averages are based on few examples, so large steps are risky.
+
+```check
+The gradient is [30, 40] and you clip it by length with a limit of 5. What do you get?
+- [ ] [5, 5]
+- [x] [3, 4]
+- [ ] [0.6, 0.8]
+- [ ] [25, 35]
+> The length is 50, so everything is divided by 10. [5, 5] comes from limiting each number on its own, which turns the step in a new direction: the second weight should move more than the first.
+```
+
+## From symptom to first action
+
+| You see | Try first |
+|---|---|
+| loss becomes `NaN` or infinite | a lower learning rate, then look for bad values in the data |
+| loss jumps up now and then | gradient clipping, warm-up |
+| first layers hardly change | residual connections, normalisation |
+| loss stays flat from the start | check that labels match inputs and that gradients are not 0 |
+
+In PyTorch, clipping goes after `loss.backward()`, when the gradients exist, and before `optimizer.step()`, which uses them:
+
+```python
+loss.backward()
+length = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+optimizer.step()
+```
+
+The function returns the length before clipping. Log it: a sudden rise is an early warning.
+
+> [!TIP]
+> Before a long run, train on one single small batch. The loss should fall close to 0, because the model can memorise a few examples. If it does not, there is a bug, and more data or time will not fix it.
+
+```check
+Your log shows that 95% of the steps are clipped. What does this suggest?
+- [ ] Clipping works well and protects the training
+- [ ] The limit should be lowered, to be safer
+- [ ] The model is too small for the data
+- [x] The limit is too low, or something else makes the gradients too large
+> Clipping is meant for rare spikes. If nearly every step is clipped, the limit sets the size of your steps and hides the real problem. Look at typical gradient lengths, the learning rate and the data.
+```
 
 ## What the research shows
 
-Before residual connections, adding layers often made a network harder to train. He et al. (2015) trained networks of up to **152 layers** with them and won that year's ImageNet classification contest.
+He et al. (2015) found that a plain network with 56 layers had a higher error than one with 20 layers, even on its training data. So this was not overfitting. The deeper network was harder to train. With residual connections, they trained networks of up to **152 layers** on ImageNet, and a combination of such networks won that year's classification contest. Transformers use the same trick around every block.
+
+## Common mistakes
+
+- **Clipping each number on its own when you meant to clip by length.** That changes the direction of the step.
+- **Fixing everything at once.** Change one thing, compare the curves, then change the next.
+- **Reaching for these tools too early.** A network with two or three layers usually trains well without them.
+
+# Objectives
+
+- estimate how a small factor per layer changes a gradient over many layers
+- clip a gradient by length by hand
+- choose a first action from the way a loss curve goes wrong
 
 # Exercise
 
-Write `clip(gradient, maxNorm)`. If the length of the gradient is more than `maxNorm`, scale it down to exactly that length and keep its direction. Otherwise return it unchanged.
+Write `clip(gradient, maxNorm)` for a gradient given as a list of numbers. If the length of the gradient (the square root of the sum of squares) is more than `maxNorm`, scale it down to exactly that length and keep its direction. Otherwise return it unchanged. A gradient of zeros must stay zeros. Do not round.
 
 ```js starter
 function clip(gradient, maxNorm) {
@@ -52,6 +101,12 @@ clip([3, 4], 10) // => [3,4]
 clip([0, 0], 1) // => [0,0]
 clip([-6, 8], 5) // => [-3,4]
 ```
+
+# Hints
+
+- Compute the length once, for the whole list. `Math.hypot(...list)` does this.
+- To give a vector a new length without turning it, multiply every number by the same factor.
+- The factor is the wanted length divided by the current length. Use it only when the current length is above the limit, which also avoids dividing by 0.
 
 # Learn more
 
