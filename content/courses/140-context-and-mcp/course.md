@@ -71,6 +71,24 @@ tags: Context, Memory, MCP
 
 > The model only asks for a tool, and the host's client sends the call. MCP says how messages look. It says nothing about whether a server deserves your trust.
 
+## Your MCP tool gets a customer number that has the right format but does not exist. What should the function do?
+
+- [ ] Return the text "Error: unknown customer" as its result
+- [ ] Let the `KeyError` from the lookup reach the SDK
+- [x] Raise a `ToolError` that says what to check next
+- [ ] Add the valid customer numbers to the input schema
+
+> A `ToolError` marks the call as failed and gives the model your message. A returned text counts as a success, and the SDK replaces the text of an unexpected exception with a general one.
+
+## A remote MCP server receives a genuine, unexpired token that was issued for a different service. What should it do?
+
+- [x] Refuse it with `401`, because it was not issued for this server
+- [ ] Accept it, because the sign-in service is the same
+- [ ] Accept it for tools that only read data
+- [ ] Pass it on to the other service and wait for the answer
+
+> A server accepts only tokens issued for it. Otherwise any service that receives a user's token could use it to act as that user on your server.
+
 ## Which part of a skill does the agent see before it needs the skill?
 
 - [x] Its name and description
