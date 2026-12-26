@@ -39,11 +39,11 @@ export interface LessonMeta {
     slug: string;
     title: string;
     minutes: number;
+    /** Other words people use for this topic, for search and the tutor. */
+    keywords?: string;
 }
 
 export interface Lesson extends LessonMeta {
-    /** Other words people use for this topic, for the tutor's search. */
-    keywords?: string;
     /** Each completes the sentence "After this lesson you can…". */
     objectives: string[];
     /** Markdown, rendered by components/shared/markdown.tsx */
@@ -63,6 +63,8 @@ interface CourseBase {
 
 export interface CourseMeta extends CourseBase {
     lessons: LessonMeta[];
+    /** The slug of every question in the course (see lib/content/questions.ts), so that cards of removed questions can be left out. */
+    questions: string[];
 }
 
 /** The names of a course's files in /content/courses, in order. */

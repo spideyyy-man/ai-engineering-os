@@ -1,104 +1,78 @@
 import {
-    LayoutDashboard,
-    Map,
     BookOpen,
-    Brain,
-    Terminal,
+    ChartNoAxesColumn,
+    FileText,
     FlaskConical,
     FolderKanban,
-    FilePen,
-    FileText,
-    Mic,
-    BarChart3,
-    User,
+    House,
+    Map,
+    MessageCircleQuestion,
+    MessagesSquare,
+    PencilLine,
+    RotateCcw,
     Settings,
+    SquareTerminal,
     type LucideIcon,
 } from "lucide-react";
-
-/* ============================================================
-   Navigation Items
-   ============================================================ */
 
 export interface NavItem {
     label: string;
     href: string;
     icon: LucideIcon;
-    badge?: string;
-    children?: NavItem[];
+    /** Other words that should find the page in search. */
+    words?: string;
+    /** Pressed after G to go there. */
+    key?: string;
 }
 
-export const NAV_ITEMS: NavItem[] = [
-    { label: "Dashboard", href: "/", icon: LayoutDashboard },
-    { label: "Learning Roadmap", href: "/roadmap", icon: Map },
+export const REVIEW_HREF = "/review";
+
+export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
-        label: "Courses",
-        href: "/courses",
-        icon: BookOpen,
-        children: [
-            { label: "All Courses", href: "/courses", icon: BookOpen },
-            { label: "In Progress", href: "/courses/in-progress", icon: BookOpen },
-            { label: "Completed", href: "/courses/completed", icon: BookOpen },
-        ],
-    },
-    { label: "AI Tutor", href: "/ai-tutor", icon: Brain, badge: "AI" },
-    {
-        label: "Labs",
-        href: "/labs",
-        icon: Terminal,
-        children: [
-            { label: "Code Lab", href: "/labs/code", icon: Terminal },
-            { label: "Notebook", href: "/labs/notebook", icon: Terminal },
-            { label: "RAG Lab", href: "/labs/rag", icon: Terminal },
-            { label: "Fine-Tuning Lab", href: "/labs/fine-tuning", icon: Terminal },
+        label: "Learn",
+        items: [
+            { label: "Home", href: "/", icon: House, key: "H", words: "dashboard start continue bookmarks saved" },
+            { label: "Roadmap", href: "/roadmap", icon: Map, key: "R", words: "path plan order" },
+            { label: "Courses", href: "/courses", icon: BookOpen, key: "C", words: "lessons catalogue" },
+            { label: "Review", href: REVIEW_HREF, icon: RotateCcw, key: "V", words: "spaced repetition flashcards quiz due" },
         ],
     },
     {
-        label: "Playground",
-        href: "/playground",
-        icon: FlaskConical,
-        children: [
-            { label: "Model Playground", href: "/playground/model", icon: FlaskConical },
-            { label: "Embedding Playground", href: "/playground/embedding", icon: FlaskConical },
-            { label: "Tokenizer", href: "/playground/tokenizer", icon: FlaskConical },
+        label: "Practise",
+        items: [
+            { label: "Labs", href: "/labs", icon: SquareTerminal, key: "L", words: "code" },
+            { label: "Playground", href: "/playground", icon: FlaskConical, key: "P", words: "experiment visualise" },
+            { label: "Projects", href: "/projects", icon: FolderKanban, words: "build portfolio" },
+            { label: "Interview", href: "/interview", icon: MessagesSquare, words: "questions job" },
         ],
     },
-    { label: "Projects", href: "/projects", icon: FolderKanban },
-    { label: "Research", href: "/research", icon: FileText },
-    { label: "Interview", href: "/interview", icon: Mic },
-    { label: "Analytics", href: "/analytics", icon: BarChart3 },
+    {
+        label: "Look up",
+        items: [
+            { label: "Ask the course", href: "/ai-tutor", icon: MessageCircleQuestion, key: "A", words: "ai tutor question help" },
+            { label: "Research", href: "/research", icon: FileText, words: "papers arxiv" },
+        ],
+    },
 ];
 
 export const BOTTOM_NAV_ITEMS: NavItem[] = [
-    { label: "Profile", href: "/profile", icon: User },
-    { label: "Settings", href: "/settings", icon: Settings },
+    { label: "Progress", href: "/analytics", icon: ChartNoAxesColumn, words: "analytics statistics streak xp mastery" },
+    { label: "Lesson studio", href: "/studio", icon: PencilLine, words: "write contribute add lesson" },
+    { label: "Settings", href: "/settings", icon: Settings, words: "theme dark light data export" },
 ];
 
-/* ============================================================
-   Command Palette Actions
-   ============================================================ */
+export const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...BOTTOM_NAV_ITEMS];
 
-export interface CommandAction {
-    id: string;
-    label: string;
-    description?: string;
-    icon: LucideIcon;
-    href?: string;
-    shortcut?: string;
-    group: string;
-}
-
-export const COMMAND_ACTIONS: CommandAction[] = [
-    { id: "dashboard", label: "Go to Dashboard", icon: LayoutDashboard, href: "/", group: "Navigation", shortcut: "G D" },
-    { id: "roadmap", label: "Go to Roadmap", icon: Map, href: "/roadmap", group: "Navigation", shortcut: "G R" },
-    { id: "courses", label: "Go to Courses", icon: BookOpen, href: "/courses", group: "Navigation", shortcut: "G C" },
-    { id: "ai-tutor", label: "Open AI Tutor", icon: Brain, href: "/ai-tutor", group: "Navigation", shortcut: "G T" },
-    { id: "labs", label: "Go to Labs", icon: Terminal, href: "/labs", group: "Navigation", shortcut: "G L" },
-    { id: "playground", label: "Go to Playground", icon: FlaskConical, href: "/playground", group: "Navigation" },
-    { id: "projects", label: "Go to Projects", icon: FolderKanban, href: "/projects", group: "Navigation" },
-    { id: "research", label: "Go to Research", icon: FileText, href: "/research", group: "Navigation" },
-    { id: "interview", label: "Go to Interview Prep", icon: Mic, href: "/interview", group: "Navigation" },
-    { id: "studio", label: "Write a lesson", icon: FilePen, href: "/studio", group: "Navigation" },
-    { id: "analytics", label: "Go to Analytics", icon: BarChart3, href: "/analytics", group: "Navigation" },
-    { id: "profile", label: "Go to Profile", icon: User, href: "/profile", group: "Navigation" },
-    { id: "settings", label: "Go to Settings", icon: Settings, href: "/settings", group: "Navigation" },
+/** Pages reached from another page. Search and breadcrumbs know them, the sidebar does not list them. */
+const SUB_PAGES: { label: string; href: string; words?: string }[] = [
+    { label: "Profile", href: "/profile", words: "name certificate" },
+    { label: "Code lab", href: "/labs/code", words: "javascript editor" },
+    { label: "Notebook", href: "/labs/notebook", words: "cells" },
+    { label: "RAG lab", href: "/labs/rag", words: "retrieval" },
+    { label: "Fine-tuning lab", href: "/labs/fine-tuning", words: "lora" },
+    { label: "Model playground", href: "/playground/model", words: "temperature sampling top-p" },
+    { label: "Embedding playground", href: "/playground/embedding", words: "vectors similarity" },
+    { label: "Tokenizer", href: "/playground/tokenizer", words: "tokens bpe" },
 ];
+
+export const PAGES: { label: string; href: string; words?: string }[] = [...NAV_ITEMS, ...SUB_PAGES];

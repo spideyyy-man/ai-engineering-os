@@ -1,133 +1,130 @@
 "use client";
 
-import { useEffect, useCallback, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
-import { motion, AnimatePresence } from "framer-motion";
 import { Search } from "lucide-react";
+import { NAV_ITEMS, PAGES } from "@/lib/constants";
+import { CATALOG } from "@/lib/content/generated/catalog";
+import { activeCourses } from "@/lib/home";
+import { nextLesson } from "@/lib/progress";
+import { searchCatalog, type SearchEntry } from "@/lib/search-catalog";
+import { useLearnerStore } from "@/stores/learner-store";
 import { useCommandPaletteStore } from "@/stores/ui-store";
-import { COMMAND_ACTIONS } from "@/lib/constants";
 
+const ENTRIES: SearchEntry[] = [
+    ...PAGES.map((p) => ({ kind: "Pages" as const, title: p.label, href: p.href, words: p.words })),
+    ...CATALOG.map((c) => ({ kind: "Courses" as const, title: c.title, href: `/courses/${c.slug}`, detail: c.level, words: `${c.topic} ${c.tags.join(" ")}` })),
+    ...CATALOG.flatMap((c) =>
+        c.lessons.map((l) => ({ kind: "Lessons" as const, title: l.title, href: `/courses/${c.slug}/${l.slug}`, detail: c.title, words: l.keywords }))
+    ),
+];
+
+const KEYS = new Map(NAV_ITEMS.flatMap((item) => (item.key ? [[item.href, item.key]] : [])));
+
+/** Shown before anything is typed. */
+function suggestions(): { kind: string; entries: SearchEntry[] }[] {
+    const { courses } = useLearnerStore.getState();
+    const next = activeCourses(CATALOG, courses).slice(0, 3).flatMap((c) => {
+        const lesson = nextLesson(c, courses[c.slug]);
+        return ENTRIES.filter((e) => e.href === `/courses/${c.slug}/${lesson?.slug}`);
+    });
+    return [
+        ...(next.length ? [{ kind: "Continue", entries: next }] : []),
+        { kind: "Pages", entries: ENTRIES.filter((e) => NAV_ITEMS.some((n) => n.href === e.href)) },
+    ];
+}
+
+const HEADING = "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-foreground-muted";
+
+function Results({ onSelect }: { onSelect: (href: string) => void }) {
+    const [query, setQuery] = useState("");
+    const list = useRef<HTMLDivElement>(null);
+    const groups = query.trim() ? searchCatalog(query, ENTRIES) : suggestions();
+    return (
+        <Command shouldFilter={false} loop label="Search" className="flex min-h-0 flex-col">
+            <div className="flex shrink-0 items-center gap-3 border-b border-border px-4">
+                <Search className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
+                <Command.Input
+                    autoFocus
+                    value={query}
+                    onValueChange={(value) => {
+                        setQuery(value);
+                        list.current?.scrollTo(0, 0);
+                    }}
+                    placeholder="Search courses, lessons and pages"
+                    className="h-14 w-full bg-transparent text-base text-foreground outline-none placeholder:text-foreground-muted"
+                />
+                <Dialog.Close className="-mr-2 flex h-11 shrink-0 cursor-pointer items-center rounded-[var(--radius-sm)] px-2 text-sm text-foreground-muted hover:text-foreground">Close</Dialog.Close>
+            </div>
+            <Command.List ref={list} className="min-h-0 overflow-y-auto overscroll-contain p-2 pt-0">
+                <Command.Empty className="px-3 py-8 text-sm text-foreground-muted">Nothing found for “{query}”. Try a shorter or more general word.</Command.Empty>
+                {groups.map(({ kind, entries }) => (
+                    <Command.Group key={kind} heading={kind} className={HEADING}>
+                        {entries.map((entry) => (
+                            <Command.Item
+                                key={entry.href}
+                                value={`${kind} ${entry.href}`}
+                                onSelect={() => onSelect(entry.href)}
+                                className="flex min-h-10 cursor-pointer flex-wrap items-center justify-between gap-x-4 rounded-[var(--radius-md)] px-3 py-2 text-sm text-foreground aria-selected:bg-foreground/10 pointer-coarse:min-h-11"
+                            >
+                                <span>{entry.title}</span>
+                                <span className="text-xs text-foreground-muted">
+                                    {entry.detail ?? (KEYS.has(entry.href) && !query.trim() && <span className="pointer-coarse:hidden">G then {KEYS.get(entry.href)}</span>)}
+                                </span>
+                            </Command.Item>
+                        ))}
+                    </Command.Group>
+                ))}
+            </Command.List>
+        </Command>
+    );
+}
+
+/** Search, opened with Ctrl or ⌘ and K. */
 export function CommandPalette() {
-    const { isOpen, setOpen } = useCommandPaletteStore();
+    const { isOpen, setOpen, toggle } = useCommandPaletteStore();
     const router = useRouter();
     const lastG = useRef(0);
 
-    /* Keyboard shortcut: Cmd/Ctrl + K */
-    const handleKeyDown = useCallback(
-        (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-                e.preventDefault();
-                setOpen(!isOpen);
-            }
-            if (e.key === "Escape") {
-                setOpen(false);
-            }
-
-            /* "G D"-style shortcuts: G, then the letter within a second, outside text fields */
-            const typing = (e.target as Element).closest?.("input, textarea, select, [contenteditable]");
-            if (isOpen || typing || e.metaKey || e.ctrlKey || e.altKey) return;
-            const key = e.key.toUpperCase();
-            const action = COMMAND_ACTIONS.find((a) => a.shortcut === `G ${key}`);
-            if (action?.href && Date.now() - lastG.current < 1000) router.push(action.href);
-            lastG.current = key === "G" ? Date.now() : 0;
-        },
-        [isOpen, setOpen, router]
-    );
-
     useEffect(() => {
-        document.addEventListener("keydown", handleKeyDown);
-        return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [handleKeyDown]);
-
-    const handleSelect = (href: string) => {
-        setOpen(false);
-        router.push(href);
-    };
-
-    /* Group actions */
-    const groups = COMMAND_ACTIONS.reduce<Record<string, typeof COMMAND_ACTIONS>>((acc, action) => {
-        if (!acc[action.group]) acc[action.group] = [];
-        acc[action.group].push(action);
-        return acc;
-    }, {});
+        const onKeyDown = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                toggle();
+                return;
+            }
+            /* G, then a letter within a second, goes to a page. Not while typing or in a dialog. */
+            const busy = (e.target as Element).closest?.("input:not([type=radio], [type=checkbox]), textarea, select, [contenteditable], [role=dialog]");
+            if (busy || e.metaKey || e.ctrlKey || e.altKey) return;
+            const key = e.key.toUpperCase();
+            const item = NAV_ITEMS.find((n) => n.key === key);
+            const follows = Date.now() - lastG.current < 1000;
+            lastG.current = key === "G" ? Date.now() : 0;
+            if (item && follows) router.push(item.href);
+        };
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    }, [toggle, router]);
 
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <>
-                    {/* Backdrop */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
-                        onClick={() => setOpen(false)}
+        <Dialog.Root open={isOpen} onOpenChange={setOpen}>
+            <Dialog.Portal>
+                <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+                <Dialog.Content
+                    aria-describedby={undefined}
+                    className="fixed inset-x-3 top-3 z-50 mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-xl flex-col overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface shadow-xl outline-none sm:top-[12vh] sm:max-h-[70vh]"
+                >
+                    <Dialog.Title className="sr-only">Search</Dialog.Title>
+                    <Results
+                        onSelect={(href) => {
+                            setOpen(false);
+                            router.push(href);
+                        }}
                     />
-
-                    {/* Palette */}
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.96, y: -10 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.96, y: -10 }}
-                        transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-                        className="fixed left-1/2 top-[20%] z-50 w-full max-w-lg -translate-x-1/2"
-                    >
-                        <Command className="overflow-hidden rounded-[var(--radius-xl)] border border-border bg-surface shadow-xl">
-                            {/* Input */}
-                            <div className="flex items-center gap-3 border-b border-border px-4">
-                                <Search className="h-4 w-4 shrink-0 text-foreground-muted" />
-                                <Command.Input
-                                    autoFocus
-                                    placeholder="Type a command or search..."
-                                    className="flex h-12 w-full bg-transparent text-sm text-foreground placeholder:text-foreground-subtle outline-none"
-                                />
-                                <kbd className="shrink-0 rounded border border-border bg-background-secondary px-1.5 py-0.5 text-[10px] font-mono text-foreground-muted">
-                                    ESC
-                                </kbd>
-                            </div>
-
-                            {/* Results */}
-                            <Command.List className="max-h-72 overflow-y-auto p-2">
-                                <Command.Empty className="py-8 text-center text-sm text-foreground-muted">
-                                    No results found.
-                                </Command.Empty>
-
-                                {Object.entries(groups).map(([group, actions]) => (
-                                    <Command.Group
-                                        key={group}
-                                        heading={group}
-                                        className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-foreground-subtle"
-                                    >
-                                        {actions.map((action) => (
-                                            <Command.Item
-                                                key={action.id}
-                                                value={action.label}
-                                                onSelect={() => action.href && handleSelect(action.href)}
-                                                className="flex cursor-pointer items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm text-foreground-muted transition-colors aria-selected:bg-surface-hover aria-selected:text-foreground"
-                                            >
-                                                <action.icon className="h-4 w-4 shrink-0" />
-                                                <span className="flex-1">{action.label}</span>
-                                                {action.shortcut && (
-                                                    <span className="ml-auto text-[10px] font-mono text-foreground-subtle">
-                                                        {action.shortcut}
-                                                    </span>
-                                                )}
-                                            </Command.Item>
-                                        ))}
-                                    </Command.Group>
-                                ))}
-                            </Command.List>
-
-                            {/* Footer */}
-                            <div className="flex items-center justify-between border-t border-border px-4 py-2 text-[10px] text-foreground-subtle">
-                                <span>Navigate with ↑↓ keys</span>
-                                <span>Press ↵ to select</span>
-                            </div>
-                        </Command>
-                    </motion.div>
-                </>
-            )}
-        </AnimatePresence>
+                </Dialog.Content>
+            </Dialog.Portal>
+        </Dialog.Root>
     );
 }

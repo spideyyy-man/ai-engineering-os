@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMounted } from "@/hooks/use-mounted";
 import { CATALOG } from "@/lib/content/generated/catalog";
 import { bestScore, dailyCounts, finishedLessons, mastery, nextLesson, streak, weeklyMinutes, type CourseProgress } from "@/lib/progress";
-import { dueCount } from "@/lib/review";
+import { useDueCount } from "@/hooks/use-due-count";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
 
@@ -143,7 +143,8 @@ function MasteryList({ progress }: { progress: Record<string, CourseProgress> })
 }
 
 function Report() {
-    const { activities, courses, cards } = useLearnerStore();
+    const { activities, courses } = useLearnerStore();
+    const due = useDueCount();
     const [now] = useState(() => Date.now());
 
     if (activities.length === 0) {
@@ -157,7 +158,6 @@ function Report() {
     }
 
     const days = dailyCounts(activities, now, WEEKS);
-    const due = dueCount(cards, now);
 
     return (
         <>

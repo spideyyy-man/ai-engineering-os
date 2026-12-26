@@ -30,5 +30,3 @@ export function reviewCard(card: Card | undefined, correct: boolean, now: number
 }
 
 export const isDue = (card: Card, now: number) => card.due <= dayKey(now);
-
-export const dueCount = (cards: Record<string, Card>, now: number) => Object.values(cards).filter((c) => isDue(c, now)).length;

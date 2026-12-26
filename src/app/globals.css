@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /* ============================================================
-   AI Engineering OS — Design System
-   A premium, minimal, glassmorphic design language.
+   AI Engineering OS: theme tokens and base styles.
+   Calm and text-first. The accent is for the main action and for progress.
    ============================================================ */
 
 /* -------- CSS Custom Properties (Light) -------- */
@@ -15,7 +15,7 @@
   /* Foregrounds */
   --foreground: 240 10% 4%;
   --foreground-muted: 240 5% 38%;
-  --foreground-subtle: 240 4% 52%;
+  --foreground-subtle: 240 4% 44%;
 
   /* Surfaces (cards, panels) */
   --surface: 0 0% 100%;
@@ -109,7 +109,7 @@
 
   --foreground: 0 0% 95%;
   --foreground-muted: 240 6% 68%;
-  --foreground-subtle: 240 4% 52%;
+  --foreground-subtle: 240 4% 58%;
 
   --surface: 240 6% 9%;
   --surface-hover: 240 5% 12%;
@@ -197,16 +197,24 @@
 }
 
 /* -------- Base Styles -------- */
-* {
-  border-color: hsl(var(--border));
-}
+/* In a layer, so that utilities such as border-accent win over these. */
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
 
-body {
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 }
 
 /* -------- Scrollbar -------- */
@@ -236,50 +244,13 @@ body {
 .hljs-title, .hljs-built_in, .hljs-type { color: hsl(var(--syntax-function)); }
 .hljs-deletion { color: hsl(var(--destructive-text)); }
 
-/* -------- Utility Classes -------- */
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
+/* -------- Drawer (components/layout/mobile-sidebar.tsx) -------- */
+.animate-drawer-in {
+  animation: drawer-in var(--duration-normal) var(--ease-out);
 }
 
-.glass-card {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-}
-
-.gradient-text {
-  background: linear-gradient(135deg, hsl(var(--accent)), hsl(252 87% 80%));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.animate-glow {
-  animation: glow 2s ease-in-out infinite alternate;
-}
-
-@keyframes glow {
-  from {
-    box-shadow: 0 0 5px hsl(var(--accent) / 0.2), 0 0 20px hsl(var(--accent) / 0.1);
-  }
-  to {
-    box-shadow: 0 0 10px hsl(var(--accent) / 0.4), 0 0 40px hsl(var(--accent) / 0.2);
-  }
-}
-
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-fade-in {
-  animation: fade-in var(--duration-slow) var(--ease-out) forwards;
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
 }
 
 /* -------- Learning path (3D) -------- */
@@ -310,4 +281,14 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .path-move, .path-fade, .path-tile { transition: none; }
   .path-ring, .path-cube { animation: none; }
+}
+
+/* Everything else that moves only decorates a change of state. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
