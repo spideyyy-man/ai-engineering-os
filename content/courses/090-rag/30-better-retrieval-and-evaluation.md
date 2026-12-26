@@ -1,6 +1,6 @@
 ---
 title: Better retrieval and evaluation
-minutes: 10
+minutes: 9
 keywords: hybrid search BM25 reranker reciprocal rank fusion recall faithfulness evaluation
 ---
 
@@ -60,9 +60,9 @@ Write 30 to 50 real questions with known sources before tuning anything. For eac
 
 ```check
 You measure recall@50 = 0.96 and recall@5 = 0.58. You send 5 chunks to the model. What do you try first?
-- [ ] Another embedding model, because the search finds too little
-- [ ] A stricter prompt, because the model ignores its sources
 - [x] A reranker on the top 50, because the order is the weak part
+- [ ] A stricter prompt, because the model ignores its sources
+- [ ] Another embedding model, because the search finds too little
 - [ ] A larger generator model, because it reasons better
 > The right chunk is nearly always found, but in 4 of 10 cases it sits too low to be sent. A reranker works on exactly that. No prompt or model can use text it did not receive.
 ```
@@ -121,4 +121,5 @@ recallAtK(["a", "b"], ["z"], 2) // => 0
 
 - video | [Learn RAG From Scratch](https://www.youtube.com/watch?v=sVcwVQRHIc8&t=1700s) | freeCodeCamp.org | From 28:20: RAG Fusion, which merges several rankings.
 - read | [Lost in the Middle](https://arxiv.org/abs/2307.03172) | Liu et al., 2023 | How the position of a fact affects the answer.
+- read | [Contextual retrieval in AI systems](https://www.anthropic.com/news/contextual-retrieval) | Anthropic | Hybrid search and reranking measured one after the other.
 - read | [Contextual retrieval in AI systems](https://www.anthropic.com/news/contextual-retrieval) | Anthropic | Hybrid search and reranking measured one after the other.

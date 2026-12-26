@@ -1,6 +1,6 @@
 ---
 title: The RAG pipeline and chunking
-minutes: 10
+minutes: 9
 keywords: retrieval-augmented generation chunk size overlap citations indexing
 ---
 

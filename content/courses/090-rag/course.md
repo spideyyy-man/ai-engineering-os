@@ -48,8 +48,8 @@ tags: Embeddings, Search, RAG
 
 - [ ] What is the notice period in the Miller contract?
 - [ ] Which clause covers late payment in contract 88?
-- [x] How many of the contracts end this year?
 - [ ] What does the Miller contract say about data protection?
+- [x] How many of the contracts end this year?
 
 > The answer depends on all contracts, and RAG sends only a few chunks. Store the end dates in a database and count there.
 
@@ -64,9 +64,9 @@ tags: Embeddings, Search, RAG
 
 ## Why does a reranker read only the top 50 results, and not every chunk?
 
-- [ ] It can only compare results that share a keyword
-- [ ] It needs the scores of the first search as input
 - [x] It runs a model on the query with each result, which is slow
+- [ ] It needs the scores of the first search as input
+- [ ] It can only compare results that share a keyword
 - [ ] It would change the order of chunks that are not relevant
 
 > Reading the query and a chunk together is accurate but expensive. The fast search narrows the list, and the reranker sorts what is left.

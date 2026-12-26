@@ -1,6 +1,6 @@
 ---
 title: Embeddings and vector search
-minutes: 10
+minutes: 9
 keywords: vector database cosine similarity HNSW semantic search
 ---
 
@@ -60,8 +60,8 @@ The limits are a rule of thumb. Measure on your own machine.
 Your company wiki has 4,000 pages and 20 users. Search feels fine, but a colleague suggests a separate vector database with an HNSW index. What is the best reply?
 - [ ] Yes, because exact search gets meaning wrong more often
 - [ ] Yes, because embeddings only work with such an index
-- [x] Not yet, because exact search is fast enough and misses nothing
 - [ ] No, because HNSW works only for images
+- [x] Not yet, because exact search is fast enough and misses nothing
 > At this size a full comparison takes milliseconds and always finds the nearest vectors. The index would add work and could only lower accuracy. How well meaning is captured depends on the embedding model, and the index has no part in it.
 ```
 
