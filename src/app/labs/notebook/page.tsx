@@ -91,7 +91,7 @@ export default function NotebookPage() {
         return `Run ${last.order}: ${last.failed ? "stopped with an error" : "finished"} after ${Math.round(last.ms)} ms`;
     };
 
-    const button = "h-11 w-11 text-foreground-muted sm:h-8 sm:w-8";
+    const button = "h-11 w-11 shrink-0 text-foreground-muted sm:h-8 sm:w-8";
 
     return (
         <div className="space-y-6">
@@ -126,11 +126,11 @@ export default function NotebookPage() {
                                 runAndMoveOn(cell, i);
                             }}
                         >
-                            <div className="mb-1 flex flex-wrap items-center gap-x-1 text-sm text-foreground-muted">
+                            <div className="mb-1 flex items-center gap-x-1 text-sm text-foreground-muted">
                                 {isCode && (
                                     <Button size="icon" variant="ghost" className={cn(button, "text-foreground")} aria-label={`Run cell ${i + 1}`} disabled={!!running} onClick={() => run([cell.id])}><Play className="h-4 w-4" /></Button>
                                 )}
-                                <span role={isCode ? "status" : undefined} className={cn("mr-auto", runs[cell.id]?.failed && running !== cell.id && "text-destructive")}>{isCode ? status(cell) : "Text"}</span>
+                                <span role={isCode ? "status" : undefined} className={cn("mr-auto min-w-0", runs[cell.id]?.failed && running !== cell.id && "text-destructive")}>{isCode ? status(cell) : "Text"}</span>
                                 {isCode && !cell.language && <span className="mr-2 text-xs">JavaScript</span>}
                                 {!isCode && cell.source && (
                                     <Button variant="ghost" className="h-11 text-foreground-muted sm:h-8" onClick={() => setEditing(editing === cell.id ? null : cell.id)}>{editing === cell.id ? "Done" : "Edit"}</Button>
