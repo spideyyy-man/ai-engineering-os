@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { Experiments, type Experiment } from "@/components/labs/experiments";
 import { FilterChips } from "@/components/shared/filter-chips";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Slider, Textarea } from "@/components/ui/input";
 import { useMounted } from "@/hooks/use-mounted";
 import { CORPUS } from "@/lib/content/corpus";
@@ -23,7 +23,6 @@ type Name = keyof typeof TOKENIZERS;
 const NAMES = Object.keys(TOKENIZERS) as Name[];
 const MAX_MERGES = 500;
 const MAX_CHIPS = 1000;
-const COLORS = ["bg-accent/20", "bg-success/20", "bg-warning/20", "bg-info/20", "bg-destructive/20"];
 
 export default function TokenizerPage() {
     const mounted = useMounted();
@@ -45,46 +44,66 @@ export default function TokenizerPage() {
     const characters = Array.from(text).length;
     const learnsMerges = name === "BPE" || name === "WordPiece";
 
+    const experiments: Experiment[] = [
+        {
+            title: "Grow the vocabulary",
+            text: "With no merges, BPE has only characters. Drag the slider up slowly and watch common pieces join first, while rare words stay in parts.",
+            action: "Start from 0 merges",
+            onTry: () => {
+                setName("BPE");
+                setMergeCount(0);
+            },
+        },
+        {
+            title: "Leave English",
+            text: "The same greeting in three languages. Compare the token counts of BPE and bytes. Models trained mostly on English often need more tokens for other languages, and tokens are what you pay for.",
+            action: "Try three languages",
+            onTry: () => {
+                setName("BPE");
+                setMergeCount(MAX_MERGES);
+                setText("Good morning, how are you?\nGuten Morgen, wie geht es dir?\nおはようございます、お元気ですか？");
+            },
+        },
+    ];
+
     return (
         <div className="space-y-6">
-            <PageHeader title="Tokenizer Playground" description="See how the same text is cut into tokens in different ways." />
-            <Card>
-                <CardContent className="space-y-4">
-                    <Textarea aria-label="Text to tokenize" rows={4} value={text} onChange={(e) => setText(e.target.value)} />
-                    <FilterChips label="Tokenizer" options={NAMES} value={name} onChange={setName} />
-                    <p className="text-sm text-foreground-muted">{TOKENIZERS[name]}</p>
-                    {learnsMerges && (
-                        <div className="max-w-sm">
-                            <Slider label="Merges learned" min={0} max={MAX_MERGES} step={10} value={mergeCount} onValueChange={setMergeCount} />
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader className="flex-row flex-wrap items-center justify-between">
-                    <CardTitle>Tokens</CardTitle>
-                    <p role="status" className="font-mono text-xs text-foreground-muted">
-                        {tokens.length} tokens · {characters} characters{tokens.length > 0 && ` · ${(characters / tokens.length).toFixed(1)} per token`}
-                    </p>
-                </CardHeader>
-                <CardContent>
-                    {tokens.length === 0 ? (
-                        <p className="text-sm text-foreground-muted">Type some text to see its tokens.</p>
-                    ) : (
-                        <div className="flex flex-wrap gap-1">
-                            {tokens.slice(0, MAX_CHIPS).map((token, i) => (
-                                <span key={i} className={cn("whitespace-pre rounded-[var(--radius-xs)] px-1.5 py-0.5 font-mono text-sm text-foreground", COLORS[i % COLORS.length])}>
-                                    {token.replace(/ /g, "·").replace(/\n/g, "↵").replace(/\t/g, "⇥")}
-                                </span>
-                            ))}
-                        </div>
-                    )}
-                    {tokens.length > MAX_CHIPS && <p className="mt-3 text-xs text-foreground-muted">Showing the first {MAX_CHIPS} tokens.</p>}
-                    <p className="mt-4 text-xs text-foreground-muted">
-                        · marks a space. BPE and WordPiece learn from this app&apos;s lessons in your browser, so counts differ from production tokenizers.
-                    </p>
-                </CardContent>
-            </Card>
+            <PageHeader title="Tokenizer" description="See how the same text is cut into tokens in different ways." />
+            <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="min-w-0 space-y-6">
+                    <Textarea aria-label="Text to tokenize" rows={3} value={text} onChange={(e) => setText(e.target.value)} className="text-base leading-relaxed" />
+                    <div className="space-y-3">
+                        <FilterChips label="Tokenizer" options={NAMES} value={name} onChange={setName} />
+                        <p className="max-w-[68ch] text-base leading-relaxed text-foreground-muted">{TOKENIZERS[name]}</p>
+                        {learnsMerges && (
+                            <div className="max-w-sm">
+                                <Slider label="Merges learned" min={0} max={MAX_MERGES} step={10} value={mergeCount} onValueChange={setMergeCount} />
+                            </div>
+                        )}
+                    </div>
+                    <section aria-label="Tokens">
+                        <p role="status" className="text-base text-foreground-muted">
+                            <strong className="font-semibold text-foreground">{tokens.length} tokens</strong> for {characters} characters{tokens.length > 0 && `, ${(characters / tokens.length).toFixed(1)} per token`}
+                        </p>
+                        {tokens.length === 0 ? (
+                            <p className="mt-3 text-base text-foreground-muted">Type some text to see its tokens.</p>
+                        ) : (
+                            <div className="mt-3 flex flex-wrap gap-1">
+                                {tokens.slice(0, MAX_CHIPS).map((token, i) => (
+                                    <span key={i} className={cn("max-w-full break-all rounded-[var(--radius-xs)] px-1.5 py-1 font-mono text-base text-foreground", i % 2 ? "bg-accent/15" : "bg-foreground/8")}>
+                                        {token.replace(/ /g, "·").replace(/\n/g, "↵").replace(/\t/g, "⇥")}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                        {tokens.length > MAX_CHIPS && <p className="mt-3 text-sm text-foreground-muted">Showing the first {MAX_CHIPS} tokens.</p>}
+                        <p className="mt-4 max-w-[68ch] text-sm leading-relaxed text-foreground-muted">
+                            · marks a space. BPE and WordPiece learn from this app&apos;s lessons in your browser, so counts differ from production tokenizers.
+                        </p>
+                    </section>
+                </div>
+                <Experiments items={experiments} />
+            </div>
         </div>
     );
 }

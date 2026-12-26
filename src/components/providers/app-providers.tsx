@@ -1,7 +1,6 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { useTheme } from "next-themes";
 import { Toaster } from "sonner";
@@ -23,24 +22,10 @@ function Toasts() {
 }
 
 export function AppProviders({ children }: { children: ReactNode }) {
-    const [queryClient] = useState(
-        () =>
-            new QueryClient({
-                defaultOptions: {
-                    queries: {
-                        staleTime: 60 * 1000,
-                        retry: 1,
-                    },
-                },
-            })
-    );
-
     return (
-        <QueryClientProvider client={queryClient}>
-            <ThemeProvider>
-                {children}
-                <Toasts />
-            </ThemeProvider>
-        </QueryClientProvider>
+        <ThemeProvider>
+            {children}
+            <Toasts />
+        </ThemeProvider>
     );
 }
