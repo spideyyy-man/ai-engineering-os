@@ -3,8 +3,7 @@
 import { useMemo } from "react";
 import { javascript } from "@codemirror/lang-javascript";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { Prec } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import CodeMirror from "@uiw/react-codemirror";
 
@@ -30,13 +29,15 @@ const COLORS = syntaxHighlighting(
 );
 
 /** JavaScript editor. Tab keeps moving the focus, so keyboard users are never stuck; Ctrl/⌘+] indents. */
-export default function CodeEditor({ value, onChange, onRun, label, minHeight = "8rem" }: {
+export default function CodeEditor({ value, onChange, onRun, label, minHeight = "8rem", maxHeight }: {
     value: string;
     onChange: (value: string) => void;
     /** Ctrl/⌘+Enter */
     onRun?: () => void;
     label: string;
     minHeight?: string;
+    /** Longer code scrolls inside the editor. */
+    maxHeight?: string;
 }) {
     const extensions = useMemo(
         () => [
@@ -44,18 +45,24 @@ export default function CodeEditor({ value, onChange, onRun, label, minHeight = 
             LOOK,
             COLORS,
             EditorView.contentAttributes.of({ "aria-label": label }),
-            Prec.highest(keymap.of([{ key: "Mod-Enter", run: () => (onRun?.(), true) }])),
         ],
-        [label, onRun]
+        [label]
     );
     return (
         <CodeMirror
             value={value}
             onChange={onChange}
+            /* Not a CodeMirror keymap: a new onRun on every keystroke would set the editor up again. */
+            onKeyDownCapture={(e) => {
+                if (!onRun || e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+                e.preventDefault();
+                onRun();
+            }}
             extensions={extensions}
             theme="none"
             indentWithTab={false}
             minHeight={minHeight}
+            maxHeight={maxHeight}
             basicSetup={{ foldGutter: false, autocompletion: false, highlightSelectionMatches: false }}
             className="overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface focus-within:ring-2 focus-within:ring-ring"
         />
