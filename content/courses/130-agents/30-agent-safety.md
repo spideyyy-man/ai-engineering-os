@@ -89,33 +89,50 @@ OWASP lists prompt injection as the first risk in its Top 10 for LLM application
 
 # Exercise
 
-Write `decide(action, allowed, risky)`. `action` is a name, and the other two are lists of names. Return `"deny"` if the action is not in `allowed`, even if it is in `risky`. Return `"ask"` if it is in both lists, and `"run"` otherwise.
+Write the check that runs before each tool call: `decide(call, allowed, risky, hosts)`. `call` is `{"tool": name, "args": {...}}`. The other three are sets: tools the agent may use, tools that need approval, and websites it may open. Return the first answer that fits:
 
-```js starter
-function decide(action, allowed, risky) {
-  return "run";
-}
+1. `"deny"` if the tool is not in `allowed`, even if it is in `risky`.
+2. `"deny"` if `args` has a `"url"` whose host is not exactly one of `hosts`. The host is the server the request really goes to.
+3. `"ask"` if the tool is in `risky`.
+4. `"run"` otherwise.
+
+```python starter
+from urllib.parse import urlsplit
+
+
+def decide(call, allowed, risky, hosts):
+    # urlsplit("https://example.com/a?b=1").hostname is "example.com"
+    return "run"
 ```
 
-```js solution
-function decide(action, allowed, risky) {
-  if (!allowed.includes(action)) return "deny";
-  return risky.includes(action) ? "ask" : "run";
-}
+```python solution
+from urllib.parse import urlsplit
+
+
+def decide(call, allowed, risky, hosts):
+    if call["tool"] not in allowed:
+        return "deny"
+    url = call["args"].get("url")
+    if url is not None and urlsplit(url).hostname not in hosts:
+        return "deny"
+    return "ask" if call["tool"] in risky else "run"
 ```
 
-```js checks
-decide("search", ["search", "send"], ["send"]) // => "run"
-decide("send", ["search", "send"], ["send"]) // => "ask"
-decide("delete", ["search"], []) // => "deny"
-decide("delete", ["search"], ["delete"]) // => "deny"
+```python checks
+decide({"tool": "search", "args": {"query": "tax"}}, {"search", "send"}, {"send"}, set())  # => "run"
+decide({"tool": "send", "args": {"to": "jo@example.com"}}, {"search", "send"}, {"send"}, set())  # => "ask"
+decide({"tool": "delete", "args": {}}, {"search"}, {"delete"}, set())  # => "deny"
+decide({"tool": "open", "args": {"url": "https://docs.example.com/guide"}}, {"open"}, set(), {"docs.example.com"})  # => "run"
+decide({"tool": "open", "args": {"url": "https://evil.example/?note=docs.example.com"}}, {"open"}, set(), {"docs.example.com"})  # => "deny"
+decide({"tool": "open", "args": {"url": "https://docs.example.com.evil.example/"}}, {"open"}, set(), {"docs.example.com"})  # => "deny"
+decide({"tool": "open", "args": {"url": "https://docs.example.com@evil.example/"}}, {"open"}, {"open"}, {"docs.example.com"})  # => "deny"
 ```
 
 # Hints
 
-- There are three possible results, so you need two questions. Which one must come first?
-- An action can be in `risky` without being in `allowed`. The last check shows what should happen then.
-- Use `includes` on each list. Return `"deny"` before you look at `risky`.
+- Write one `if` for each rule, in the order of the list, and return at once. A tool can be in `risky` without being in `allowed`.
+- Not every tool takes a web address. `call["args"].get("url")` gives `None` when there is none.
+- Do not search the address for an allowed name with `in` or `startswith`. An attacker can put that name in the path, in front of their own domain, or before an `@`. Compare `urlsplit(url).hostname` with the set instead.
 
 # Learn more
 

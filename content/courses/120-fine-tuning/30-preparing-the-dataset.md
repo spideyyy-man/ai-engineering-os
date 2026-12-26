@@ -102,37 +102,39 @@ Zhou et al. (2023) fine-tuned a 65-billion-parameter model on only **1,000 caref
 
 # Exercise
 
-Write `cleanSplit(train, evaluation)`. Both are arrays of strings. Return `train` without duplicates and without any text that is also in `evaluation`. When you compare, ignore capital letters and spaces at both ends. Keep the first copy of a duplicate, exactly as it was, and keep the order.
+Write `clean_split(train, evaluation)`. Both are lists of strings. Return `train` without duplicates and without any text that is also in `evaluation`. When you compare, ignore capital letters and spaces at both ends. Keep the first copy of a duplicate, exactly as it was, and keep the order.
 
-```js starter
-function cleanSplit(train, evaluation) {
-  return train;
-}
+```python starter
+def clean_split(train, evaluation):
+    return train
 ```
 
-```js solution
-function cleanSplit(train, evaluation) {
-  const key = (text) => text.trim().toLowerCase();
-  const seen = new Set(evaluation.map(key));
-  return train.filter((text) => {
-    if (seen.has(key(text))) return false;
-    seen.add(key(text));
-    return true;
-  });
-}
+```python solution
+def clean_split(train, evaluation):
+    def key(text):
+        return text.strip().lower()
+
+    seen = {key(text) for text in evaluation}
+    kept = []
+    for text in train:
+        if key(text) not in seen:
+            seen.add(key(text))
+            kept.append(text)
+    return kept
 ```
 
-```js checks
-cleanSplit(["Hi", "hi ", "Bye"], []) // => ["Hi","Bye"]
-cleanSplit(["Refund me", "Track order"], ["refund me"]) // => ["Track order"]
-cleanSplit([], ["x"]) // => []
+```python checks
+clean_split([" Hi", "hi ", "Bye"], [])  # => [" Hi", "Bye"]
+clean_split(["Refund me", "Track order"], ["refund me "])  # => ["Track order"]
+clean_split(["d", "b", "c", "a", "B"], ["C"])  # => ["d", "b", "a"]
+clean_split([], ["x"])  # => []
 ```
 
 # Hints
 
 - Decide first when two texts count as the same, and write a small function that turns a text into its key for comparison.
-- Texts in `evaluation` are not allowed in the result. You can treat them as if you had seen them already.
-- Start a `Set` with the keys of `evaluation`. Then filter `train`: drop a text if its key is in the set, otherwise add the key and keep the original text.
+- `set(train)` removes exact copies only, and it loses the order. Use a set to remember keys, and a list for the result.
+- Start the set with the keys of `evaluation`, as if you had seen those texts already. Then go through `train`: skip a text if its key is in the set, otherwise add the key and keep the original text.
 
 # Learn more
 

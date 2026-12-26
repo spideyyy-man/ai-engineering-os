@@ -141,43 +141,74 @@ One model call with no tools needs only a good log line. Tracing pays off when a
 
 # Exercise
 
-Write `inspect(spans)`, which answers two questions about a trace. Each span is `{ id, parent, name, ms, error }`. `parent` is the ID of the parent span, or `null` for the root. `error` is `true` or `false`. Children of a span ran one after another.
+Write `inspect_trace(spans)`, which answers two questions about a trace. `spans` is a list with at least one `Span`, a small class that the starter defines and the checks use. `parent` is the ID of the parent span, or `None` for the root. `ms` is the duration, and `error` is `True` or `False`. Children of a span ran one after another.
 
-Return `{ slowest, failed }`:
+Return `{"slowest": ..., "failed": ...}`:
 
-- `slowest` is the name of the span with the largest self time: its `ms` minus the `ms` of its direct children. If two are equal, take the earlier one in the array.
-- `failed` is the name of the first span in the array that has an error while none of its direct children has one. That is where the error began. If there is none, `failed` is `null`.
+- `slowest` is the name of the span with the largest self time: its `ms` minus the `ms` of its direct children. If two are equal, take the earlier one in the list.
+- `failed` is the name of the first span in the list that has an error while none of its direct children has one. That is where the error began. If there is none, `failed` is `None`.
 
-```js starter
-function inspect(spans) {
-  const childrenOf = (span) => spans.filter((s) => s.parent === span.id);
-  // return { slowest: ..., failed: ... }
-}
+```python starter
+from dataclasses import dataclass
+
+
+@dataclass
+class Span:
+    id: int
+    parent: int | None
+    name: str
+    ms: int
+    error: bool = False
+
+
+def inspect_trace(spans):
+    def children(span):
+        return [s for s in spans if s.parent == span.id]
+
+    # return {"slowest": ..., "failed": ...}
 ```
 
-```js solution
-function inspect(spans) {
-  const childrenOf = (span) => spans.filter((s) => s.parent === span.id);
-  const selfTime = (span) => span.ms - childrenOf(span).reduce((sum, child) => sum + child.ms, 0);
-  let slowest = spans[0];
-  for (const span of spans) if (selfTime(span) > selfTime(slowest)) slowest = span;
-  const failed = spans.find((span) => span.error && !childrenOf(span).some((child) => child.error));
-  return { slowest: slowest.name, failed: failed ? failed.name : null };
-}
+```python solution
+from dataclasses import dataclass
+
+
+@dataclass
+class Span:
+    id: int
+    parent: int | None
+    name: str
+    ms: int
+    error: bool = False
+
+
+def inspect_trace(spans):
+    def children(span):
+        return [s for s in spans if s.parent == span.id]
+
+    def self_time(span):
+        return span.ms - sum(child.ms for child in children(span))
+
+    def error_began_here(span):
+        return span.error and not any(child.error for child in children(span))
+
+    return {
+        "slowest": max(spans, key=self_time).name,
+        "failed": next((span.name for span in spans if error_began_here(span)), None),
+    }
 ```
 
-```js checks
-inspect([{ id: 1, parent: null, name: "answer", ms: 9000, error: false }, { id: 2, parent: 1, name: "chat", ms: 2700, error: false }, { id: 3, parent: 1, name: "get_order", ms: 5800, error: false }, { id: 4, parent: 3, name: "SELECT", ms: 5600, error: false }]) // => {"slowest":"SELECT","failed":null}
-inspect([{ id: 1, parent: null, name: "answer", ms: 3000, error: true }, { id: 2, parent: 1, name: "chat", ms: 1900, error: false }, { id: 3, parent: 1, name: "get_order", ms: 1000, error: true }, { id: 4, parent: 3, name: "SELECT", ms: 900, error: true }]) // => {"slowest":"chat","failed":"SELECT"}
-inspect([{ id: 1, parent: null, name: "answer", ms: 500, error: true }]) // => {"slowest":"answer","failed":"answer"}
-inspect([{ id: 1, parent: null, name: "answer", ms: 2000, error: false }, { id: 2, parent: 1, name: "search", ms: 900, error: false }, { id: 3, parent: 1, name: "chat", ms: 900, error: false }]) // => {"slowest":"search","failed":null}
+```python checks
+inspect_trace([Span(1, None, "answer", 9000), Span(2, 1, "chat", 2700), Span(3, 1, "get_order", 5800), Span(4, 3, "SELECT", 5600)])  # => {"slowest": "SELECT", "failed": None}
+inspect_trace([Span(1, None, "answer", 3000, True), Span(2, 1, "chat", 1900), Span(3, 1, "get_order", 1000, True), Span(4, 3, "SELECT", 900, True)])  # => {"slowest": "chat", "failed": "SELECT"}
+inspect_trace([Span(1, None, "answer", 500, True)])  # => {"slowest": "answer", "failed": "answer"}
+inspect_trace([Span(1, None, "answer", 2000), Span(2, 1, "search", 900), Span(3, 1, "chat", 900)])  # => {"slowest": "search", "failed": None}
 ```
 
 # Hints
 
-- Write a small helper for the self time first. `childrenOf(span)` gives you the direct children, and `reduce` adds up their `ms`.
-- For `slowest`, keep the best span so far and replace it only when another is strictly larger. That keeps the earlier one if two are equal.
-- For `failed`, use `find` with two conditions: the span has an error, and `some` finds no child with one. `find` gives `undefined` if nothing matches, so turn that into `null`.
+- Write a small helper for the self time first. `children(span)` gives you the direct children, and `sum` adds up their `ms`.
+- `max(spans, key=self_time)` finds the slowest span. If several are equal, `max` returns the first of them.
+- For `failed`, a span must have an error, and `any` must find no child with one. `next(..., None)` gives the first match, or `None` if there is none. Without the `None`, it raises `StopIteration`.
 
 # Learn more
 

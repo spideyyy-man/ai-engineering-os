@@ -104,41 +104,50 @@ The security company Snyk scanned **3,984** public skills in February 2026. It f
 
 # Exercise
 
-Write `skillErrors({ folder, name, description })`, which lists the fields that break the format, in this order. All three are strings.
+Write `skill_errors(folder, name, description)`, which returns a list of the fields that break the format, in this order. All three arguments are strings.
 
-- `"name"`: it must have 1 to 64 characters, only lowercase letters a-z, digits and hyphens, with no hyphen at the start or end and no two in a row.
+- `"name"`: it must have 1 to 64 characters, only lowercase letters a-z, digits 0-9 and hyphens, with no hyphen at the start or end and no two in a row. A line break is not allowed either.
 - `"folder"`: it must equal the name, even if the name itself is wrong.
 - `"description"`: it must have 1 to 1,024 characters.
 
-```js starter
-function skillErrors({ folder, name, description }) {
-  const errors = [];
-  return errors;
-}
+```python starter
+import re
+
+
+def skill_errors(folder, name, description):
+    errors = []
+    return errors
 ```
 
-```js solution
-function skillErrors({ folder, name, description }) {
-  const errors = [];
-  if (name.length > 64 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) errors.push("name");
-  if (folder !== name) errors.push("folder");
-  if (description.length < 1 || description.length > 1024) errors.push("description");
-  return errors;
-}
+```python solution
+import re
+
+
+def skill_errors(folder, name, description):
+    errors = []
+    if len(name) > 64 or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+        errors.append("name")
+    if folder != name:
+        errors.append("folder")
+    if not 1 <= len(description) <= 1024:
+        errors.append("description")
+    return errors
 ```
 
-```js checks
-skillErrors({ folder: "monthly-report", name: "monthly-report", description: "Builds the monthly report." }) // => []
-skillErrors({ folder: "pdf", name: "PDF-Tools", description: "" }) // => ["name","folder","description"]
-skillErrors({ folder: "a--b", name: "a--b", description: "x".repeat(1024) }) // => ["name"]
-skillErrors({ folder: "a".repeat(65), name: "a".repeat(65), description: "x".repeat(1025) }) // => ["name","description"]
+```python checks
+skill_errors("monthly-report", "monthly-report", "Builds the monthly report.")  # => []
+skill_errors("pdf", "PDF-Tools", "")  # => ["name", "folder", "description"]
+skill_errors("a--b", "a--b", "x" * 1024)  # => ["name"]
+skill_errors("a" * 65, "a" * 65, "x" * 1025)  # => ["name", "description"]
+skill_errors("résumé", "résumé", "Checks a CV.")  # => ["name"]
+skill_errors("pdf", "pdf\n", "Reads PDF files.")  # => ["name", "folder"]
 ```
 
 # Hints
 
-- Check the three fields one after another, and push a word for each one that fails. The order of your `if` lines is the order of the result.
-- A regular expression can describe the name: one or more letters or digits, then any number of groups that start with one hyphen.
-- The pattern is `/^[a-z0-9]+(-[a-z0-9]+)*$/`. It already rejects an empty name, so only the upper limit of the length is left to check.
+- Check the three fields one after another, and append a word for each one that fails. The order of your `if` lines is the order of the result.
+- A regular expression can describe the name: one or more letters or digits, then any number of groups that start with one hyphen. `str.isalnum()` is not enough, because it accepts letters such as é.
+- The pattern is `[a-z0-9]+(-[a-z0-9]+)*`. Use it with `re.fullmatch`: in `re.match`, a `$` at the end still accepts a final line break. The pattern already rejects an empty name, so only the upper limit of the length is left to check.
 
 # Learn more
 

@@ -82,35 +82,37 @@ If the information already has a home, read it there. The customer's address bel
 
 # Exercise
 
-Write `remember(notes, note)`. A note has a `topic`, a `value` and a `day` (a number, larger is later). Keep one note per topic, the one with the latest day. If both have the same day, the new note wins. Put the new note at the end. Return a new list and leave `notes` unchanged.
+Write `remember(notes, note)`. A note is a dict with a `topic`, a `value` and a `day` (a number, larger is later). `notes` has at most one note per topic. Keep it that way: of two notes on the same topic, keep the one with the later day. If both have the same day, the new note wins. When you keep the new note, put it at the end. Always return a new list and leave `notes` unchanged.
 
-```js starter
-function remember(notes, note) {
-  // An old message can arrive late
-}
+```python starter
+def remember(notes, note):
+    # An old message can arrive late
+    notes.append(note)
+    return notes
 ```
 
-```js solution
-function remember(notes, note) {
-  const old = notes.find((n) => n.topic === note.topic);
-  if (old && old.day > note.day) return [...notes];
-  return [...notes.filter((n) => n !== old), note];
-}
+```python solution
+def remember(notes, note):
+    old = next((n for n in notes if n["topic"] == note["topic"]), None)
+    if old and old["day"] > note["day"]:
+        return notes.copy()
+    return [n for n in notes if n is not old] + [note]
 ```
 
-```js checks
-remember([], { topic: "city", value: "Paris", day: 1 }).length // => 1
-remember([{ topic: "city", value: "Paris", day: 1 }], { topic: "city", value: "Berlin", day: 9 }) // => [{"topic":"city","value":"Berlin","day":9}]
-remember([{ topic: "city", value: "Berlin", day: 9 }], { topic: "city", value: "Paris", day: 1 }) // => [{"topic":"city","value":"Berlin","day":9}]
-remember([{ topic: "city", value: "Berlin", day: 9 }], { topic: "diet", value: "vegan", day: 2 }).length // => 2
-(() => { const notes = [{ topic: "city", value: "Paris", day: 1 }]; remember(notes, { topic: "city", value: "Berlin", day: 9 }); return notes[0].value; })() // => "Paris"
+```python checks
+remember([], {"topic": "city", "value": "Paris", "day": 1})  # => [{"topic": "city", "value": "Paris", "day": 1}]
+remember([{"topic": "city", "value": "Paris", "day": 1}, {"topic": "diet", "value": "vegan", "day": 2}], {"topic": "city", "value": "Berlin", "day": 9})  # => [{"topic": "diet", "value": "vegan", "day": 2}, {"topic": "city", "value": "Berlin", "day": 9}]
+remember([{"topic": "city", "value": "Berlin", "day": 9}], {"topic": "city", "value": "Paris", "day": 1})  # => [{"topic": "city", "value": "Berlin", "day": 9}]
+remember([{"topic": "city", "value": "Berlin", "day": 9}], {"topic": "city", "value": "Bonn", "day": 9})  # => [{"topic": "city", "value": "Bonn", "day": 9}]
+(notes := [{"topic": "city", "value": "Paris", "day": 1}], remember(notes, {"topic": "city", "value": "Berlin", "day": 9}), notes)[-1]  # => [{"topic": "city", "value": "Paris", "day": 1}]
+(notes := [{"topic": "city", "value": "Berlin", "day": 9}], remember(notes, {"topic": "city", "value": "Paris", "day": 1}) is notes)[-1]  # => False
 ```
 
 # Hints
 
-- First find out whether there is already a note with the same topic.
-- If the old note is newer than the one you got, nothing changes. You still have to return a new list.
-- Otherwise build a list of all notes except the old one, and put the new note at the end. `filter` and spreading with `...` both leave the original list alone.
+- First find out whether there is already a note with the same topic. `next((n for n in notes if ...), None)` gives the first match or `None`.
+- If the old note is newer than the one you got, nothing changes. You still have to return a new list, and `notes.copy()` makes one.
+- Otherwise build a list of all notes except the old one, and put the new note at the end. `append` and `remove` change the caller's list, while a list comprehension and `+` make a new one.
 
 # Learn more
 

@@ -173,61 +173,73 @@ A valid token says who is calling. Your tool must still check that this user may
 
 # Exercise
 
-Write the check that runs before a tool. `checkArguments(schema, args)` returns an array of messages, which is empty if the call is fine.
+Write the check that runs before a tool. `check_arguments(schema, args)` returns a list of messages, which is empty if the call is fine. `args` is a dict.
 
-`schema` has `properties` and `required`, as in the lesson. Each property has a `type` (`"string"` or `"number"`) and may have a `pattern`, which is used only with strings.
+`schema` is a dict with `properties` and `required`, as in the lesson. Each property has a `type` (`"string"` or `"number"`) and may have a `pattern`, which is used only with strings. A number is an `int` or a `float`. `True` and `False` are not numbers.
 
 Go through `properties` in order. For each one, add at most one message:
 
 - It is not in `args`: `"NAME is required"` if it is in `required`, otherwise nothing.
 - The type is wrong: `"NAME must be a TYPE"`.
-- The text does not match the pattern: `"NAME must match PATTERN"`.
+- The pattern is not found anywhere in the text: `"NAME must match PATTERN"`. A pattern that must cover the whole text says so itself, with `^` and `$`.
 
 After that, add `"NAME is not a parameter"` for each name in `args` that the schema does not have, in the order of `args`. (The last rule is stricter than what the SDK does by default.)
 
-```js starter
-function checkArguments({ properties, required }, args) {
-  const messages = [];
-  for (const [name, { type, pattern }] of Object.entries(properties)) {
-    // add at most one message for this parameter
-  }
-  // then look for names that are not in properties
-  return messages;
-}
+```python starter
+import re
+
+TYPES = {"string": str, "number": (int, float)}
+
+
+def check_arguments(schema, args):
+    messages = []
+    for name, rule in schema["properties"].items():
+        # add at most one message for this parameter
+        ...
+    # then look for names that are not in the schema
+    return messages
 ```
 
-```js solution
-function checkArguments({ properties, required }, args) {
-  const messages = [];
-  for (const [name, { type, pattern }] of Object.entries(properties)) {
-    if (!Object.hasOwn(args, name)) {
-      if (required.includes(name)) messages.push(`${name} is required`);
-    } else if (typeof args[name] !== type) {
-      messages.push(`${name} must be a ${type}`);
-    } else if (pattern && !new RegExp(pattern).test(args[name])) {
-      messages.push(`${name} must match ${pattern}`);
-    }
-  }
-  for (const name of Object.keys(args)) {
-    if (!Object.hasOwn(properties, name)) messages.push(`${name} is not a parameter`);
-  }
-  return messages;
-}
+```python solution
+import re
+
+TYPES = {"string": str, "number": (int, float)}
+
+
+def has_type(value, kind):
+    # bool is a subclass of int, so isinstance alone would accept True as a number
+    return isinstance(value, TYPES[kind]) and not isinstance(value, bool)
+
+
+def check_arguments(schema, args):
+    messages = []
+    for name, rule in schema["properties"].items():
+        if name not in args:
+            if name in schema["required"]:
+                messages.append(f"{name} is required")
+        elif not has_type(args[name], rule["type"]):
+            messages.append(f"{name} must be a {rule['type']}")
+        elif "pattern" in rule and not re.search(rule["pattern"], args[name]):
+            messages.append(f"{name} must match {rule['pattern']}")
+    messages += [f"{name} is not a parameter" for name in args if name not in schema["properties"]]
+    return messages
 ```
 
-```js checks
-checkArguments({ properties: { order_id: { type: "string", pattern: "^[0-9]{6}$" } }, required: ["order_id"] }, { order_id: "104512" }) // => []
-checkArguments({ properties: { order_id: { type: "string", pattern: "^[0-9]{6}$" } }, required: ["order_id"] }, { order_id: "order 104512" }) // => ["order_id must match ^[0-9]{6}$"]
-checkArguments({ properties: { order_id: { type: "string", pattern: "^[0-9]{6}$" } }, required: ["order_id"] }, { order_id: 104512 }) // => ["order_id must be a string"]
-checkArguments({ properties: { query: { type: "string" }, limit: { type: "number" } }, required: ["query"] }, { max: 5 }) // => ["query is required","max is not a parameter"]
-checkArguments({ properties: { query: { type: "string" }, limit: { type: "number" } }, required: ["query"] }, { query: "", limit: 0 }) // => []
+```python checks
+check_arguments({"properties": {"order_id": {"type": "string", "pattern": "^[0-9]{6}$"}}, "required": ["order_id"]}, {"order_id": "104512"})  # => []
+check_arguments({"properties": {"order_id": {"type": "string", "pattern": "^[0-9]{6}$"}}, "required": ["order_id"]}, {"order_id": "order 104512"})  # => ["order_id must match ^[0-9]{6}$"]
+check_arguments({"properties": {"order_id": {"type": "string", "pattern": "^[0-9]{6}$"}}, "required": ["order_id"]}, {"order_id": 104512})  # => ["order_id must be a string"]
+check_arguments({"properties": {"room": {"type": "string", "pattern": "[0-9]$"}}, "required": []}, {"room": "Room 5"})  # => []
+check_arguments({"properties": {"query": {"type": "string"}, "limit": {"type": "number"}}, "required": ["query"]}, {"max": 5})  # => ["query is required", "max is not a parameter"]
+check_arguments({"properties": {"query": {"type": "string"}, "limit": {"type": "number"}}, "required": ["query"]}, {"query": "", "limit": 0})  # => []
+check_arguments({"properties": {"query": {"type": "string"}, "limit": {"type": "number"}}, "required": ["query"]}, {"query": "tea", "limit": True})  # => ["limit must be a number"]
 ```
 
 # Hints
 
-- An empty string and 0 are real values. Ask whether the name exists in `args` with `Object.hasOwn`, not whether the value is truthy.
-- "At most one message" is a chain: `if` missing, `else if` wrong type, `else if` wrong pattern. `typeof` gives the type as a word.
-- `new RegExp(pattern).test(value)` checks the text. For the extra names, loop over `Object.keys(args)` and look each one up in `properties`.
+- An empty string and 0 are real values. Ask whether the name is there with `name in args`, not whether `args.get(name)` is truthy.
+- "At most one message" is a chain: `if` missing, `elif` wrong type, `elif` wrong pattern. `isinstance(value, TYPES[...])` checks the type, but `isinstance(True, int)` is `True` in Python, so rule out `bool` as well.
+- `re.search` looks anywhere in the text, while `re.match` looks only at its start. For the extra names, loop over `args` and look each one up in `schema["properties"]`.
 
 # Learn more
 

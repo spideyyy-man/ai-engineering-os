@@ -49,6 +49,8 @@ The model will be unavailable at some point. Set a **timeout**, retry with a gro
 If 1,000 clients fail at the same moment, they would all retry together and overload the service again. Add **jitter**: wait a random time between 0 and the calculated value.
 
 ```python
+import random
+
 def wait_before_retry(attempt, base=1, limit=8):
     return random.uniform(0, min(limit, base * 2 ** attempt))
 ```
@@ -88,40 +90,52 @@ AWS simulated many clients competing for the same resource. Waiting longer after
 
 # Exercise
 
-Write two functions, both without randomness so that they can be checked.
+Write two functions. Neither is random, so they can be checked.
 
-- `backoff(attempt, base, max)` returns the wait before retry number `attempt`, counting from 0. It starts at `base`, doubles each time and never goes above `max`.
-- `inRollout(userId, percent)` returns true when `userId % 100` is below `percent`, so the same user always gets the same version. `userId` is a whole number, 0 or more.
+- `backoff(attempt, base, limit)` returns the wait before retry number `attempt`, counting from 0. It starts at `base`, doubles each time and never goes above `limit`.
+- `in_rollout(user_id, percent, experiment)` returns `True` if this user gets the new version. Take the SHA-256 hash of the text `EXPERIMENT:USER_ID`, for example `prompt-2:42`, read its hex digits as one whole number, and take the remainder after dividing by 100. The user is in if that is below `percent`.
 
-```js starter
-function backoff(attempt, base, max) {
-}
+The hash mixes the users well, so each experiment gets a different 5%, and one user always gets the same version.
 
-function inRollout(userId, percent) {
-}
+```python starter
+import hashlib
+
+
+def backoff(attempt, base, limit):
+    ...
+
+
+def in_rollout(user_id, percent, experiment):
+    return user_id % 100 < percent  # the same people in every experiment
 ```
 
-```js solution
-function backoff(attempt, base, max) {
-  return Math.min(max, base * 2 ** attempt);
-}
+```python solution
+import hashlib
 
-function inRollout(userId, percent) {
-  return userId % 100 < percent;
-}
+
+def backoff(attempt, base, limit):
+    return min(limit, base * 2**attempt)
+
+
+def in_rollout(user_id, percent, experiment):
+    digest = hashlib.sha256(f"{experiment}:{user_id}".encode()).hexdigest()
+    return int(digest, 16) % 100 < percent
 ```
 
-```js checks
-[0, 1, 2, 3].map((n) => backoff(n, 100, 500)) // => [100,200,400,500]
-[4, 5, 104, 250].map((id) => inRollout(id, 5)) // => [true,false,true,false]
-inRollout(0, 0) // => false
+```python checks
+[backoff(attempt, 1, 8) for attempt in range(5)]  # => [1, 2, 4, 8, 8]
+backoff(3, 100, 500)  # => 500
+[user_id for user_id in range(100) if in_rollout(user_id, 5, "prompt-2")]  # => [3, 18, 40, 62, 75]
+[user_id for user_id in range(100) if in_rollout(user_id, 5, "new-model")]  # => [10, 33, 48, 68, 83]
+all(in_rollout(user_id, 25, "prompt-2") for user_id in range(1000) if in_rollout(user_id, 5, "prompt-2"))  # => True
+any(in_rollout(user_id, 0, "prompt-2") for user_id in range(1000))  # => False
 ```
 
 # Hints
 
-- Doubling from `base` gives `base`, `2 * base`, `4 * base`. Write that with a power of 2.
-- `Math.min` keeps a value from going above a limit.
-- For the rollout, `userId % 100` is a number from 0 to 99. With 5%, only 0, 1, 2, 3 and 4 are in.
+- Doubling from `base` gives `base`, `2 * base`, `4 * base`. Write that with a power of 2, and use `min` to stay at or below the limit.
+- Do not use Python's built-in `hash()`. For strings it gives other values each time the program starts, so users would change version after a restart.
+- `hashlib.sha256(text.encode()).hexdigest()` gives the hex digits, and `int(digits, 16)` turns them into a number. Its remainder `% 100` is from 0 to 99, so with 5% only 0, 1, 2, 3 and 4 are in.
 
 # Learn more
 

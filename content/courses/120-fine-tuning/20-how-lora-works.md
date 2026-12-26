@@ -101,39 +101,44 @@ In the original paper (2021), LoRA cut the trained parameters of GPT-3 by up to 
 
 # Exercise
 
-Write two functions. `loraParams(rows, columns, rank)` returns how many values LoRA trains for one matrix of that size. `loraShare(rows, columns, rank)` returns that number as a share of the full matrix, from 0 to 1 and without rounding. The matrix need not be square.
+Write two functions.
 
-```js starter
-function loraParams(rows, columns, rank) {
-  // A is rows x rank, B is rank x columns
-}
+- `lora_params(rows, columns, rank)` returns how many values LoRA trains for one matrix of that size. The matrix need not be square.
+- `lora_share(shapes, rank)` looks at a whole model. `shapes` is a list of `(rows, columns)` tuples, one for each adapted matrix, and is never empty. Return all trained values divided by all values in these matrices, from 0 to 1 and without rounding.
 
-function loraShare(rows, columns, rank) {
-}
+```python starter
+def lora_params(rows, columns, rank):
+    # A is rows x rank, B is rank x columns
+    ...
+
+
+def lora_share(shapes, rank):
+    ...
 ```
 
-```js solution
-function loraParams(rows, columns, rank) {
-  return rows * rank + rank * columns;
-}
+```python solution
+def lora_params(rows, columns, rank):
+    return rows * rank + rank * columns
 
-function loraShare(rows, columns, rank) {
-  return loraParams(rows, columns, rank) / (rows * columns);
-}
+
+def lora_share(shapes, rank):
+    trained = sum(lora_params(rows, columns, rank) for rows, columns in shapes)
+    full = sum(rows * columns for rows, columns in shapes)
+    return trained / full
 ```
 
-```js checks
-loraParams(4096, 4096, 8) // => 65536
-loraShare(4096, 4096, 8) // => 0.00390625
-loraParams(10, 20, 2) // => 60
-loraParams(4096, 16384, 8) // => 163840
+```python checks
+lora_params(4096, 4096, 8)  # => 65536
+lora_params(4096, 16384, 8)  # => 163840
+lora_share([(4096, 4096)], 8)  # => 0.00390625
+lora_share([(10, 10), (10, 30)], 2)  # => 0.3
 ```
 
 # Hints
 
 - Count the values in `A` and in `B` separately. Each is its number of rows times its number of columns.
-- `A` is `rows` by `rank` and `B` is `rank` by `columns`. Add the two counts.
-- For the share, call `loraParams` and divide by the size of the full matrix, `rows * columns`.
+- For the share, make two totals over all shapes: the trained values and the full size. `sum` with `for rows, columns in shapes` does each in one line.
+- Do not average the shares of the single matrices, because a large matrix counts for more. In the last check, 40 + 80 trained values out of 100 + 300 give 0.3, while the average of the two shares is about 0.33.
 
 # Learn more
 

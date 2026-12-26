@@ -76,32 +76,41 @@ Gekhman et al. (2024) fine-tuned models on a mix of familiar and new facts. The 
 
 # Exercise
 
-Write `breakEven(trainingCost, promptCost, tunedCost)`. Fine-tuning costs `trainingCost` once, then `tunedCost` per request instead of `promptCost`. All three use the same unit. Return the smallest whole number of requests at which the total cost is no higher than with prompting. Return `null` if a tuned request is not cheaper, because then it never pays off.
+Write `break_even(training_cost, prompt_cost, tuned_cost)`. Fine-tuning costs `training_cost` once, then `tuned_cost` per request instead of `prompt_cost`. All three are whole numbers in the same small unit, such as hundredths of a cent. Return the smallest whole number of requests at which the total cost is no higher than with prompting. Return `None` if a tuned request is not cheaper, because then it never pays off.
 
-```js starter
-function breakEven(trainingCost, promptCost, tunedCost) {
-}
+```python starter
+import math
+
+
+def break_even(training_cost, prompt_cost, tuned_cost):
+    saving = prompt_cost - tuned_cost
+    ...
 ```
 
-```js solution
-function breakEven(trainingCost, promptCost, tunedCost) {
-  const saving = promptCost - tunedCost;
-  return saving > 0 ? Math.ceil(trainingCost / saving) : null;
-}
+```python solution
+import math
+
+
+def break_even(training_cost, prompt_cost, tuned_cost):
+    saving = prompt_cost - tuned_cost
+    if saving <= 0:
+        return None
+    return math.ceil(training_cost / saving)
 ```
 
-```js checks
-breakEven(100, 3, 1) // => 50
-breakEven(100, 4, 1) // => 34
-breakEven(100, 1, 1) // => null
-breakEven(100, 1, 2) // => null
+```python checks
+break_even(600_000, 40, 10)  # => 20000
+break_even(100, 3, 1)  # => 50
+break_even(100, 4, 1)  # => 34
+break_even(100, 1, 1)  # => None
+break_even(100, 1, 2)  # => None
 ```
 
 # Hints
 
 - What do you save on each single request? Everything else follows from that number.
-- If the saving is 0 or negative, no number of requests is enough, so return `null` before you divide.
-- Divide the training cost by the saving and round up. After 33 requests in the second check you have saved 99, which is not yet 100.
+- If the saving is 0 or negative, no number of requests is enough, so return `None` before you divide. Dividing by 0 raises `ZeroDivisionError`.
+- Divide the training cost by the saving and round up with `math.ceil`. `//` rounds down: after 33 requests in the third check you have saved 99, which is not yet 100. Adding 1 to `//` fails too, because 50 requests are exactly enough in the second check.
 
 # Learn more
 

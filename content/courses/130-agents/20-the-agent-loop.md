@@ -98,38 +98,45 @@ Yao et al. (2022) let a model alternate between a reasoning step and an action, 
 
 # Exercise
 
-Write `runAgent(model, tools, maxSteps)`. Call `model(history)`, where `history` holds the tool results so far. If the reply has a `tool`, run `tools[reply.tool](reply.input)`, add the result to `history` and repeat. If it has `text`, return the text. After `maxSteps` model calls without text, return `"step limit"`.
+Write `run_agent(model, tools, max_steps)`. Call `model(history)`, where `history` is a list of the tool results so far, and is empty at first. The reply is a dict of one of two kinds:
 
-```js starter
-function runAgent(model, tools, maxSteps) {
-  const history = [];
-}
+- `{"tool": name, "args": {...}}`: run that function from `tools`, passing the arguments by name. Add the result to `history`, whatever it is, and call the model again.
+- `{"text": ...}`: return the text.
+
+After `max_steps` model calls without a text, return `"step limit"`.
+
+```python starter
+def run_agent(model, tools, max_steps):
+    history = []
+    reply = model(history)
+    ...
 ```
 
-```js solution
-function runAgent(model, tools, maxSteps) {
-  const history = [];
-  for (let step = 0; step < maxSteps; step++) {
-    const reply = model(history);
-    if (!reply.tool) return reply.text;
-    history.push(tools[reply.tool](reply.input));
-  }
-  return "step limit";
-}
+```python solution
+def run_agent(model, tools, max_steps):
+    history = []
+    for _ in range(max_steps):
+        reply = model(history)
+        if "text" in reply:
+            return reply["text"]
+        tool = tools[reply["tool"]]
+        history.append(tool(**reply["args"]))
+    return "step limit"
 ```
 
-```js checks
-runAgent(() => ({ text: "hi" }), {}, 3) // => "hi"
-runAgent((h) => (h.length ? { text: "It is " + h[0] } : { tool: "double", input: 4 }), { double: (x) => 2 * x }, 3) // => "It is 8"
-runAgent(() => ({ tool: "wait" }), { wait: () => 0 }, 5) // => "step limit"
-(() => { let calls = 0; runAgent(() => { calls++; return { tool: "wait" }; }, { wait: () => 0 }, 5); return calls; })() // => 5
+```python checks
+run_agent(lambda history: {"text": "hi"}, {}, 3)  # => "hi"
+run_agent(lambda history: {"text": f"It is {history[0]}"} if history else {"tool": "double", "args": {"x": 4}}, {"double": lambda x: 2 * x}, 3)  # => "It is 8"
+run_agent(lambda history: {"text": f"{history[0]} left"} if history else {"tool": "count", "args": {}}, {"count": lambda: 0}, 2)  # => "0 left"
+run_agent(lambda history: {"tool": "wait", "args": {}}, {"wait": lambda: None}, 5)  # => "step limit"
+(sizes := [], run_agent(lambda history: sizes.append(len(history)) or {"tool": "wait", "args": {}}, {"wait": lambda: None}, 3), sizes)[-1]  # => [0, 1, 2]
 ```
 
 # Hints
 
-- Use a `for` loop that runs at most `maxSteps` times, and call the model once in each round.
-- After each model call there are two cases. No `tool` means you can return `reply.text` at once.
-- Otherwise look up the function with `tools[reply.tool]`, call it with `reply.input`, and push what it returns. The line after the loop is reached only when no text came.
+- Use `for _ in range(max_steps)`, and call the model once in each round.
+- After each model call there are two cases. If `"text" in reply`, you can return it at once.
+- Otherwise look up the function with `tools[reply["tool"]]`, call it with `**reply["args"]`, and append what it returns. Do not test the result with `if`: 0 and `None` are results too. The line after the loop is reached only when no text came.
 
 # Learn more
 

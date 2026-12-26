@@ -96,40 +96,40 @@ If your code always needs the same data, fetch it first and put it in the prompt
 
 # Exercise
 
-Write `callTool(tools, call)`. `tools` maps names to functions and `call` is `{ name, args }`. Return `{ ok: true, result }`, or `{ ok: false, error }` with a message the model can use.
+Write `call_tool(tools, call)`. `tools` is a dict from names to functions, and `call` is `{"name": ..., "args": {...}}`. Pass the arguments by name. Return `{"ok": True, "result": ...}`, or `{"ok": False, "error": ...}` with a message the model can use:
 
-- An unknown tool gives the error `Unknown tool: NAME`. Names that every object inherits, such as `toString`, are unknown too.
-- If a tool throws an `Error`, return its message.
+- An unknown tool gives the error `Unknown tool: NAME`.
+- If a tool raises an exception, the error is its type and its message, such as `ValueError: No order 812`. The type matters: the message of a `KeyError` is only the missing key.
 
-```js starter
-function callTool(tools, call) {
-  return { ok: true, result: tools[call.name](call.args) };
-}
+```python starter
+def call_tool(tools, call):
+    tool = tools[call["name"]]
+    return {"ok": True, "result": tool(**call["args"])}
 ```
 
-```js solution
-function callTool(tools, call) {
-  if (!Object.hasOwn(tools, call.name)) return { ok: false, error: "Unknown tool: " + call.name };
-  try {
-    return { ok: true, result: tools[call.name](call.args) };
-  } catch (error) {
-    return { ok: false, error: error.message };
-  }
-}
+```python solution
+def call_tool(tools, call):
+    tool = tools.get(call["name"])
+    if tool is None:
+        return {"ok": False, "error": f"Unknown tool: {call['name']}"}
+    try:
+        return {"ok": True, "result": tool(**call["args"])}
+    except Exception as error:
+        return {"ok": False, "error": f"{type(error).__name__}: {error}"}
 ```
 
-```js checks
-callTool({ add: ({ a, b }) => a + b }, { name: "add", args: { a: 1, b: 2 } }) // => {"ok":true,"result":3}
-callTool({}, { name: "fly", args: {} }) // => {"ok":false,"error":"Unknown tool: fly"}
-callTool({}, { name: "toString", args: {} }) // => {"ok":false,"error":"Unknown tool: toString"}
-callTool({ find: () => { throw new Error("No order 812"); } }, { name: "find", args: {} }) // => {"ok":false,"error":"No order 812"}
+```python checks
+call_tool({"add": lambda a, b: a + b}, {"name": "add", "args": {"a": 1, "b": 2}})  # => {"ok": True, "result": 3}
+call_tool({}, {"name": "fly", "args": {}})  # => {"ok": False, "error": "Unknown tool: fly"}
+call_tool({"parse": lambda text: int(text)}, {"name": "parse", "args": {"text": "two"}})  # => {"ok": False, "error": "ValueError: invalid literal for int() with base 10: 'two'"}
+call_tool({"find": lambda order_id: {"104512": "shipped"}[order_id]}, {"name": "find", "args": {"order_id": "812"}})  # => {"ok": False, "error": "KeyError: '812'"}
 ```
 
 # Hints
 
-- Look at the starter with an unknown name: `tools[call.name]` is `undefined`, and calling it throws. Check the name before you call.
-- Every JavaScript object inherits names such as `toString`, so `call.name in tools` is true for them. `Object.hasOwn` looks only at the object itself.
-- Put the call in `try`, and build the error result in `catch` from `error.message`.
+- Try the starter with an unknown name: `tools[call["name"]]` raises a `KeyError`. Check the name before you call.
+- Do not catch `KeyError` to find unknown tools. A tool that exists can raise a `KeyError` of its own, as in the last check, and you would report the wrong problem.
+- Put only the call in `try`, and use `except Exception as error`. `type(error).__name__` is the name of its type, and `str(error)` is its message.
 
 # Learn more
 
