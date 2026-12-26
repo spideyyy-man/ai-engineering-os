@@ -102,38 +102,37 @@ Anthropic (2024) added a short, generated explanation to each chunk before index
 
 # Exercise
 
-Write `chunk(words, size, overlap)`. Split an array of words into chunks of up to `size` words, where each chunk repeats the last `overlap` words of the one before. `overlap` is always smaller than `size`. Stop once a chunk reaches the end, so that no chunk only repeats old words. An empty array gives no chunks.
+Write `chunk(words, size, overlap)`. Split a list of words into chunks of up to `size` words, where each chunk repeats the last `overlap` words of the one before. `overlap` is at least 0 and always smaller than `size`. Stop once a chunk reaches the end, so that no chunk only repeats old words. An empty list gives no chunks.
 
-```js starter
-function chunk(words, size, overlap) {
-  // How far does the start move each time?
-}
+```python starter
+def chunk(words, size, overlap):
+    # How far does the start move each time?
+    return [words[start : start + size] for start in range(0, len(words), size)]
 ```
 
-```js solution
-function chunk(words, size, overlap) {
-  const chunks = [];
-  for (let start = 0; start < words.length; start += size - overlap) {
-    chunks.push(words.slice(start, start + size));
-    if (start + size >= words.length) break;
-  }
-  return chunks;
-}
+```python solution
+def chunk(words, size, overlap):
+    chunks = []
+    for start in range(0, len(words), size - overlap):
+        chunks.append(words[start : start + size])
+        if start + size >= len(words):
+            break
+    return chunks
 ```
 
-```js checks
-chunk([1, 2, 3, 4, 5], 3, 1) // => [[1,2,3],[3,4,5]]
-chunk([1, 2, 3, 4, 5, 6], 3, 1) // => [[1,2,3],[3,4,5],[5,6]]
-chunk([1, 2, 3, 4], 2, 0) // => [[1,2],[3,4]]
-chunk([1, 2], 5, 2) // => [[1,2]]
-chunk([], 3, 1) // => []
+```python checks
+chunk(["a", "b", "c", "d", "e"], 3, 1)  # => [["a", "b", "c"], ["c", "d", "e"]]
+chunk(["a", "b", "c", "d", "e", "f"], 3, 1)  # => [["a", "b", "c"], ["c", "d", "e"], ["e", "f"]]
+chunk(["a", "b", "c", "d"], 2, 0)  # => [["a", "b"], ["c", "d"]]
+chunk(["a", "b"], 5, 2)  # => [["a", "b"]]
+chunk([], 3, 1)  # => []
 ```
 
 # Hints
 
 - The start moves by the size of a chunk minus the part that is repeated.
-- `words.slice(start, start + size)` is safe at the end: it returns fewer words if there are no more.
-- After adding a chunk, leave the loop if `start + size` is at least `words.length`. Without this, `[1, 2, 3, 4, 5]` gets an extra chunk `[5]`.
+- `words[start : start + size]` is safe at the end: a slice returns fewer words if there are no more, and never raises an error.
+- After adding a chunk, leave the loop if `start + size` is at least `len(words)`. Without this, the first check gets an extra chunk `["e"]`.
 
 # Learn more
 

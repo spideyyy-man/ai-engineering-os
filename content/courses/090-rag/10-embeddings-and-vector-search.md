@@ -89,37 +89,42 @@ HNSW, a widely used index, is a graph in several layers. The top layer has few p
 
 # Exercise
 
-Write `nearest(query, vectors, k)`. `vectors` is an array of vectors with the same number of values as `query`, and none of them is all zeros. Return the positions (starting at 0) of the `k` vectors with the highest cosine similarity to the query, best first.
+Write `nearest(query, vectors, k)`. `vectors` is a list of vectors with the same number of values as `query`, and no vector is all zeros. Return the positions (starting at 0) of the `k` vectors with the highest cosine similarity to the query, best first. If two are equally similar, the lower position comes first.
 
-```js starter
-function nearest(query, vectors, k) {
-  // cosine = dot(a, b) / (length(a) * length(b))
-}
+```python starter
+import math
+
+def cosine(a, b):
+    # Still missing: divide by the length of a and by the length of b
+    return math.sumprod(a, b)
+
+def nearest(query, vectors, k):
+    ...
 ```
 
-```js solution
-function nearest(query, vectors, k) {
-  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
-  const cosine = (a, b) => dot(a, b) / (Math.hypot(...a) * Math.hypot(...b));
-  return vectors
-    .map((vector, i) => [i, cosine(query, vector)])
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, k)
-    .map(([i]) => i);
-}
+```python solution
+import math
+
+def cosine(a, b):
+    return math.sumprod(a, b) / (math.hypot(*a) * math.hypot(*b))
+
+def nearest(query, vectors, k):
+    scores = [cosine(query, vector) for vector in vectors]
+    return sorted(range(len(vectors)), key=lambda i: scores[i], reverse=True)[:k]
 ```
 
-```js checks
-nearest([1, 0], [[0, 1], [1, 0.1], [1, 1]], 2) // => [1,2]
-nearest([1, 0], [[100, 100], [0.1, 0]], 1) // => [1]
-nearest([1, 1], [[-1, -1], [1, 0], [2, 2]], 3) // => [2,1,0]
+```python checks
+nearest([1, 0], [[0, 1], [1, 0.1], [1, 1]], 2)  # => [1, 2]
+nearest([1, 0], [[3, 3], [0.9, 0.1]], 1)  # => [1]
+nearest([1, 1], [[-1, -1], [1, 0], [2, 2]], 3)  # => [2, 1, 0]
+nearest([1, 0], [[0, 1], [1, 0], [1, 0]], 2)  # => [1, 2]
 ```
 
 # Hints
 
-- Start with two small helpers: one for the dot product and one for the cosine. `Math.hypot(...a)` gives the length of a vector.
-- Sorting the vectors loses their positions. First turn each vector into a pair of position and score.
-- Sort the pairs by score from high to low with `(a, b) => b[1] - a[1]`, take the first `k`, and keep only the positions.
+- Finish `cosine` first. `math.sumprod` gives the dot product, and `math.hypot(*a)` gives the length of a vector.
+- Sorting the vectors loses their positions, and `vectors.index(...)` finds only the first of two equal vectors. Sort the positions `range(len(vectors))` instead.
+- Give `sorted` a `key` that looks up the score of a position, and `reverse=True` for the best first. Equal scores then keep their order. Take the first `k` with `[:k]`.
 
 # Learn more
 
