@@ -1,6 +1,6 @@
 ---
 title: Building an MCP server
-minutes: 13
+minutes: 14
 keywords: MCP Python SDK MCPServer FastMCP input schema ToolError Inspector OAuth authorization
 ---
 
@@ -22,7 +22,6 @@ from pydantic import Field
 mcp = MCPServer("Orders")
 ORDERS = {"104512": "shipped on 9 May", "104513": "waiting for payment"}
 
-
 @mcp.tool()
 def get_order_status(
     order_id: Annotated[str, Field(description="Six digits, for example 104512", pattern=r"^\d{6}$")],
@@ -31,7 +30,6 @@ def get_order_status(
     if order_id not in ORDERS:
         raise ToolError(f"No order {order_id}. Ask the user to check the number.")
     return f"Order {order_id}: {ORDERS[order_id]}"
-
 
 if __name__ == "__main__":
     mcp.run()
@@ -46,17 +44,39 @@ Many tutorials import `FastMCP` from `mcp.server.fastmcp`. That was version 1. I
 
 ## The input schema
 
-You did not write a schema, but the client receives one. The SDK builds it from your function:
+You did not write a schema, but the client receives one. The SDK builds it from your function: its name, its docstring, and the type and `Field` of each parameter. A parameter without a default value is `required`.
 
-| In your code | In the tool the model sees |
-|---|---|
-| Function name | `name` |
-| Docstring | `description` |
-| Type of a parameter | `type` in the input schema |
-| `Field(description=…, pattern=…)` | `description` and `pattern` of that parameter |
-| Parameter without a default value | Listed in `required` |
+There is no magic in it. This is a small version, with a plain dict in place of `Field`:
 
-For our tool, the input schema is:
+```python run
+import inspect, json
+from typing import Annotated, get_type_hints
+
+def get_order_status(
+    order_id: Annotated[str, {"description": "Six digits", "pattern": r"^\d{6}$"}],
+    verbose: bool = False,
+) -> str:
+    """Look up one order. Use it when the user gives an order number."""
+
+def describe(function):
+    names = {str: "string", bool: "boolean", int: "integer", float: "number"}
+    hints = get_type_hints(function)
+    properties, required = {}, []
+    for name, p in inspect.signature(function).parameters.items():
+        extras = getattr(p.annotation, "__metadata__", ({},))[0]
+        properties[name] = {"type": names[hints[name]], **extras}
+        if p.default is p.empty:
+            required.append(name)
+    return {"name": function.__name__, "description": inspect.getdoc(function),
+            "inputSchema": {"type": "object", "properties": properties,
+                            "required": required}}
+
+print(json.dumps(describe(get_order_status), indent=2))
+```
+
+Everything in this output is what the model gets to read, and nothing else. Rename `order_id` to `x` and shorten the docstring to "Orders.". Could you still call this tool correctly? Then give `order_id` a default value and see what changes at the end.
+
+For the tool in `server.py`, the SDK sends this input schema:
 
 ```json
 {
@@ -116,11 +136,9 @@ from mcp import Client
 
 from server import mcp
 
-
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
-
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("order_id, failed, words", [
