@@ -1,6 +1,6 @@
 ---
 title: Monitoring and rollout
-minutes: 9
+minutes: 10
 ---
 
 Ordinary software fails loudly: an error, a red line in a chart. An LLM feature can fail quietly. It answers quickly, returns no error, and is wrong. So you need to record more, and release more carefully.
@@ -46,14 +46,28 @@ The model will be unavailable at some point. Set a **timeout**, retry with a gro
 
 **Backoff** means waiting longer after each failure. With a base wait of 1 second and a limit of 8, the retries wait 1, 2, 4, 8 and 8 seconds.
 
-If 1,000 clients fail at the same moment, they would all retry together and overload the service again. Add **jitter**: wait a random time between 0 and the calculated value.
+If 1,000 clients fail at the same moment, they all retry together and overload the service again. Add **jitter**: wait a random time between 0 and the calculated value.
 
-```python
-import random
+```python run
+import numpy as np
 
-def wait_before_retry(attempt, base=1, limit=8):
-    return random.uniform(0, min(limit, base * 2 ** attempt))
+rng = np.random.default_rng(0)
+clients, base, limit = 1000, 4, 8
+
+def arrivals(jitter):
+    now, counts = np.zeros(clients), np.zeros(24)
+    for attempt in range(3):
+        longest = min(limit, base * 2 ** attempt)
+        now += rng.uniform(0, longest, clients) if jitter else longest
+        np.add.at(counts, now.astype(int), 1)
+    return counts   # retries in each second
+
+without, with_jitter = arrivals(jitter=False), arrivals(jitter=True)
+print("busiest second:", int(without.max()), "against", int(with_jitter.max()))
+np.array([without, with_jitter])
 ```
+
+Each cell is one second, and the first wait is 4 seconds here. Without jitter, the service gets three blows of 1,000 requests with silence in between. With jitter, the same retries spread out. Now set `base` to 1. The first second becomes as bad as a blow, because a wait of up to 1 second is too short to spread anyone. Jitter needs room to work in.
 
 If the reply says how long to wait, for example in a `Retry-After` header, follow that instead. Many official SDKs already retry for you. Check before you add your own, because 3 retries inside 3 retries can become 16 calls.
 
@@ -80,7 +94,7 @@ An agent calls a payment tool, and the call times out. What is the safest next s
 
 ## What the research shows
 
-AWS simulated many clients competing for the same resource. Waiting longer after each failure was not enough, because the retries still came in waves. Adding randomness spread them out, and many AWS client libraries now do this for you.
+AWS ran a larger version of this simulation, with clients competing for the same resource. Waiting longer after each failure was not enough, because the retries still came in waves. Adding randomness spread them out, and many AWS client libraries now do this for you.
 
 # Objectives
 

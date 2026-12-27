@@ -1,6 +1,6 @@
 ---
 title: Judges you can trust
-minutes: 10
+minutes: 12
 keywords: LLM as judge grader agreement true positive rate binary
 ---
 
@@ -46,6 +46,31 @@ A better judge passes 72 of your 80 passes and fails 17 of your 20 fails:
 - on passes: 72 / 80 = **90%**
 - on fails: 17 / 20 = **85%**
 
+You may also meet **Cohen's kappa**. It asks how much two graders agree beyond what chance would give, so 0 means "no better than chance" and 1 means "always":
+
+```python run
+import numpy as np
+
+def kappa(table):
+    total = table.sum()
+    agree = np.trace(table) / total
+    by_chance = (table.sum(axis=0) * table.sum(axis=1)).sum() / total ** 2
+    return (agree - by_chance) / (1 - by_chance)
+
+#                  judge passes, judge fails
+lazy = np.array([[80, 0],       # you passed
+                 [20, 0]])      # you failed
+better = np.array([[72, 8],
+                   [3, 17]])
+
+for name, table in [("lazy", lazy), ("better", better)]:
+    print(f"{name:<7} agreement {np.trace(table) / table.sum():.0%}, "
+          f"kappa {kappa(table):.2f}")
+lazy, better
+```
+
+The lazy judge agrees in 80 of 100 cases and still gets a kappa of 0. Write the table of the opposite judge, the one that fails everything: its kappa is 0 as well. Kappa is one number for a report. To repair a judge you still need the two accuracies, because they say which kind of mistake it makes.
+
 ```widget
 judge-agreement
 ```
@@ -67,7 +92,23 @@ This judge makes known mistakes, so you can allow for them. Say it passes 75% of
 
 Here that is `(0.75 + 0.85 - 1) / (0.90 + 0.85 - 1) = 0.60 / 0.75 = 0.80`. The real pass rate is nearer to 80%.
 
-You can check it backwards. If 80% are really good, the judge passes 90% of those (72 of 100) and wrongly passes 15% of the bad ones (3 of 100). Together that is 75.
+Test the formula on traces where the truth is known, because the code makes them up:
+
+```python run
+rng = np.random.default_rng(0)
+really_good, on_passes, on_fails, traces = 0.80, 0.90, 0.85, 10_000
+
+good = rng.random(traces) < really_good
+right = rng.random(traces) < np.where(good, on_passes, on_fails)
+verdict = np.where(right, good, ~good)        # what the judge says
+
+judge_rate = verdict.mean()
+corrected = (judge_rate + on_fails - 1) / (on_passes + on_fails - 1)
+print(f"judge says {judge_rate:.1%}, corrected {corrected:.1%}, "
+      f"truth {good.mean():.1%}")
+```
+
+Set `really_good` to 0.95: the judge still reports far too little. Then set `traces` to 100 and change the seed a few times. The correction is right on average, and shaky for a small batch.
 
 This works only if the new traces are similar to the ones you labelled, and it is less exact when you have few labels. If the two accuracies add up to about 1, the judge is guessing, and no formula can save it.
 

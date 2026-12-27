@@ -1,6 +1,6 @@
 ---
 title: Where to run it
-minutes: 14
+minutes: 15
 keywords: deployment serverless Cloud Run Lambda Kubernetes GPU cold start autoscaling queue worker liveness readiness probe rollback
 ---
 
@@ -61,37 +61,52 @@ For your own model, start from the memory numbers in **Memory for weights and ca
 
 Reading a 300-page contract takes 6 minutes. No user should hold a connection open for that. A phone locks, a proxy gives up, a new version is released, and the work is lost.
 
-Accept the job, answer at once with status **202** ("accepted") and an ID, and let a separate **worker** do the work. Here is the whole idea with SQLite as the queue:
+Accept the job, answer at once with status **202** ("accepted") and an ID, and let a separate **worker** do the work. Here is the whole idea with SQLite as the queue. It runs in this page, with a database in memory:
 
-```python
+```python run
 # app/jobs.py
 import sqlite3
 import uuid
 
-
-def connect(path="jobs.db"):
+def connect(path=":memory:"):          # in the service: "jobs.db"
     db = sqlite3.connect(path, autocommit=True)
-    db.execute("""create table if not exists jobs
-                  (id text primary key, input text, status text default 'waiting', result text)""")
+    db.execute("""create table if not exists jobs (id text primary key,
+                  input text, status text default 'waiting', result text)""")
     return db
-
 
 def add(db, text):
     job_id = str(uuid.uuid4())
     db.execute("insert into jobs (id, input) values (?, ?)", (job_id, text))
     return job_id
 
-
 def claim(db):
-    """Take the oldest waiting job. One statement, so two workers never get the same one."""
-    return db.execute("""update jobs set status = 'running'
-                         where id = (select id from jobs where status = 'waiting' order by rowid limit 1)
-                         returning id, input""").fetchone()
-
+    """Take the oldest waiting job. One statement, so no two workers share one."""
+    return db.execute("""update jobs set status = 'running' where id =
+        (select id from jobs where status = 'waiting' order by rowid limit 1)
+        returning id, input""").fetchone()
 
 def finish(db, job_id, result):
-    db.execute("update jobs set status = 'done', result = ? where id = ?", (result, job_id))
+    db.execute("update jobs set status = 'done', result = ? where id = ?",
+               (result, job_id))
 ```
+
+Three requests come in, and each gets its ID at once. Then two workers start:
+
+```python run
+db = connect()
+for text in ("contract A", "contract B", "contract C"):
+    add(db, text)
+
+first, second = claim(db), claim(db)            # two workers
+finish(db, first[0], f"summary of {first[1]}")
+
+for row in db.execute("select input, status, result from jobs"):
+    print(row)
+```
+
+One job is done, one is running and one waits. Now the worker with contract B dies. Add `print(claim(db), claim(db))` before the loop. The second call finds nothing, and contract B stays "running" for ever. Real queues repair this.
+
+Two endpoints complete the service:
 
 ```python
 # app/main.py
@@ -104,16 +119,13 @@ from app import jobs
 
 app = FastAPI()
 
-
 class JobRequest(BaseModel):
     text: str
-
 
 @app.post("/jobs", status_code=202)
 def create_job(body: JobRequest) -> dict[str, str]:
     with closing(jobs.connect()) as db:
         return {"id": jobs.add(db, body.text)}
-
 
 @app.get("/jobs/{job_id}")
 def read_job(job_id: str) -> dict[str, str | None]:
@@ -124,7 +136,7 @@ def read_job(job_id: str) -> dict[str, str | None]:
     return {"status": row[0], "result": row[1]}
 ```
 
-The worker is a loop: `claim`, call the model, `finish`. In production, use the queue of your platform, or a library on top of Redis or Postgres. Real queues add what is missing here: if a worker dies, its job must become free again after a time. Then a job can run **twice**, so make the work idempotent, as in **Keys, limits and retries**.
+The worker is a loop: `claim`, call the model, `finish`. In production, use the queue of your platform, or a library on top of Redis or Postgres. Real queues add what is missing here: if a worker dies, its job becomes free again after a time. Then a job can run **twice**, so make the work idempotent, as in **Keys, limits and retries**.
 
 FastAPI's `BackgroundTasks` is not such a queue. It runs in the same process, and a restart loses the task. It suits small extras, such as sending an email.
 

@@ -1,6 +1,6 @@
 ---
 title: Several agents together
-minutes: 9
+minutes: 10
 keywords: multi-agent orchestrator worker subagent sub-agent delegation handover handoff parallel agents swarm team cost
 ---
 
@@ -53,15 +53,22 @@ You compare 5 suppliers. The numbers are invented, at 3 dollars per million toke
 
 **One agent** needs 2 minutes and 12,000 tokens for each supplier:
 
-- 5 x 12,000 = 60,000 tokens, or **0.18 dollars**
-- 5 x 2 = **10 minutes**
+**A team** has an orchestrator that plans (6,000 tokens, 1 minute) and combines (14,000 tokens, 1 minute). Each worker uses 30,000 tokens, because it must first learn the task. The slowest takes 2.5 minutes.
 
-**A team** has an orchestrator that plans (6,000 tokens, 1 minute) and combines (14,000 tokens, 1 minute). Each of 5 workers uses 30,000 tokens, because it must first learn the task. The slowest takes 2.5 minutes:
+```python run
+price = 3 / 1_000_000     # dollars per token
+suppliers = 5
 
-- 6,000 + 5 x 30,000 + 14,000 = 170,000 tokens, or **0.51 dollars**
-- 1 + 2.5 + 1 = **4.5 minutes**
+one_tokens, one_minutes = suppliers * 12_000, suppliers * 2
+team_tokens = 6_000 + suppliers * 30_000 + 14_000
+team_minutes = 1 + 2.5 + 1      # the workers run at the same time
 
-The team is more than twice as fast and costs almost three times as much. If each worker is right 95% of the time, all five are right in only 0.95^5 = **77%** of runs. So the orchestrator must check.
+print(f"one agent: {one_minutes:4.1f} minutes, {one_tokens * price:.2f} dollars")
+print(f"team:      {team_minutes:4.1f} minutes, {team_tokens * price:.2f} dollars")
+print(f"all workers right, at 95% each: {0.95 ** suppliers:.0%}")
+```
+
+The team is more than twice as fast and costs almost three times as much. All five workers are right in only 77% of runs, so the orchestrator must check. Set `suppliers` to 2: is the team still worth it?
 
 ```check
 You now compare 10 suppliers with 10 workers. The orchestrator's work and the time of the slowest worker stay the same. What happens to the team's time and tokens?

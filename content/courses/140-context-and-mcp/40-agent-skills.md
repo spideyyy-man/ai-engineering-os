@@ -1,6 +1,6 @@
 ---
 title: Agent skills
-minutes: 9
+minutes: 10
 keywords: agent skills SKILL.md progressive disclosure skill folder instructions scripts
 ---
 
@@ -56,6 +56,33 @@ A skill has perfect instructions, but the agent never opens it. Where do you loo
 - [ ] In the folder, because it may hold too many files
 > Before a skill is opened, the agent has seen only its name and description. If they do not match the words of the request, the rest never gets a chance.
 ```
+
+Test your descriptions as you test code. This fake agent opens the skill that shares the most words with the request. A real model also understands other words for the same thing, but it has the same problem: a vague description gives it nothing to match.
+
+```python run
+import re
+
+skills = {
+    "monthly-report": "Helps with documents.",
+    "refunds": "Handles refunds. Use when a customer wants money back.",
+}
+requests = {"Make the sales report for May": "monthly-report",
+            "A customer wants a refund": "refunds",
+            "What is the capital of Peru?": None}
+
+def words(text):
+    small = {"a", "the", "for", "is", "of", "with", "when", "what", "use", "or"}
+    return set(re.findall(r"\w+", text.lower())) - small
+
+for request, expected in requests.items():
+    shared = {name: len(words(request) & words(text))
+              for name, text in skills.items()}
+    best = max(shared, key=shared.get)
+    opened = best if shared[best] else None
+    print("ok   " if opened == expected else "WRONG", request, "->", opened)
+```
+
+Replace "Helps with documents." with "Builds the monthly sales report. Use for the sales figures of a month." The first request now finds its skill. The last request matters too: a good description does not start the skill when nobody needs it.
 
 ## Skill, tool or system prompt?
 

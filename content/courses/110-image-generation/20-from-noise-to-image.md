@@ -1,6 +1,6 @@
 ---
 title: From noise to image
-minutes: 10
+minutes: 11
 keywords: diffusion model denoising DDPM DDIM stable diffusion sampler steps
 ---
 
@@ -13,6 +13,28 @@ A **diffusion model** learns to undo damage. In training:
 - Take a real image and mix it with random noise. Sometimes add a little, sometimes so much that almost nothing is left.
 - Give the network the noisy image and the noise level.
 - Ask it to predict **all the noise** that was added, not only the last bit.
+
+Here is that mixing, on a picture drawn with a formula. `keep` says how much of the image is left:
+
+```python run
+import numpy as np
+
+rows, columns = np.indices((40, 40))
+image = np.ones((40, 40, 3)) * [0.55, 0.8, 0.95]
+image[(rows - 20) ** 2 + (columns - 20) ** 2 < 150] = [0.95, 0.4, 0.2]
+
+noise = np.random.default_rng(0).normal(size=image.shape)
+
+def noisy(keep):
+    return np.sqrt(keep) * (2 * image - 1) + np.sqrt(1 - keep) * noise
+
+def show(x):   # from -1..1 to colours
+    return np.clip((x + 1) / 2, 0, 1)
+
+show(noisy(0.9)), show(noisy(0.36)), show(noisy(0.05))
+```
+
+Add `show((noisy(0.05) - np.sqrt(0.95) * noise) / np.sqrt(0.05))` to the last line. With the exact noise in hand, the picture comes back even from the last one. The network's whole job is to guess that noise.
 
 To make a new image, start with pure noise. The network predicts the noise, you remove a part of it, and repeat. Early steps decide the layout, and late steps add detail.
 
@@ -48,29 +70,30 @@ With the same factors 0.6 and 0.8, a noisy pixel is 0.3 and the network predicts
 
 You can watch the blur appear in a tiny world where every "image" is one number, and only -1 and 1 exist. Here the perfect prediction can be written as a formula, so no training is needed:
 
-```python
-import numpy as np
-
+```python run
 def predict_noise(x, keep):
     # Average of -1 and 1, weighted by how well each explains x
-    image = np.tanh(x * np.sqrt(keep) / (1 - keep))
-    return (x - np.sqrt(keep) * image) / np.sqrt(1 - keep)
+    guess = np.tanh(x * np.sqrt(keep) / (1 - keep))
+    return (x - np.sqrt(keep) * guess) / np.sqrt(1 - keep)
 
 def generate(x, steps):
-    keeps = np.linspace(0.0001, 1, steps + 1)  # from noise to image
+    path = [x]
+    keeps = np.linspace(0.0001, 1, steps + 1)   # from noise to image
     for keep, next_keep in zip(keeps, keeps[1:]):
         noise = predict_noise(x, keep)
-        image = (x - np.sqrt(1 - keep) * noise) / np.sqrt(keep)
+        guess = (x - np.sqrt(1 - keep) * noise) / np.sqrt(keep)
         # Mix the guess with less noise than before
-        x = np.sqrt(next_keep) * image + np.sqrt(1 - next_keep) * noise
-    return x
+        x = np.sqrt(next_keep) * guess + np.sqrt(1 - next_keep) * noise
+        path.append(x)
+    return np.array(path)
 
 start = np.random.default_rng(0).normal(size=5)
-print(generate(start, 1).round(2))   # every value within 0.01 of 0
-print(generate(start, 20).round(2))  # only -1 and 1
+generate(start, 1), generate(start, 10)
 ```
 
-One step gives values near 0, the average of -1 and 1. That "image" does not exist in this world. With 20 steps, each start value drifts to one side, the next guess becomes surer, and the result is a real one. This way of stepping, without fresh noise, is called **DDIM**.
+Read each picture from top to bottom: the first row is noise, the last row is the result, and each column is one "image". One step ends near 0, the average of -1 and 1. That image does not exist in this world. With 10 steps, each value drifts to one side, the next guess becomes surer, and the result is a real one.
+
+Try 2 and 4 steps to see how many it takes. Then change the seed: other noise, other images. This way of stepping, without fresh noise, is called **DDIM**.
 
 ## The settings you will meet
 

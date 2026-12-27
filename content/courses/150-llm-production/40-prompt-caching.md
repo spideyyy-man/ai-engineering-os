@@ -1,6 +1,6 @@
 ---
 title: Prompt caching
-minutes: 10
+minutes: 11
 keywords: prompt caching cache hit rate prefix cached tokens cache breakpoint
 ---
 
@@ -35,11 +35,37 @@ Prices differ by provider and model. Here, writing to the cache costs 1.25 times
 
 An agent starts with 10,000 tokens of tools and instructions. It takes 10 steps, and each step after the first adds 1,000 tokens. In total it sends 10,000 + 11,000 + … + 19,000 = **145,000** input tokens:
 
-- **Without a cache**: 145,000 tokens at the full price.
-- **With a cache**: it writes 19,000 tokens once and reads 126,000. That costs as much as 19,000 x 1.25 + 126,000 x 0.1 = **36,350** normal tokens, or 75% less.
-- **With the current time in the first line**: nothing ever matches, and every step writes everything again. That costs as much as 145,000 x 1.25 = **181,250** tokens, or 25% **more** than no cache.
+```python run
+import numpy as np
 
-One changing line decides between the best and the worst case.
+def run(clock_first):
+    """One row per step. 1: read from the cache, -1: written, 0: not sent."""
+    grid, last = np.zeros((10, 20), int), []
+    for step in range(10):
+        prompt = ["tools and rules"] * 10 + [f"step {i}" for i in range(1, step + 1)]
+        if clock_first:
+            prompt[0] = f"It is 9:{step:02}"
+        same = 0
+        while same < len(last) and last[same] == prompt[same]:
+            same += 1
+        grid[step, :same], grid[step, same : len(prompt)] = 1, -1
+        last = prompt
+    return grid
+
+for clock_first in (False, True):
+    grid = run(clock_first)
+    cost = (grid == -1).sum() * 1250 + (grid == 1).sum() * 100   # 1,000 tokens each
+    print("clock in the first line:", clock_first, "costs", cost)
+run(False), run(True)
+```
+
+Each cell is 1,000 tokens, and each row is one step. The costs are in tokens at the full price:
+
+- **Without a cache**: 145,000.
+- **With a cache**: it writes 19 cells once and reads 126. That costs as much as **36,350** normal tokens, or 75% less.
+- **With the current time in the first line**: nothing ever matches, and every step writes everything again. That is **181,250**, or 25% **more** than no cache.
+
+One changing line decides between the best and the worst case. Now move the clock: change `prompt[0]` to `prompt[5]`, then to `prompt[-1]`. The later it stands, the more is saved.
 
 ## Rules differ
 

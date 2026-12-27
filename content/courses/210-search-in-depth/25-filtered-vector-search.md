@@ -1,6 +1,6 @@
 ---
 title: Filtered vector search
-minutes: 12
+minutes: 13
 keywords: metadata filter pre-filtering post-filtering selectivity tenant multitenancy permissions access control HNSW iterative scan pgvector Qdrant payload index ACORN row-level security
 ---
 
@@ -33,15 +33,21 @@ You have 1,000,000 documents and want the best 10. The index returns 40 candidat
 
 For the smaller tenant, how often is nothing left at all? Each candidate fails with a chance of 98%, so all 40 fail with a chance of 0.98^40, or about 45%:
 
-```python
-share = 0.02
-for candidates in (40, 500):
-    print(candidates * share, round((1 - share) ** candidates, 3))
-# 0.8 0.446
-# 10.0 0.0
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+share, wanted = 0.02, 10
+
+for candidates in (40, 500, 1000):
+    # 10,000 searches: how many candidates pass the filter?
+    left = rng.binomial(candidates, share, size=10_000)
+    print(f"{candidates:>4} candidates: {left.mean():4.1f} left on average, "
+          f"nothing in {(left == 0).mean():.0%}, "
+          f"fewer than {wanted} in {(left < wanted).mean():.0%}")
 ```
 
-Even 500 candidates give 10 only on average, so many queries would still come up short.
+Even 500 candidates give 10 only on average, so almost half of the searches still come up short. Set `share` to 0.10 for the large tenant, then to 0.001 for a very small one.
 
 Now try pre-filtering. The tenant has 20,000 documents. Comparing the query with all of them is little work for a computer, and nothing is missed. For the filter that passes 50%, the same method means 500,000 comparisons per search.
 

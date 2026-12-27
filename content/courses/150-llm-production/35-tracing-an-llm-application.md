@@ -1,6 +1,6 @@
 ---
 title: Tracing an LLM application
-minutes: 12
+minutes: 13
 keywords: observability OpenTelemetry span trace gen_ai semantic conventions debugging latency PII
 ---
 
@@ -10,16 +10,29 @@ A user reports: "The assistant took 9 seconds and told me the wrong delivery dat
 
 A **span** is the record of one step: a name, a start, an end, a status and some details called **attributes**. A **trace** is all the spans of one request. Each span carries the ID of the trace and the ID of its parent span, so they form a tree. The span at the top, without a parent, is the **root span**.
 
-Here is the trace of that request:
+Here is the trace of that request, drawn over time. Each row is a span and each cell is half a second:
 
-| Span | Start | Duration |
-|---|---|---|
-| `answer_question` | 0.0 s | 9.0 s |
-| ├ `retrieval` | 0.0 s | 0.4 s |
-| ├ `chat small-model` | 0.4 s | 1.2 s |
-| ├ `execute_tool get_order` | 1.6 s | 5.8 s |
-| │ └ `SELECT orders` | 1.7 s | 5.6 s |
-| └ `chat small-model` | 7.4 s | 1.5 s |
+```python run
+import numpy as np
+
+spans = [("answer_question",          0.0, 9.0),   # name, start, seconds
+         ("  retrieval",              0.0, 0.4),
+         ("  chat small-model",       0.4, 1.2),
+         ("  execute_tool get_order", 1.6, 5.8),
+         ("    SELECT orders",        1.7, 5.6),
+         ("  chat small-model",       7.4, 1.5)]
+
+cell = 0.5
+edges = np.arange(0, 9, cell)
+grid = np.zeros((len(spans), len(edges)))
+for row, (name, start, seconds) in enumerate(spans):
+    print(f"{row} {name:<26} {start:.1f} to {start + seconds:.1f} s")
+    overlap = np.minimum(start + seconds, edges + cell) - np.maximum(start, edges)
+    grid[row] = np.clip(overlap / cell, 0, 1)   # share of the cell it fills
+grid
+```
+
+An indented name is a child of the row above it with less indent. The warm bars form a staircase, because each step waits for the one before. Let the last two steps of the agent start together, and the bars overlap: change the 7.4 to 1.6. Two bars above each other mean that work ran in parallel.
 
 ## Find the slow step
 

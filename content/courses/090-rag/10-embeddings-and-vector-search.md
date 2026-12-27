@@ -1,6 +1,6 @@
 ---
 title: Embeddings and vector search
-minutes: 9
+minutes: 14
 keywords: vector database cosine similarity HNSW semantic search
 ---
 
@@ -8,20 +8,27 @@ A user searches your help pages for "I can't get into my account". The right pag
 
 An **embedding** is a list of numbers that represents text so that similar meanings end up close together. An embedding model makes one, usually with several hundred to a few thousand numbers. To search, embed every document once, embed the query, and return the nearest vectors.
 
+Here are four texts with tiny vectors. They are made up by hand, so that you can read them: each number says how much a text is about access, money and trouble. A real model finds its own directions, and nobody can name them. Run the block. Row 0 compares the first text with all four.
+
+```python run
+import numpy as np
+
+texts = ["I can't get into my account", "Resetting your password",
+         "Paying an invoice", "The payment failed"]
+vectors = np.array([[0.9, 0.1, 0.6],    # access, money, trouble
+                    [0.9, 0.0, 0.3],
+                    [0.1, 0.9, 0.0],
+                    [0.1, 0.9, 0.7]])
+
+unit = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)  # length 1
+unit @ unit.T   # row i, column j: how similar text i and text j are
+```
+
+The password page scores 0.96 with the first text, although they share no word. Now multiply the first row of `vectors` by 100 and run it again. Nothing changes, because only the direction counts. Then turn the 0.6 into 0: the first text moves away from "The payment failed", because trouble was all they shared.
+
 ## Measuring closeness
 
 **Cosine similarity** compares the direction of two vectors and ignores their length. 1 means the same direction, 0 means at right angles, and −1 means opposite. In theory 0 stands for "nothing in common". In practice, many models give even unrelated texts a score clearly above 0, so read the scores as a ranking.
-
-```python
-import numpy as np
-
-def search(query, docs, k):
-    # Scale every vector to length 1, then a dot product is the cosine
-    query = query / np.linalg.norm(query)
-    docs = docs / np.linalg.norm(docs, axis=1, keepdims=True)
-    scores = docs @ query          # one score per document
-    return np.argsort(-scores)[:k]  # positions of the best k
-```
 
 ## Worked example
 
@@ -30,7 +37,23 @@ The query is `[1, 0]`, and there are two documents:
 - A is `[3, 3]`. Its dot product with the query is 3 and its length is about 4.24, so the cosine is about 0.71.
 - B is `[0.9, 0.1]`. Its dot product is 0.9 and its length is about 0.91, so the cosine is about 0.99.
 
-A has the larger dot product, but B points in almost the same direction, so cosine ranks B first. If all vectors are scaled to length 1, the dot product and cosine give the same ranking.
+A has the larger dot product, but B points in almost the same direction, so cosine ranks B first:
+
+```python run
+def search(query, docs, k):
+    # Scale every vector to length 1, then a dot product is the cosine
+    query = query / np.linalg.norm(query)
+    docs = docs / np.linalg.norm(docs, axis=1, keepdims=True)
+    scores = docs @ query            # one score per document
+    print("cosines", scores.round(2))
+    return np.argsort(-scores)[:k]   # positions of the best k
+
+query, docs = np.array([1, 0]), np.array([[3, 3], [0.9, 0.1]])
+print("dot products", docs @ query)
+print("best first", search(query, docs, 2))
+```
+
+Add a third document that beats B, then one that scores below 0.
 
 ```check
 By mistake, every number in B's vector is multiplied by 100 before it is stored. How does the ranking change?
@@ -47,7 +70,21 @@ cosine-similarity
 
 ## Exact or approximate search?
 
-Comparing the query with every vector is **exact** search. It needs one multiplication per number: 5,000 documents with 768 numbers each take about 3.8 million, which a laptop does in a few milliseconds.
+Comparing the query with every vector is **exact** search. It needs one multiplication per number: 5,000 documents with 768 numbers each take about 3.8 million. Time it on your own machine:
+
+```python run
+import time
+
+rng = np.random.default_rng(0)
+many = rng.standard_normal((5000, 768), dtype=np.float32)
+
+start = time.perf_counter()
+best = np.argmax(many @ many[42])   # search for something like document 42
+print(f"found {best} in {(time.perf_counter() - start) * 1000:.1f} ms")
+print(f"{many.nbytes / 1e6:.0f} MB of vectors")
+```
+
+Even in a browser, the first line usually shows tens of milliseconds at most. Change 5000 to 20000 and see how time and memory grow.
 
 With many millions of vectors that becomes too slow, and memory matters as well: 1 million vectors of 1,536 numbers, at 4 bytes each, take about 6 GB. An **approximate** index such as HNSW looks at only a small part of the vectors. It trades a little accuracy for a lot of speed.
 

@@ -1,6 +1,6 @@
 ---
 title: When to fine-tune
-minutes: 8
+minutes: 9
 keywords: fine-tuning finetuning distillation prompting vs RAG break-even
 ---
 
@@ -37,7 +37,24 @@ A long prompt with examples costs 0.40 cents per request. A fine-tuned small mod
 - 60 dollars is 6,000 cents, so it pays off after 20,000 requests.
 - At 500 requests a day, that takes 40 days.
 
-Add the hours for collecting and checking data. They often cost far more than the training run. Also compare with the cheaper fix: many providers charge less for a long prompt that repeats, which is called **prompt caching**.
+That leaves out the largest cost: the hours for collecting and checking data. Add them, and look again:
+
+```python run
+prompt_cost, tuned_cost = 0.40, 0.10   # cents per request
+training = 60                          # dollars, for each training run
+data_hours, hourly = 40, 50            # preparing the examples, once
+per_day = 500
+
+for month in (1, 3, 6, 12, 24):
+    requests = per_day * 30 * month
+    prompting = requests * prompt_cost / 100
+    tuned = data_hours * hourly + training + requests * tuned_cost / 100
+    print(f"{month:>2} months: prompt {prompting:6,.0f}, tuned {tuned:6,.0f} dollars")
+```
+
+With 40 hours of work at 50 dollars, the tuned model is still behind after two years. Set `per_day` to 5000, and it wins before month 6. Then halve `prompt_cost`, which is what a cheaper prompt does to your case.
+
+The last step is worth a real check. Compare with the cheaper fix: many providers charge less for a long prompt that repeats, which is called **prompt caching**.
 
 ```check
 Your task changes every 30 days, and each change needs a new training run for 60 dollars. You have 500 requests a day. What is the result?

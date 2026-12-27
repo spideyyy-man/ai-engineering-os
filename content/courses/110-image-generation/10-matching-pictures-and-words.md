@@ -1,6 +1,6 @@
 ---
 title: Matching pictures and words
-minutes: 8
+minutes: 10
 keywords: CLIP contrastive learning zero-shot image text embedding
 ---
 
@@ -14,16 +14,35 @@ You type "a red bicycle in the snow" and want a picture. But a picture is a grid
 
 This is **contrastive learning**. No one labels anything beyond the captions, and the wrong pairs in the batch serve as the bad examples.
 
-```python
-# images and texts: one row per pair, every row scaled to length 1
-scores = scale * images @ texts.T  # row i, column j: image i with caption j
+So each image takes a multiple-choice test: which of the captions in this batch is mine? Each caption takes the same test with the images.
 
-# For image i the right caption is number i, and the other way round
-answers = range(len(images))
-loss = (cross_entropy(scores, answers) + cross_entropy(scores.T, answers)) / 2
+You can train a tiny version. Here 4 images and 4 captions start as random vectors, and pair number i belongs together. (Real CLIP trains two networks that produce the vectors. This moves the vectors themselves.)
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(1)
+images, texts = rng.normal(size=(2, 4, 8))
+images /= np.linalg.norm(images, axis=1, keepdims=True)
+texts /= np.linalg.norm(texts, axis=1, keepdims=True)
+
+def softmax(scores):
+    e = np.exp(scores - scores.max(axis=1, keepdims=True))
+    return e / e.sum(axis=1, keepdims=True)
+
+before, scale, right = images @ texts.T, 5, np.eye(4)
+for step in range(100):
+    scores = scale * images @ texts.T   # row i, column j: image i, caption j
+    wrong = softmax(scores) + softmax(scores.T).T - 2 * right
+    images, texts = (images - 0.05 * wrong @ texts,
+                     texts - 0.05 * wrong.T @ images)
+    images /= np.linalg.norm(images, axis=1, keepdims=True)
+    texts /= np.linalg.norm(texts, axis=1, keepdims=True)
+
+before, images @ texts.T
 ```
 
-So each image takes a multiple-choice test: which of the captions in this batch is mine? Each caption takes the same test with the images.
+Before training, any cell can be warm. Afterwards the diagonal is above 0.8, and every other cell is below 0. Set `range(100)` to `range(5)` to stop early: the diagonal is only starting to win. Then swap two captions with `right = np.eye(4)[[1, 0, 2, 3]]`: the model learns whatever pairs you give it, wrong ones included.
 
 ## What you can do with it
 
@@ -39,8 +58,16 @@ A batch has 3 images and 3 captions. That gives 3 x 3 = **9 pairs**: 3 real ones
 
 Now classify a photo. Its similarities are 0.30 with "a photo of a cat", 0.22 with "a photo of a dog" and 0.15 with "a photo of a car":
 
-- The gaps look small, but CLIP multiplies the scores, by up to 100, before softmax: 30, 22 and 15.
-- Softmax then gives the cat more than **99.9%**.
+The gaps look small, but CLIP multiplies the scores, by up to 100, before softmax:
+
+```python run
+similarity = np.array([[0.30, 0.22, 0.15]])   # cat, dog, car
+
+for scale in (1, 10, 100):
+    print(f"times {scale:<3}", (100 * softmax(scale * similarity)).round(2), "%")
+```
+
+Without scaling, the three captions look almost equal. Times 100, the cat gets more than **99.9%**. Add the same number to all three similarities: the result does not change, because only the differences count.
 
 ```check
 Another photo scores 0.30 for "cat" and 0.29 for "dog", and these are the only captions. The scores are multiplied by 100. How much does softmax give to "cat"?

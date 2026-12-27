@@ -1,6 +1,6 @@
 ---
 title: Model Context Protocol
-minutes: 9
+minutes: 10
 keywords: MCP server client host tools resources
 ---
 
@@ -66,6 +66,32 @@ In practice you write a function and an official SDK handles these messages.
 
 - **The request itself is wrong**, such as an unknown method or an unknown tool. The reply has an `error` with a code: `-32601` for an unknown method, `-32602` for an unknown tool or bad parameters.
 - **The tool ran and failed**, for example "No order 104512". The reply is a normal `result` with `isError: true` and a message in the text.
+
+Take the side of the client. It sent three requests, and the replies come back in another order. The `id` says which is which:
+
+```python run
+import json
+
+sent = {1: "get_order 104512", 2: "get_order 999999", 3: "get_ordr 104512"}
+
+wire = """
+{"id": 3, "error": {"code": -32602, "message": "Unknown tool: get_ordr"}}
+{"id": 1, "result": {"content": [{"text": "Shipped"}], "isError": false}}
+{"id": 2, "result": {"content": [{"text": "No order 999999"}], "isError": true}}
+"""
+
+for line in wire.strip().splitlines():
+    reply = json.loads(line)
+    if "error" in reply:
+        verdict = "protocol error, for the log: " + reply["error"]["message"]
+    else:
+        text = reply["result"]["content"][0]["text"]
+        failed = reply["result"]["isError"]
+        verdict = ("tool failed" if failed else "ok") + ", for the model: " + text
+    print(f"{sent[reply['id']]:<18} {verdict}")
+```
+
+The messages are shortened, but the fields are real. Swap the numbers 1 and 2 in the replies. Now the program says that the good order failed, because nothing but the `id` tells the answers apart.
 
 ```check
 A tool finds that a date is in the past. Why should the server send this as a result with `isError: true` and not as a protocol error?

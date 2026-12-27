@@ -1,6 +1,6 @@
 ---
 title: Better retrieval and evaluation
-minutes: 9
+minutes: 10
 keywords: hybrid search BM25 reranker reciprocal rank fusion recall faithfulness evaluation
 ---
 
@@ -25,16 +25,27 @@ Hybrid search has to combine two rankings whose scores are on different scales. 
 - Document A is 1st in vector search and 3rd in keyword search: 1/61 + 1/63, about 0.0323.
 - Document B is 2nd in vector search and is not found by keyword search: 1/62, about 0.0161.
 
-A wins, because both methods found it. In code:
+A wins, because both methods found it. Run it with the full lists. The array has one row per document and one column per method:
 
-```python
-def fuse(rankings):
-    scores = {}
-    for ranking in rankings:
-        for rank, doc in enumerate(ranking, start=1):
-            scores[doc] = scores.get(doc, 0) + 1 / (60 + rank)
-    return sorted(scores, key=scores.get, reverse=True)
+```python run
+import numpy as np
+
+vector_search = ["A", "B", "D", "C"]    # best first
+keyword_search = ["C", "E", "A"]
+
+def points(ranking, doc):
+    return 1 / (60 + ranking.index(doc) + 1) if doc in ranking else 0
+
+docs = sorted({*vector_search, *keyword_search})
+parts = np.array([[points(vector_search, doc), points(keyword_search, doc)]
+                  for doc in docs])
+total = parts.sum(axis=1)
+
+print("fused:", [docs[i] for i in np.argsort(-total)])
+(parts * 1000).round(1)   # in thousandths, easier to read
 ```
+
+B and E are each second in one list, and both lose to C, which is last in vector search but found by both methods. Now add one new document in front of A in `keyword_search`: A and C tie. Add another one and A loses first place.
 
 ```check
 Document C is 5th in both lists. Document D is 1st in vector search and missing from keyword search. Which one ranks higher after fusion?
@@ -50,7 +61,20 @@ Document C is 5th in both lists. Document D is 1st in vector search and missing 
 - **Retrieval**: what share of the relevant chunks is in the top k? This is **recall@k**. If a question needs 2 chunks and 1 of them is in the top 5, recall@5 is 0.5.
 - **Generation**: is every claim in the answer supported by the retrieved text? This is **faithfulness**. Read answers yourself first, and only then let a model judge.
 
-Write 30 to 50 real questions with known sources before tuning anything. For each question, note which chunks hold the answer. Then a fault is easy to locate:
+Write 30 to 50 real questions with known sources before tuning anything. For each question, note which chunks hold the answer.
+
+Say each of ten questions has one right chunk, and you wrote down the position at which the search returned it:
+
+```python run
+position = np.array([1, 2, 7, 1, 14, 3, 22, 9, 4, 70])   # one per question
+
+for k in (1, 5, 10, 20, 50):
+    print(f"recall@{k:<3} {(position <= k).mean():.1f}")
+```
+
+This search finds 9 of 10 right chunks in the top 50, but only 5 of 10 in the top 5. Pretend a reranker puts every chunk from the top 50 into the first three places: add `position = np.where(position <= 50, 3, position)` before the loop. The question at position 70 stays lost, because a reranker cannot find what the search never returned.
+
+With numbers like these, a fault is easy to locate:
 
 | What you see | Where the fault is | What to try |
 |---|---|---|

@@ -1,6 +1,6 @@
 ---
 title: Measuring search quality
-minutes: 9
+minutes: 10
 keywords: MRR mean reciprocal rank nDCG DCG recall@k relevance judgements judgments qrels pooling test collection
 ---
 
@@ -22,11 +22,18 @@ To compare two search systems, you need queries, documents, and **judgements** t
 
 **MRR.** The first relevant result is at position 1 for one query and position 3 for another. A third query finds nothing, which counts as 0. MRR is (1 + 1/3 + 0) / 3 = **0.44**.
 
-```python
-first_relevant = [1, 3, None]  # None: nothing relevant was found
-mrr = sum(1 / p if p else 0 for p in first_relevant) / len(first_relevant)
-print(round(mrr, 2))  # 0.44
+```python run
+import numpy as np
+
+# Position of the one relevant document for each query. inf: not found
+position = np.array([1, 3, np.inf])
+
+print("MRR:", (1 / position).mean().round(2))
+for k in (1, 3, 10):
+    print(f"recall@{k}:", (position <= k).mean().round(2))
 ```
+
+Move the second document from 3 to 9, and MRR falls while recall@10 stays the same. Then compare `[2, 2, 2]` with `[1, 1, np.inf]`: MRR prefers the second, and recall@10 prefers the first.
 
 ```check
 Each query has one relevant document. The old system always puts it at position 2. The new one puts it at position 1 for half of the queries and misses it for the rest. What do the numbers say?
@@ -39,12 +46,19 @@ Each query has one relevant document. The old system always puts it at position 
 
 **nDCG.** Divide each grade by `log2(position + 1)`. The divisors for the first three positions are 1, 1.585 and 2. Add the results to get the DCG. Then divide by the DCG of the best possible order.
 
-Three documents have the grades 3, 1 and 0. The best order gives 3 + 1/1.585 = 3.63.
+```python run
+def dcg(grades):
+    weights = 1 / np.log2(np.arange(len(grades)) + 2)
+    return (np.array(grades) * weights).sum()
 
-- System X returns the grades 1, 0, 3. DCG is 1 + 0 + 3/2 = 2.5, so nDCG is 2.5 / 3.63 = **0.69**.
-- System Y returns the grades 3, 0, 1. DCG is 3 + 0 + 1/2 = 3.5, so nDCG is 3.5 / 3.63 = **0.96**.
+best = dcg([3, 1, 0])
+for name, grades in {"X": [1, 0, 3], "Y": [3, 0, 1]}.items():
+    print(f"{name}: DCG {dcg(grades):.2f} / {best:.2f} = {dcg(grades) / best:.2f}")
 
-If any grade above 0 counts as relevant, both systems have a recall@3 of 100% and a reciprocal rank of 1. Only nDCG shows that Y is better.
+(1 / np.log2(np.arange(10) + 2)).round(2)   # what each position counts
+```
+
+The strip shows the weights: the first place counts fully, the tenth less than a third. System X puts the perfect document third, and Y puts it first. If any grade above 0 counts as relevant, both have a recall@3 of 100% and a reciprocal rank of 1. Only nDCG shows that Y is better.
 
 ```check
 System Z returns the same three documents with the grades 0, 3, 1. How does it compare with X, which returned 1, 0, 3?

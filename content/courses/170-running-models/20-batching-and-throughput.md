@@ -1,6 +1,6 @@
 ---
 title: Batching and throughput
-minutes: 9
+minutes: 10
 keywords: prefill decode continuous batching time to first token vLLM
 ---
 
@@ -40,13 +40,37 @@ Four requests need 10, 10, 10 and 100 tokens, and run as one static batch:
 
 With continuous batching, new requests fill those three places from step 11.
 
-```python
-lengths = [10, 10, 10, 100]
-places = len(lengths) * max(lengths)
-print(sum(lengths) / places)  # 0.325
+You can watch both. Each row is a place, each column a step, and the number says whose token is written there:
+
+```python run
+import numpy as np
+
+lengths = [3, 3, 3, 10, 4, 2, 6, 3]   # tokens each request needs
+places = 4
+
+def serve(continuous):
+    waiting, running, steps = list(enumerate(lengths, 1)), {}, []
+    while waiting or running:
+        if continuous or not running:            # who may start now?
+            for place in range(places):
+                if place not in running and waiting:
+                    running[place] = list(waiting.pop(0))
+        steps.append([running.get(p, (0,))[0] for p in range(places)])
+        for place in list(running):
+            running[place][1] -= 1
+            if running[place][1] == 0:
+                del running[place]
+    return np.array(steps).T
+
+static, continuous = serve(False), serve(True)
+for name, grid in (("static", static), ("continuous", continuous)):
+    print(f"{name}: {grid.shape[1]} steps, {(grid > 0).mean():.0%} used")
+static, continuous
 ```
 
-Watch both ways serve the same queue.
+A 0 is an empty place that the GPU still computes for. In the static batch, request 5 waits until the long request 4 is done. Set all lengths to 5: do the two still differ?
+
+Here is the same race with a longer queue, one step at a time:
 
 ```widget
 batching

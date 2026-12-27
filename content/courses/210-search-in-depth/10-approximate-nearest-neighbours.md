@@ -1,6 +1,6 @@
 ---
 title: Approximate nearest neighbours
-minutes: 9
+minutes: 13
 keywords: ANN HNSW IVF inverted file index nprobe efSearch FAISS vector database recall speed nearest neighbors
 ---
 
@@ -8,20 +8,71 @@ Search by meaning feels instant with a thousand documents. With a hundred millio
 
 **Exact search** compares the query with every stored vector. It never misses, but the work grows with the collection: twice as many vectors, twice as many comparisons. In NumPy, it is two lines:
 
-```python
+```python run
 import numpy as np
 
 docs = np.array([[1.0, 0.0], [0.6, 0.8], [0.0, 1.0]])
 query = np.array([0.8, 0.6])
-scores = docs @ query            # 0.8, 0.96, 0.6
-print(np.argsort(-scores)[:2])   # [1 0]
+
+scores = docs @ query            # compares the query with every document
+print("best two:", np.argsort(-scores)[:2])
+scores
 ```
 
 An **approximate** index looks at only a small part of the collection. It is much faster, and sometimes it misses a true neighbour. Two designs are common.
 
 **Inverted file (IVF).** Group the vectors into clusters, each with a centre. For a query, find the nearest centres and search only those clusters. The setting `nprobe` says how many clusters to open.
 
+```python run
+rng = np.random.default_rng(0)
+points, queries = rng.random((4000, 8)), rng.random((200, 8))
+
+def distances(a, b):
+    return (a**2).sum(axis=1)[:, None] + (b**2).sum(axis=1) - 2 * a @ b.T
+
+centres = points[:40]                       # real indexes improve these
+cluster = distances(points, centres).argmin(axis=1)
+truth = distances(queries, points).argmin(axis=1)
+order = distances(queries, centres).argsort(axis=1)
+
+for nprobe in (1, 2, 4, 8):
+    found = compared = 0
+    for q, query in enumerate(queries):
+        opened = np.flatnonzero(np.isin(cluster, order[q, :nprobe]))
+        best = opened[distances(query[None], points[opened])[0].argmin()]
+        found, compared = found + (best == truth[q]), compared + len(opened)
+    print(f"nprobe {nprobe}: found {found / 200:.0%}, "
+          f"compared {compared / 200:.0f} of {len(points)}")
+```
+
+Opening 1 cluster of 40 finds just over half of the true neighbours. Opening 8 finds 98%, with a quarter of the comparisons. Change `nprobe` to 40: it finds everything, and nothing is saved. Then take more, smaller clusters with `points[:200]`.
+
 **HNSW.** Link each vector to some of its neighbours, so that they form a graph. The search walks from point to point, always towards the query. While it walks, it keeps a list of the best candidates so far. The setting `efSearch` is the length of that list. A second setting, `M`, is the number of links per vector. More links help accuracy but use more memory.
+
+Here is the walk alone, on one layer and without a candidate list:
+
+```python run
+small, M = points[:400], 6
+links = distances(small, small).argsort(axis=1)[:, 1 : M + 1]   # M nearest
+
+def walk(query, at=0):
+    path = [at]
+    while True:
+        nearby = [at, *links[at]]
+        best = nearby[distances(query[None], small[nearby])[0].argmin()]
+        if best == at:
+            return path          # no neighbour is closer: stop
+        path.append(at := int(best))
+
+exact = distances(queries, small).argmin(axis=1)
+paths = [walk(query) for query in queries]
+print("one path:", paths[0], "the nearest is", exact[0])
+found = np.mean([path[-1] == e for path, e in zip(paths, exact)])
+print(f"found the nearest: {found:.0%} of {len(queries)} queries")
+print(f"steps per walk: {np.mean([len(path) for path in paths]):.0f}")
+```
+
+The walk takes only a few steps and often stops too early, at a point whose neighbours are all further away. Raise `M` to 12, and the share that arrives grows from 26% to 58%. HNSW repairs the rest in two ways: the candidate list lets it try other routes, and upper layers with long links bring it close first.
 
 A higher `nprobe` or `efSearch` finds more true neighbours and takes longer. You can change both without building the index again. Changing `M` or the number of clusters means a new build.
 

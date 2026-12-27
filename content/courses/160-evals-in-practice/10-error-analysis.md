@@ -1,6 +1,6 @@
 ---
 title: Error analysis
-minutes: 9
+minutes: 10
 keywords: error analysis traces failure modes labelling labeling
 ---
 
@@ -39,7 +39,23 @@ Use both, and keep them apart. Counts from suspicious traces say nothing about h
 
 ## When to stop reading
 
-Stop when new traces no longer show new kinds of failure. Researchers who study interviews call this **saturation**. A few dozen traces already give you things to fix, and the guide below recommends reading at least 100.
+Stop when new traces no longer show new kinds of failure. Researchers who study interviews call this **saturation**. This simulation has eight kinds of failure, some common and some rare. It reads one trace after another and counts the kinds seen so far:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(3)
+how_often = [0.65, 0.12, 0.08, 0.06, 0.04, 0.02, 0.015, 0.01, 0.005]
+# number 0 is a pass, 1 is the most common failure, 8 the rarest
+traces = rng.choice(len(how_often), size=400, p=how_often)
+
+for read in (10, 20, 40, 100, 200, 400):
+    seen = set(traces[:read].tolist()) - {0}
+    print(f"after {read:>3} traces: {len(seen)} kinds, never seen: "
+          f"{sorted(set(range(1, 9)) - seen)}")
+```
+
+The common kinds show up quickly, and those are the ones to fix first. The rare ones may stay hidden for hundreds of traces. Change the seed a few times. The details differ, and the pattern stays: many new kinds at the start, few later. A few dozen traces already give you things to fix, and the guide below recommends reading at least 100.
 
 ## Worked example
 

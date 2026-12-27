@@ -1,6 +1,6 @@
 ---
 title: An LLM behind an API
-minutes: 12
+minutes: 13
 keywords: FastAPI streaming SSE server-sent events timeout disconnect deploy endpoint uvicorn pydantic
 ---
 
@@ -16,7 +16,6 @@ Start with a fake model. You can then run everything here without a key and with
 # app/model.py
 import asyncio
 from collections.abc import AsyncIterator
-
 
 async def stream_model(question: str) -> AsyncIterator[str]:
     """A stand-in. Replace the loop with your provider's streaming call."""
@@ -43,14 +42,11 @@ from app.model import stream_model
 
 app = FastAPI()
 
-
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
 
-
 class AskResponse(BaseModel):
     answer: str
-
 
 @app.post("/ask")
 async def ask(body: AskRequest) -> AskResponse:
@@ -100,7 +96,6 @@ from collections.abc import AsyncIterator
 from contextlib import aclosing
 
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-
 
 @app.post("/ask/stream", response_class=EventSourceResponse)
 async def ask_stream(body: AskRequest) -> AsyncIterator[ServerSentEvent]:
@@ -156,6 +151,29 @@ You add a feature: when the answer is finished, save it to the user's history. T
 - **Idle connections** get closed by proxies. FastAPI sends a comment line, starting with `:`, after 15 silent seconds. Clients must ignore it.
 - **The browser's `EventSource`** reconnects by itself when a connection ends. That would ask the model again and cost you a second answer. It also cannot send a POST body. For chat, read the stream with `fetch` instead.
 
+- **Chunks are not events.** The network delivers the stream in pieces of any size. Here a fake network cuts it at random places:
+
+```python run
+import json, random
+
+random.seed(4)
+words = ["You ", "asked: ", "why?"]
+stream = "".join(f"event: token\ndata: {json.dumps(w)}\n\n" for w in words)
+stream += 'event: done\ndata: {"finish_reason": "stop"}\n\n'
+
+chunks, rest = [], stream
+while rest:
+    size = random.randint(5, 60)
+    chunks.append(rest[:size])
+    rest = rest[size:]
+
+for chunk in chunks:
+    whole = chunk.startswith("event:") and chunk.endswith("\n\n")
+    print("one or more events" if whole else "broken piece      ", repr(chunk))
+```
+
+A client that treats each chunk as an event would fail here. On your laptop it may work for weeks, because short messages often arrive whole: change `(5, 60)` to `(500, 600)` to see it. The exercise is about reading such a stream correctly.
+
 ## When not to stream
 
 If code reads the answer, for example JSON that you must validate, return it in one piece. Streaming also means that users see text before you could check it. And if a job takes minutes, use neither: put it in a queue, as the lesson **Where to run it** shows.
@@ -163,7 +181,6 @@ If code reads the answer, for example JSON that you must validate, return it in 
 ## Common mistakes
 
 - One timeout for everything. A total limit cuts long, healthy answers. A gap limit alone allows an endless one, so also limit the output tokens.
-- Treating a network chunk as an event. One chunk can hold half an event or three of them. The exercise is about this.
 - Sending the provider's error text to the user. It can contain internal details. Log it, and send your own message.
 
 # Objectives

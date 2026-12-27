@@ -1,6 +1,6 @@
 ---
 title: Managing the context window
-minutes: 9
+minutes: 10
 keywords: context engineering compaction long context tokens
 ---
 
@@ -19,7 +19,25 @@ Windows differ between models. In 2026, several large models accept a million to
 - That leaves 88,000 for history and documents.
 - If every agent step adds 1,500 tokens, there is room for **58 steps**.
 
-Shorten tool results so that a step adds only 500 tokens, and the same window lasts 176 steps. Trimming results is often the cheapest improvement.
+Shorten tool results so that a step adds only 500 tokens, and the same window lasts 176 steps. Trimming results is often the cheapest improvement. You can also delete old results. This run keeps only the newest ones and replaces the rest with a short note:
+
+```python run
+import numpy as np
+
+window = 100_000 - 4_000       # room for the answer
+fixed = 2_000 + 6_000          # instructions and tools
+result, note, keep = 1_500, 20, 1000   # keep: how many results stay
+
+def size(step):
+    kept = min(step, keep)
+    return fixed + kept * result + (step - kept) * note
+
+sizes = np.array([size(step) for step in range(0, 200, 10)])
+print("fits up to step", max(s for s in range(5000) if size(s) <= window))
+(sizes / window * 100).round()   # % full, every 10 steps
+```
+
+Above 100, the call fails. Set `keep` to 20 and the window lasts for thousands of steps. What the agent read more than 20 steps ago is gone, though, so it has to look again if it needs it.
 
 ```check
 You could remove half of the tool descriptions (3,000 tokens) or cut what each step adds from 1,500 to 1,000 tokens. Which gives more steps?

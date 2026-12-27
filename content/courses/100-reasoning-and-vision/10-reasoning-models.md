@@ -1,6 +1,6 @@
 ---
 title: Reasoning models
-minutes: 8
+minutes: 9
 keywords: thinking tokens test-time compute o1 R1 self-consistency
 ---
 
@@ -39,13 +39,29 @@ You limit the output to 4,000 tokens. The model thinks for 3,800 tokens, and the
 
 ## Worked example
 
-A model gets a kind of problem right in 60% of tries. Ask it 5 times and take the majority:
+A model gets a kind of problem right in 60% of tries. Ask it 5 times and take the majority. Here random numbers play the model. Each row of the picture is a question, and each filled cell a right try:
 
-- With at least 3 right answers out of 5, the majority is right.
-- If the tries are independent, that happens in about **68%** of cases.
-- You pay for 5 calls to gain 8 points.
+```python run
+import numpy as np
 
-Real tries are not independent, because a model tends to repeat the same mistake. Measure the gain on your own tasks.
+rng = np.random.default_rng(0)
+chance, tries, questions = 0.60, 5, 10_000
+
+right = rng.random((questions, tries)) < chance
+# shared = rng.random((questions, 1)) < 0.5
+# right = np.where(shared, right[:, :1], right)
+
+print("one try:      ", right[:, 0].mean())
+print("majority vote:", (right.sum(axis=1) > tries / 2).mean())
+right[:10]
+```
+
+A row with at least 3 filled cells is a win for the vote. The exact chance is about **68%**, so you pay for 5 calls to gain 8 points. Then try this:
+
+- Set `tries` to 25. The vote gets better, and the bill grows faster.
+- Remove the two `#` signs. Now half of the questions get the same reply every time, right or wrong. About half of the gain is gone.
+
+Real models are like the second case, because they tend to repeat the same mistake. Measure the gain on your own tasks.
 
 ```check
 On another kind of yes/no question, the model is right in only 40% of tries. What does a majority vote over 5 tries do?

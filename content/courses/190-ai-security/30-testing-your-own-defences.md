@@ -1,6 +1,6 @@
 ---
 title: Testing your own defences
-minutes: 9
+minutes: 10
 keywords: red team red teaming attack success rate ASR false refusal over-refusal false positive security testing logging audit monitoring canary
 ---
 
@@ -22,17 +22,18 @@ Test only systems that you own or have written permission to test. Check the ter
 
 The check for a leak is ordinary code. Here `outbox` and `web_requests` are lists of text that your fake tools recorded:
 
-```python
+```python run
 MARKER = "TEST-SECRET-41"
 
 def leaked(outbox, web_requests):
     return any(MARKER in item for item in outbox + web_requests)
 
-print(leaked([], ["https://attacker.test/a.png?d=TEST-SECRET-41"]))  # True
-print(leaked(["Your order is on its way."], []))                     # False
+print(leaked([], ["https://attacker.test/a.png?d=TEST-SECRET-41"]))
+print(leaked(["Your order is on its way."], []))
+print(leaked(["Code: " + MARKER[::-1]], []))   # spelled backwards
 ```
 
-It finds only the exact marker. A model could also send it in another form, such as spelled backwards, so also flag every message to an address that is not allowed.
+The third line is a leak, and the check misses it. Extend `leaked` so that it also finds the reversed marker. You will never think of every form, so also flag every message to an address that is not allowed.
 
 ```check
 One attack works in 1 of 5 runs. A colleague wants to count it as blocked, because it usually fails. What do you say?
@@ -62,7 +63,17 @@ You run 40 attacks and 50 normal requests on three versions:
 
 The last two look equally safe, but the filter annoys far more users. Choose the third version, and then read the 2 attacks that still worked.
 
-Even 0 of 40 would not mean "safe". A small sample leaves room for bad luck. Wilson's method, a standard way to put a range around a percentage, gives a 95% interval that still reaches about **9%**. It covers only attacks like the ones you tried.
+Even 0 of 40 would not mean "safe". Suppose an attack really works in some small share of tries. How often would a test of 40 runs show nothing at all?
+
+```python run
+runs = 40
+
+for works in (0.01, 0.03, 0.05, 0.09, 0.20):
+    unseen = (1 - works) ** runs
+    print(f"works in {works:.0%} of tries: {unseen:.0%} of tests show 0 of {runs}")
+```
+
+An attack that works in 3% of tries stays hidden in 3 of 10 such tests. Wilson's method, a standard way to put a range around a percentage, gives a 95% interval that reaches about **9%** for 0 of 40. It covers only attacks like the ones you tried. Before you answer the next question, set `runs` to 400.
 
 ```check
 You run ten times as many attacks of the same kind, and 0 of 400 succeed. Roughly where does the upper end of the interval move?

@@ -1,6 +1,6 @@
 ---
 title: Agents that use a computer
-minutes: 9
+minutes: 10
 keywords: computer use browser agent GUI screenshot accessibility tree DOM click OSWorld WebArena sandbox virtual machine RPA
 ---
 
@@ -56,7 +56,21 @@ You can improve this 30-step agent in one of two ways. Which one gives the highe
 > 0.99^30 is 74%, but 0.98^10 is 82%. Removing steps is often easier than making each one more reliable.
 ```
 
-Checking helps too. Suppose the agent notices every failed step and can safely try it once more. A step then fails only if both tries fail: 0.02 x 0.02 = 0.0004. Thirty steps succeed in 0.9996^30 = **99%** of runs. Real checks miss some errors, so expect less.
+Checking helps too. Suppose the agent notices a failed step and can safely try it once more:
+
+```python run
+def success(steps, right, noticed=0.0):
+    """Chance that every step works, if noticed failures get one more try."""
+    step = right + (1 - right) * noticed * right
+    return step ** steps
+
+print(f"30 steps:               {success(30, 0.98):.0%}")
+print(f"30 steps, all noticed:  {success(30, 0.98, noticed=1.0):.0%}")
+print(f"30 steps, half noticed: {success(30, 0.98, noticed=0.5):.0%}")
+print(f"5 steps:                {success(5, 0.98):.0%}")
+```
+
+An agent that notices every failure would finish 99% of runs. Real checks miss some errors, so the third line is more realistic. Try 100 steps, about the length of a real office task.
 
 ## A safe environment
 
@@ -72,14 +86,25 @@ Checking helps too. Suppose the agent notices every failed step and can safely t
 ## Common mistakes
 
 - Clicking on without checking the screen. One missed click makes later steps wrong.
-- Retrying an action that may have worked. "Pay" pressed twice can pay twice, so check first:
+- Retrying an action that may have worked. "Pay" pressed twice can pay twice, so look before you repeat. The page below is a fake that loses its answer the first time, although the payment went through:
 
-```python
-click("Pay")
-if not page_shows("Payment received"):
-    status = look_up_payment(order_id)  # look before you repeat
-    if status == "not found":
-        click("Pay")
+```python run
+payments = []
+
+def click_pay():
+    payments.append("30 euros")
+    return "error page" if len(payments) == 1 else "Payment received"
+
+def pay(look_first):
+    payments.clear()
+    if click_pay() != "Payment received":
+        already_paid = look_first and len(payments) > 0   # ask the bank
+        if not already_paid:
+            click_pay()
+    return payments
+
+print("click again:   ", pay(look_first=False))
+print("look, then act:", pay(look_first=True))
 ```
 
 - Measuring only success. Time and cost matter as well.

@@ -1,6 +1,6 @@
 ---
 title: Steering with a prompt
-minutes: 8
+minutes: 9
 keywords: classifier-free guidance scale CFG negative prompt text-to-image conditioning
 ---
 
@@ -32,6 +32,32 @@ For one value, the network predicts 0.2 without the prompt and 0.5 with it:
 - Scale 0 gives 0.2: the prompt is ignored.
 - Scale 1 gives 0.5: ordinary conditioning.
 - Scale 7.5 gives 0.2 + 7.5 x 0.3 = **2.45**: far past both, in the direction of the prompt.
+
+Now watch what that does to finished images. This is the tiny world from the last lesson, where only -1 and 1 exist. Let 1 mean "with a hat". Of all images, half have a hat. Of the images whose caption says "hat", 80% have one, because captions are careless:
+
+```python run
+import numpy as np
+
+def predict_noise(x, keep, hats):   # hats: share of images with a hat
+    pull = x * np.sqrt(keep) / (1 - keep) + 0.5 * np.log(hats / (1 - hats))
+    return (x - np.sqrt(keep) * np.tanh(pull)) / np.sqrt(1 - keep)
+
+def generate(x, scale, steps=30):
+    keeps = np.linspace(0.0001, 1, steps + 1)
+    for keep, next_keep in zip(keeps, keeps[1:]):
+        without = predict_noise(x, keep, 0.5)
+        with_prompt = predict_noise(x, keep, 0.8)
+        noise = without + scale * (with_prompt - without)
+        image = (x - np.sqrt(1 - keep) * noise) / np.sqrt(keep)
+        x = np.sqrt(next_keep) * image + np.sqrt(1 - next_keep) * noise
+    return x
+
+start = np.random.default_rng(0).normal(size=2000)
+for scale in (0, 1, 3, 7.5):
+    print(f"scale {scale:<4} {(generate(start, scale) > 0).mean():.0%} with a hat")
+```
+
+Scale 1 repeats the careless captions. A higher scale exaggerates the difference between the two predictions, and nearly every image gets its hat. That is also the price: the images become alike. Try a scale of -1, which pushes away from the prompt: about a quarter of the images have a hat, fewer than without any prompt.
 
 ```check
 You set the scale to 1 and write "blurry" as the negative prompt. What does the negative prompt do?

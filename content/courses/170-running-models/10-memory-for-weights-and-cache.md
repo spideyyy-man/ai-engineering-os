@@ -1,6 +1,6 @@
 ---
 title: Memory for weights and cache
-minutes: 8
+minutes: 9
 keywords: GPU memory VRAM KV cache size parameters
 ---
 
@@ -54,18 +54,23 @@ The model fits easily. The number of users is what runs into the limit.
 kv-cache-memory
 ```
 
-The same calculation in Python:
+Now fill in a whole table. Rows are GPUs, columns are the length of each conversation, and the numbers are how many conversations fit:
 
-```python
+```python run
+import numpy as np
+
 layers, kv_heads, head_size, bytes_per_number = 32, 8, 128, 2
-per_token = 2 * layers * kv_heads * head_size * bytes_per_number
-per_chat = per_token * 8_000
-free = 24e9 - 8e9 * 2
+weights = 8e9 * 2                                   # parameters x bytes
 
-print(per_token)              # 131072
-print(per_chat / 1e9)         # 1.048576
-print(int(free // per_chat))  # 7
+per_token = 2 * layers * kv_heads * head_size * bytes_per_number
+gpus = np.array([24e9, 48e9, 80e9])
+tokens = np.array([1e3, 4e3, 8e3, 32e3, 128e3])
+
+print(per_token, "bytes per token")
+np.maximum(0, gpus[:, None] - weights) // (per_token * tokens)
 ```
+
+The 24 GB card holds 61 short chats and not a single one of 32,000 tokens. Store the weights in 4 bits (`8e9 * 0.5`): the first row gains the most. Then set `kv_heads` to 32, as in a model without grouped-query attention, and every number drops to about a quarter.
 
 ```check
 You move this model from the 24 GB GPU to one with 48 GB. How many such conversations fit now, before any overhead?

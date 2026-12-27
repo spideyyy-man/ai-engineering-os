@@ -1,6 +1,6 @@
 ---
 title: Keys, limits and retries
-minutes: 14
+minutes: 15
 keywords: secrets API key environment variable rate limit token bucket 429 idempotency key fallback circuit breaker Retry-After
 ---
 
@@ -56,12 +56,10 @@ from app.bucket import TokenBucket
 CUSTOMERS = {"demo-key-anna": "anna", "demo-key-ben": "ben"}  # in production: a database, with hashed keys
 buckets: dict[str, TokenBucket] = {}
 
-
 def current_user(x_api_key: Annotated[str, Header()]) -> str:
     if x_api_key not in CUSTOMERS:
         raise HTTPException(401, "Unknown API key.")
     return CUSTOMERS[x_api_key]
-
 
 def limited_user(user: Annotated[str, Depends(current_user)]) -> str:
     if user not in buckets:
@@ -97,13 +95,11 @@ import time
 
 RETRYABLE = {429, 500, 502, 503, 504}  # check your provider's list
 
-
 class ProviderError(Exception):
     def __init__(self, status: int, retry_after: float | None = None):
         super().__init__(f"provider returned {status}")
         self.status = status
         self.retry_after = retry_after
-
 
 async def with_retries(call, *, tries=3, base=0.5, cap=8.0, budget=20.0):
     deadline = time.monotonic() + budget
@@ -120,7 +116,35 @@ async def with_retries(call, *, tries=3, base=0.5, cap=8.0, budget=20.0):
             await asyncio.sleep(wait)
 ```
 
-If the provider says "wait 60 seconds" and your budget is 20, waiting is pointless. The code fails at once, and you can try something else.
+Watch it decide. This version has the same rules without `async`, a fake clock instead of real waiting, and a list of made-up replies instead of a provider:
+
+```python run
+import random
+
+random.seed(1)
+
+def with_retries(replies, tries=3, base=0.5, cap=8.0, budget=20.0):
+    clock = 0.0
+    for attempt, (status, retry_after) in enumerate(replies[:tries], start=1):
+        clock += 1.0                         # each call takes a second
+        if status == 200:
+            return f"answer after {clock:.1f} s, {attempt} call(s)"
+        wait = retry_after
+        if wait is None:
+            wait = random.uniform(0, min(cap, base * 2 ** (attempt - 1)))
+        if status not in {429, 500, 502, 503, 504}:
+            return f"gave up at {clock:.1f} s: {status} will not get better"
+        if attempt == tries or clock + wait > budget:
+            return f"gave up at {clock:.1f} s: no try or no time left"
+        clock += wait
+
+print("short hiccup: ", with_retries([(503, None), (503, None), (200, None)]))
+print("wrong request:", with_retries([(400, None), (200, None)]))
+print("long wait:    ", with_retries([(429, 60), (200, None)]))
+print("outage:       ", with_retries([(503, None)] * 9))
+```
+
+If the provider says "wait 60 seconds" and your budget is 20, waiting is pointless. The code fails at once, and you can try something else. Set `tries=9`: in an outage, the user now waits about 19 seconds before anyone tells them.
 
 The budget covers the waits. Each call needs its own timeout as well, as in the last lesson.
 
@@ -142,7 +166,6 @@ import asyncio
 from fastapi import HTTPException
 
 started: dict[tuple[str, str], tuple[str, asyncio.Task]] = {}
-
 
 async def once(user: str, key: str, question: str, work):
     slot = (user, key)
@@ -195,7 +218,6 @@ from fastapi import HTTPException
 from app.retry import RETRYABLE, ProviderError, with_retries
 
 MODELS = ["main-model", "backup-model"]
-
 
 async def answer(question: str, call_model) -> tuple[str, str]:
     for model in MODELS:
