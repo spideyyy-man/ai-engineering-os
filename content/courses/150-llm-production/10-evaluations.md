@@ -1,6 +1,6 @@
 ---
 title: Evaluations
-minutes: 9
+minutes: 10
 keywords: evals evaluate evaluating evaluation LLM grader benchmark
 ---
 
@@ -39,15 +39,25 @@ Start with 20 to 50 cases. Before you have users, write them yourself. Later, ta
 
 You have 50 test cases. The old prompt passes 40 (80%) and the new one passes 42 (84%). Is the new one better?
 
-Look only at the cases that **changed**. If the new prompt were no better, each change would be a coin toss: fixed or broken.
+Look only at the cases that **changed**. If the new prompt were no better, each change would be a coin toss: fixed or broken. So toss coins and count how often luck alone does this well:
 
-| Fixed | Broken | Chance of a result this good by luck |
-|---|---|---|
-| 5 | 3 | 36% |
-| 2 | 0 | 25% |
-| 9 | 1 | 1% |
+```python run
+import numpy as np
 
-The first two rows both give 42 of 50, and both can easily be luck. Only the last one, which would be 48 of 50, is convincing. So with a small gain, read the changed cases and add more like them before you decide.
+rng = np.random.default_rng(0)
+
+def luck(fixed, broken):
+    # 100,000 worlds in which the new prompt is no better
+    coins = rng.integers(0, 2, size=(100_000, fixed + broken))
+    return (coins.sum(axis=1) >= fixed).mean()
+
+for fixed, broken in [(5, 3), (2, 0), (9, 1)]:
+    print(f"{fixed} fixed, {broken} broken: {luck(fixed, broken):.0%} by luck")
+```
+
+The first two both give 42 of 50, and both can easily be luck. Only the last one, which would be 48 of 50, is convincing. Try 10 fixed and 6 broken, which is the first case with twice the data. Then find how many cases must be fixed, with none broken, to get below 5%.
+
+So with a small gain, read the changed cases and add more like them before you decide.
 
 ```check
 A new prompt fixes 6 cases and breaks 4, so the pass rate goes up by 2 of 100 cases. Two of the broken cases show other customers' data. What do you do?

@@ -1,6 +1,6 @@
 ---
 title: Latency and cost
-minutes: 9
+minutes: 10
 ---
 
 A demo with one user feels fast and costs a few cents. With 100,000 requests a month, the same design can be slow for thousands of people and cost more than the feature earns.
@@ -18,13 +18,20 @@ Models that reason before they answer write extra tokens first. You usually pay 
 
 ## Worked example
 
-A chat request has 2,000 input tokens and 300 output tokens. Assume example prices of 1 dollar per million input tokens and 5 dollars per million output tokens:
+A chat request has 2,000 input tokens and 300 output tokens. The prices here are examples: 1 dollar per million input tokens and 5 dollars per million output tokens.
 
-- Input: 2,000 x 1 / 1,000,000 = 0.0020 dollars.
-- Output: 300 x 5 / 1,000,000 = 0.0015 dollars.
-- Total: 0.0035 dollars, or 350 dollars for 100,000 requests.
+```python run
+tokens_in, tokens_out = 2000, 300
+price_in, price_out = 1, 5            # dollars per million tokens
+first_token, speed = 0.5, 60          # seconds, tokens per second
+requests = 100_000                    # per month
 
-If the first token takes 0.5 seconds and the model writes 60 tokens per second, the full answer takes 0.5 + 300 / 60 = 5.5 seconds. Halving the output saves 2.5 seconds; halving the input mostly saves money.
+cost = (tokens_in * price_in + tokens_out * price_out) / 1_000_000
+print(f"{cost:.4f} dollars per request, {cost * requests:.0f} per month")
+print(f"{first_token + tokens_out / speed:.1f} seconds for the full answer")
+```
+
+That is 350 dollars a month and 5.5 seconds. Halve `tokens_out`: you save 2.5 seconds and 75 dollars. Put it back and halve `tokens_in`: you save 100 dollars, and the time hardly changes. (Reading a shorter prompt also brings the first token a little sooner, which this sum leaves out.)
 
 ```check
 This feature is too slow, and its cost is fine. Which change shortens the full answer most?
@@ -52,7 +59,26 @@ Try them in this order: first remove work that nobody needs, then choose the sma
 
 Sort 100 requests by how long they took. The 50th is the **median**, or p50, and the 95th is the **95th percentile**, or p95. Five requests in 100 were slower than that.
 
-Look at p95, not just the average. The average hides the slow requests people complain about.
+These 10,000 waiting times are made up. Like real ones, most are short and a few are very long:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+seconds = rng.lognormal(mean=0.5, sigma=0.6, size=10_000)
+
+def report(name, times):
+    p50, p95, p99 = np.percentile(times, [50, 95, 99])
+    print(f"{name:<14} mean {times.mean():.1f}  p50 {p50:.1f}  "
+          f"p95 {p95:.1f}  p99 {p99:.1f}")
+
+report("all", seconds)
+slow = seconds.copy()
+slow[:150] += 20              # a fault hits 15 in 1,000 requests
+report("with a fault", slow)
+```
+
+The fault costs 150 people 20 seconds each. The mean, p50 and p95 move so little that you would call it a normal day. Only p99 shows it. Raise the 150 to 600, and p95 shows it too. So choose a percentile that matches how many unlucky users you accept, and look at more than one.
 
 ```check
 A page makes 3 model calls at the same time and waits for all of them. Each is slow in 5% of cases, independently. How often does the page feel slow?
