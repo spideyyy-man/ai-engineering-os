@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Grid, Picture, tint } from "@/components/labs/cells";
+import { Grid, Picture } from "@/components/labs/cells";
+import { heat } from "@/lib/heat";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -103,7 +104,7 @@ function Details() {
                         <span className="tabular-nums">{xp} of {next} XP to level {level + 1}</span>
                     </div>
                     <div role="progressbar" aria-label={`Progress to level ${level + 1}`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="flex gap-1">
-                        {Array.from({ length: 10 }, (_, i) => <span key={i} className="animate-pop h-7 flex-1 rounded-[var(--radius-xs)]" style={{ background: tint(percent >= (i + 1) * 10 ? 0.5 + i / 20 : 0), "--i": i } as React.CSSProperties} />)}
+                        {Array.from({ length: 10 }, (_, i) => <span key={i} className="animate-pop h-7 flex-1 rounded-[var(--radius-xs)]" style={{ background: heat(percent >= (i + 1) * 10 ? 0.5 + i / 20 : 0), "--i": i } as React.CSSProperties} />)}
                     </div>
                 </div>
             </div>

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { reduceAxis, writeShape } from "@/lib/widgets/arrays";
 import { cn } from "@/lib/utils";
-import { at, CELL, Cell, colour, MOVES } from "./array-cells";
+import { heat } from "@/lib/heat";
+import { at, CELL, Cell, MOVES } from "./array-cells";
 import { Caption, Choice, Controls, format, Instruction } from "./parts";
 
 const A = [
@@ -115,7 +116,7 @@ export default function ArrayAxis() {
                         aria-label={`Result ${i}: ${format(value)}`}
                         onClick={() => setChosen(i)}
                         className={cn(MOVES, "flex cursor-pointer items-center justify-center rounded-[var(--radius-xs)] font-mono font-semibold tabular-nums text-foreground", collapsed ? "aria-pressed:outline-2 aria-pressed:outline-foreground" : "pointer-events-none opacity-0")}
-                        style={{ ...at(...slot(i)), background: colour(value / most), transitionDelay: collapsed ? "750ms" : "0ms" }}
+                        style={{ ...at(...slot(i)), background: heat(value / most), transitionDelay: collapsed ? "750ms" : "0ms" }}
                     >
                         {format(value, 1)}
                     </button>

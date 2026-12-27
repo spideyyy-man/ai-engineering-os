@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react";
 import { descend, lossAt } from "@/lib/widgets/maths";
-import { Caption, Controls, format, heat, Instruction, percent, PlayerControls, Range, usePlayer } from "./parts";
+import { heat } from "@/lib/heat";
+import { Caption, Controls, format, Instruction, percent, PlayerControls, Range, usePlayer } from "./parts";
 
 const MOST_STEPS = 60;
 const x = (w: number) => 34 + ((w + 2) / 10) * 276;

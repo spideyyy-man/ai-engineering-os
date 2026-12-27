@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 import { schedule } from "@/lib/widgets/serving";
-import { Caption, format, heat, Instruction, onHeat, percent, PlayerControls, Range, usePlayer } from "./parts";
+import { heat, onHeat } from "@/lib/heat";
+import { Caption, format, Instruction, percent, PlayerControls, Range, usePlayer } from "./parts";
 
 const PLACES = 4;
 const MOST = 16;

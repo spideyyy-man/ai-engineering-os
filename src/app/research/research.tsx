@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
-import { tint } from "@/components/labs/cells";
+import { heat } from "@/lib/heat";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ function Years({ shown }: { shown: typeof PAPERS }) {
                     <ul className="flex flex-col-reverse gap-1">
                         {PAPERS.filter((p) => p.year === year).map((p, i) => {
                             const visible = shown.includes(p);
-                            const style = { background: tint(visible ? 0.3 + (0.7 * (year - YEARS[0])) / Math.max(1, YEARS.length - 1) : 0), "--i": year - YEARS[0] + i } as React.CSSProperties;
+                            const style = { background: heat(visible ? 0.3 + (0.7 * (year - YEARS[0])) / Math.max(1, YEARS.length - 1) : 0), "--i": year - YEARS[0] + i } as React.CSSProperties;
                             const cell = "animate-pop block h-7 rounded-[var(--radius-xs)]";
                             return (
                                 <li key={p.id}>

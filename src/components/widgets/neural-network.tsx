@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { netLoss, random, runNet, startNet, trainNet, type Point } from "@/lib/widgets/learning";
-import { Caption, Choice, Controls, format, heat, Instruction, PlayerControls, usePlayer } from "./parts";
+import { heat } from "@/lib/heat";
+import { Caption, Choice, Controls, format, Instruction, PlayerControls, usePlayer } from "./parts";
 
 const STEPS = 1200;
 const AT_ONCE = 8;

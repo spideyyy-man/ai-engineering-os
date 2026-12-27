@@ -32,7 +32,7 @@ export function Finish({ course, lesson, progress }: { course: Pick<CourseMeta, 
                 <CourseComplete course={course} level="h2" heading={heading} />
             ) : (
                 <section aria-labelledby="finish" className="rounded-[var(--radius-xl)] bg-stage/15 p-5 sm:p-7">
-                    <LessonCells course={course} progress={progress} className="h-8 gap-1.5" />
+                    <LessonCells course={course} progress={progress} className="h-8 gap-1.5 max-sm:h-4 max-sm:gap-1" />
                     <h2 id="finish" ref={heading} tabIndex={-1} className="mt-5 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground outline-none">
                         {done ? <><Check aria-hidden className="animate-pop h-6 w-6 text-stage" strokeWidth={3} /> Lesson finished</> : "That was the lesson"}
                     </h2>

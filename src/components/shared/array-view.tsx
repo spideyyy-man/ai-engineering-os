@@ -2,11 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ArrayView as View } from "@/lib/exercise";
+import { heat, onHeat } from "@/lib/heat";
 import { cn } from "@/lib/utils";
-
-/** From cold through neutral to warm. `share` is -1 to 1. */
-const colour = (share: number) =>
-    `color-mix(in oklab, hsl(var(${share < 0 ? "--cell-low" : "--cell-high"})) ${Math.round(Math.abs(share) * 85)}%, hsl(var(--cell-zero)))`;
 
 /** Exact, for one value that the reader points at. */
 const exact = (x: number | null, dtype: string) => (x === null ? "nan or inf" : dtype === "bool" ? (x ? "True" : "False") : String(x));
@@ -100,10 +97,10 @@ export function ArrayView({ view }: { view: View }) {
                                             className={cn(
                                                 "animate-pop flex items-center justify-center rounded-[var(--radius-xs)] px-1.5 font-mono tabular-nums transition-colors duration-300 hover:outline-2 hover:outline-foreground",
                                                 size,
-                                                Math.abs(share) > 0.85 ? "text-[hsl(228_45%_13%)]" : "text-foreground",
+                                                onHeat(share),
                                                 isNew(i) && "ring-2 ring-foreground"
                                             )}
-                                            style={{ background: colour(share), "--i": r + c } as React.CSSProperties}
+                                            style={{ background: heat(share), "--i": r + c } as React.CSSProperties}
                                         >
                                             {short(data[i], dtype)}
                                         </span>

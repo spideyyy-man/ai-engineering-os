@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, ExternalLink, Pencil, Trash2 } from "lucide-react";
-import { tint } from "@/components/labs/cells";
+import { heat } from "@/lib/heat";
 import { PROJECT_PICTURES } from "@/components/labs/pictures";
 import { PageHeader } from "@/components/layout/page-header";
 import { Markdown } from "@/components/shared/markdown";
@@ -37,7 +37,7 @@ function StepCells({ guide, finished, onToggle }: { guide: Guide; finished: numb
                                 "flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] text-base font-semibold tabular-nums text-foreground transition-colors",
                                 i === next && "outline-2 outline-offset-2 outline-accent"
                             )}
-                            style={{ background: tint(done ? 0.4 + (0.6 * (i + 1)) / guide.steps.length : 0) }}
+                            style={{ background: heat(done ? 0.4 + (0.6 * (i + 1)) / guide.steps.length : 0) }}
                         >
                             {done ? <Check key="done" aria-hidden className="animate-pop h-5 w-5" /> : i + 1}
                         </button>
@@ -62,7 +62,7 @@ function AllSteps({ guide, finished = [] }: { guide: Guide; finished?: number[] 
         <ol className="space-y-6 pb-2 pt-3">
             {guide.steps.map((step, i) => (
                 <li key={step.title} className="flex gap-3">
-                    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-xs)] text-sm font-semibold tabular-nums text-foreground" style={{ background: tint(finished.includes(i) ? 0.7 : 0) }}>
+                    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-xs)] text-sm font-semibold tabular-nums text-foreground" style={{ background: heat(finished.includes(i) ? 0.7 : 0) }}>
                         {i + 1}
                     </span>
                     <div className="min-w-0 space-y-1">

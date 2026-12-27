@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { tint } from "@/components/labs/cells";
+import { heat } from "@/lib/heat";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatTile } from "@/components/shared/stat-tile";
@@ -20,7 +20,7 @@ import { useLearnerStore } from "@/stores/learner-store";
 
 const MOST = 4;
 /* From neutral to warm, on every surface in both themes. */
-const heat = (count: number) => tint(Math.min(count, MOST) / MOST);
+const ofCount = (count: number) => heat(Math.min(count, MOST) / MOST);
 const WEEKS = 26;
 
 const things = (count: number) => `${count} ${count === 1 ? "activity" : "activities"}`;
@@ -50,7 +50,7 @@ function Columns({ columns, unit, noun }: { columns: { name: string; count: numb
                     <span className={cn("mb-1 text-sm tabular-nums", count > 0 && "font-semibold text-foreground")}>{count}<span className="sr-only"> {noun}: </span></span>
                     <span aria-hidden className="flex flex-col-reverse gap-[3px]" style={{ minHeight: "1rem" }}>
                         {Array.from({ length: Math.max(1, Math.ceil(count / unit)) }, (_, i) => (
-                            <span key={i} className="animate-pop h-4 rounded-[var(--radius-xs)]" style={{ background: tint(count ? 0.35 + (0.65 * (i + 1)) / height : 0), "--i": c + i } as React.CSSProperties} />
+                            <span key={i} className="animate-pop h-4 rounded-[var(--radius-xs)]" style={{ background: heat(count ? 0.35 + (0.65 * (i + 1)) / height : 0), "--i": c + i } as React.CSSProperties} />
                         ))}
                     </span>
                     <span className="flex h-9 items-start justify-center pt-1.5 leading-tight">{name}</span>
@@ -113,12 +113,12 @@ function Heatmap({ days }: { days: { day: string; count: number }[] }) {
                     }}
                 >
                     {days.map(({ day, count }, i) => (
-                        <span key={day} data-day={i} className={cn("aspect-square rounded-[4px]", i === hovered && "outline-2 outline-foreground")} style={{ background: heat(count) }} />
+                        <span key={day} data-day={i} className={cn("aspect-square rounded-[4px]", i === hovered && "outline-2 outline-foreground")} style={{ background: ofCount(count) }} />
                     ))}
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-4 text-sm text-foreground-muted">
                     <p>{shown ? <><span className="font-medium text-foreground">{things(shown.count)}</span> on {showDay(shown.day, { weekday: "short", day: "numeric", month: "long" })}</> : "Point at or tap a day"}</p>
-                    <p className="flex shrink-0 items-center gap-1 text-xs">Less {Array.from({ length: MOST + 1 }, (_, i) => <span key={i} className="h-3.5 w-3.5 rounded-[3px]" style={{ background: heat(i) }} />)} More</p>
+                    <p className="flex shrink-0 items-center gap-1 text-xs">Less {Array.from({ length: MOST + 1 }, (_, i) => <span key={i} className="h-3.5 w-3.5 rounded-[3px]" style={{ background: ofCount(i) }} />)} More</p>
                 </div>
             </div>
             <details>

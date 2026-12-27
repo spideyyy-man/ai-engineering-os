@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react";
 import { fitPolynomial, noisySamples, typicalError } from "@/lib/widgets/learning";
-import { Caption, Choice, Controls, format, heat, Instruction, PlayerControls, Range, usePlayer } from "./parts";
+import { heat } from "@/lib/heat";
+import { Caption, Choice, Controls, format, Instruction, PlayerControls, Range, usePlayer } from "./parts";
 
 const MOST = 9;
 const NEW = noisySamples(40, 99);

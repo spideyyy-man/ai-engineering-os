@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { tint } from "@/components/labs/cells";
+import { heat } from "@/lib/heat";
 import { PageHeader } from "@/components/layout/page-header";
 import { FilterChips } from "@/components/shared/filter-chips";
 import { Button } from "@/components/ui/button";
@@ -126,7 +126,7 @@ function Board({ practiced, ratings }: { practiced: string[]; ratings: Record<st
                                             title={q.question}
                                             aria-label={`${q.question} ${rating?.label ?? (practiced.includes(q.id) ? "Practised" : "New")}`}
                                             className="animate-pop flex h-9 w-9 items-center justify-center rounded-[var(--radius-xs)] text-foreground hover:outline-2 hover:outline-foreground max-sm:h-11 max-sm:w-11"
-                                            style={{ background: tint(rating?.tint ?? 0), "--i": r + c } as React.CSSProperties}
+                                            style={{ background: heat(rating?.tint ?? 0), "--i": r + c } as React.CSSProperties}
                                         >
                                             {rating && <rating.icon aria-hidden className="h-4 w-4" />}
                                         </a>
@@ -138,7 +138,7 @@ function Board({ practiced, ratings }: { practiced: string[]; ratings: Record<st
                 ))}
             </div>
             <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-foreground-muted">
-                <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-4 w-4 rounded-[var(--radius-xs)]" style={{ background: tint(0) }} />New</span>
+                <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-4 w-4 rounded-[var(--radius-xs)]" style={{ background: heat(0) }} />New</span>
                 {RATINGS.map((x) => <RatingLabel key={x.value} value={x.value} />)}
             </p>
         </>

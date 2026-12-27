@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { quantise } from "@/lib/widgets/maths";
-import { Caption, Cell, Controls, format, heat, Instruction, Range } from "./parts";
+import { heat } from "@/lib/heat";
+import { Caption, Cell, Controls, format, Instruction, Range } from "./parts";
 
 const OTHERS = [-0.42, 0.2, 0.6, 0.86];
 

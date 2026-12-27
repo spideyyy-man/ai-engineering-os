@@ -3,18 +3,12 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, StepForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { heat, onHeat } from "@/lib/heat";
 import { cn } from "@/lib/utils";
 
 export const format = (value: number, digits = 2) => value.toLocaleString("en-GB", { maximumFractionDigits: digits }).replace(/^-/, "−");
 
 export const percent = (share: number, digits = 0) => `${format(share * 100, digits)}%`;
-
-/** The colour of a value from -1 to 1: cold through neutral to warm, as in ArrayView. */
-export const heat = (t: number) =>
-    `color-mix(in oklab, hsl(var(${t < 0 ? "--cell-low" : "--cell-high"})) ${Math.round(Math.min(1, Math.abs(t)) * 85)}%, hsl(var(--cell-zero)))`;
-
-/** Text on a cell, with at least 4.5:1. In the dark theme only the strongest colours are light enough for black. */
-export const onHeat = (t: number) => (Math.abs(t) > 0.83 ? "text-foreground [.dark_&]:text-black" : "text-foreground [.dark_&]:text-white");
 
 /** One value of an array. `t` from -1 to 1 sets its colour. */
 export function Cell({ t, className, children }: { t: number; className?: string; children?: React.ReactNode }) {

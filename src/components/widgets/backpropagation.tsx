@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { backprop } from "@/lib/widgets/learning";
-import { Caption, Controls, format, heat, Instruction, onHeat, PlayerControls, Range, usePlayer } from "./parts";
+import { heat, onHeat } from "@/lib/heat";
+import { Caption, Controls, format, Instruction, PlayerControls, Range, usePlayer } from "./parts";
 
 const X = 2;
 const Y = 5;

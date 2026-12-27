@@ -2,7 +2,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Check, Minus, Timer, X, type LucideIcon } from "lucide-react";
-import { tint, Track } from "@/components/labs/cells";
+import { Track } from "@/components/labs/cells";
+import { heat } from "@/lib/heat";
 import { Markdown } from "@/components/shared/markdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
@@ -23,7 +24,7 @@ export function RatingLabel({ value }: { value: Rating }) {
     const { label, tint: t, icon: Icon } = RATINGS.find((r) => r.value === value)!;
     return (
         <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="flex h-4 w-4 items-center justify-center rounded-[var(--radius-xs)] text-foreground" style={{ background: tint(t) }}><Icon className="h-3 w-3" /></span>
+            <span aria-hidden className="flex h-4 w-4 items-center justify-center rounded-[var(--radius-xs)] text-foreground" style={{ background: heat(t) }}><Icon className="h-3 w-3" /></span>
             {label}
         </span>
     );
@@ -116,7 +117,7 @@ function QuestionStep({ q, position, track, timed, onRate, onSkip, onEnd }: {
                                     onClick={() => submit(value)}
                                     className="flex min-h-16 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-3 py-2 text-left shadow-[0_2px_0_hsl(var(--border))] transition-[background-color,transform,box-shadow] hover:bg-surface-hover active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
-                                    <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-xs)] text-foreground" style={{ background: tint(t) }}><Icon className="h-5 w-5" /></span>
+                                    <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-xs)] text-foreground" style={{ background: heat(t) }}><Icon className="h-5 w-5" /></span>
                                     <span className="text-sm text-foreground-muted"><span className="block text-base font-medium text-foreground">{label}</span>{hint}</span>
                                 </button>
                             ))}
@@ -180,7 +181,7 @@ function Summary({ results, total, timed, onRetry, onExit }: {
             <ol aria-hidden className="flex flex-wrap gap-1.5">
                 {results.map(({ question, rating }, i) => {
                     const { tint: t, icon: Icon } = RATINGS.find((r) => r.value === rating)!;
-                    return <li key={question.id} className="animate-pop flex h-12 w-12 items-center justify-center rounded-[var(--radius-sm)] text-foreground" style={{ background: tint(t), "--i": i * 3 } as React.CSSProperties}><Icon className="h-5 w-5" /></li>;
+                    return <li key={question.id} className="animate-pop flex h-12 w-12 items-center justify-center rounded-[var(--radius-sm)] text-foreground" style={{ background: heat(t), "--i": i * 3 } as React.CSSProperties}><Icon className="h-5 w-5" /></li>;
                 })}
             </ol>
             <ul className="divide-y divide-border border-y border-border">
@@ -237,7 +238,7 @@ export function Practice({ questions, timed = false, onExit, onRetry }: {
                     cells={questions.map(({ id }, i) => {
                         const rated = results.find((r) => r.question.id === id);
                         const rating = RATINGS.find((r) => r.value === rated?.rating);
-                        return { label: `Question ${i + 1}: ${rating?.label ?? (i < index ? "skipped" : "to come")}`, fill: rating && tint(rating.tint) };
+                        return { label: `Question ${i + 1}: ${rating?.label ?? (i < index ? "skipped" : "to come")}`, fill: rating && heat(rating.tint) };
                     })}
                 /></div>
             )}

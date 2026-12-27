@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { cosineOf, dot } from "@/lib/widgets/maths";
-import { Caption, Cell, format, heat, Instruction } from "./parts";
+import { heat } from "@/lib/heat";
+import { Caption, Cell, format, Instruction } from "./parts";
 
 const EDGE = 4;
 const UNIT = 30;

@@ -2,7 +2,8 @@
 
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { tint, Track } from "@/components/labs/cells";
+import { Track } from "@/components/labs/cells";
+import { heat } from "@/lib/heat";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Question } from "@/components/shared/question";
@@ -36,7 +37,7 @@ function Ladder({ id }: { id: string }) {
                     <li
                         key={days}
                         className={cn("flex h-9 min-w-0 max-w-16 flex-1 items-center justify-center rounded-[var(--radius-xs)] text-sm tabular-nums text-foreground", i + 1 === card.box && "animate-pop font-bold outline-2 outline-offset-1 outline-foreground")}
-                        style={{ background: tint(i + 1 <= card.box ? (i + 1) / (INTERVALS.length - 1) : 0) }}
+                        style={{ background: heat(i + 1 <= card.box ? (i + 1) / (INTERVALS.length - 1) : 0) }}
                     >
                         {days} d
                     </li>
@@ -148,7 +149,7 @@ function Summary({ session, isPractice, byId, onRestart }: {
             </div>
             <ol aria-hidden className="flex flex-wrap gap-1.5">
                 {session.queue.slice(0, session.total).map((id, i) => (
-                    <li key={id} className="animate-pop h-9 w-9 rounded-[var(--radius-xs)]" style={{ background: tint(session.missed.includes(id) ? -0.8 : 0.9), "--i": i * 2 } as React.CSSProperties} />
+                    <li key={id} className="animate-pop h-9 w-9 rounded-[var(--radius-xs)]" style={{ background: heat(session.missed.includes(id) ? -0.8 : 0.9), "--i": i * 2 } as React.CSSProperties} />
                 ))}
             </ol>
             {sources.length > 0 && (
@@ -179,7 +180,7 @@ function Forecast({ due, now }: { due: string[]; now: number }) {
             <h3 id="forecast" className="text-lg font-semibold">The next two weeks</h3>
             <ol className="mt-3 grid max-w-xl grid-cols-7 gap-1.5">
                 {days.map(({ date, count }, i) => (
-                    <li key={i} className="animate-pop flex h-14 flex-col items-center justify-center rounded-[var(--radius-sm)] text-foreground" style={{ background: tint(count / most), "--i": i } as React.CSSProperties}>
+                    <li key={i} className="animate-pop flex h-14 flex-col items-center justify-center rounded-[var(--radius-sm)] text-foreground" style={{ background: heat(count / most), "--i": i } as React.CSSProperties}>
                         <span className="text-xs">{i === 0 ? "Today" : date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}</span>
                         <span className="text-base font-semibold tabular-nums">{count}<span className="sr-only"> questions</span></span>
                     </li>
@@ -238,7 +239,7 @@ function Review({ questions }: { questions: AskedQuestion[] }) {
                     cells={session.queue.map((q, i) => {
                         /* A question that was missed comes again later in the queue. */
                         const missed = session.queue.indexOf(q, i + 1) > 0;
-                        return { label: `Question ${i + 1}: ${i >= session.at ? "to come" : missed ? "missed" : "right"}`, fill: i < session.at ? tint(missed ? -0.8 : 0.9) : undefined };
+                        return { label: `Question ${i + 1}: ${i >= session.at ? "to come" : missed ? "missed" : "right"}`, fill: i < session.at ? heat(missed ? -0.8 : 0.9) : undefined };
                     })}
                 />
                 <span className="shrink-0 text-sm tabular-nums text-foreground-muted">{session.at + 1} of {session.queue.length}</span>

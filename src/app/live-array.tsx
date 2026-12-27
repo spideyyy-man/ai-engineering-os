@@ -6,6 +6,7 @@ import { ArrayView } from "@/components/shared/array-view";
 import { CodeEditor } from "@/components/shared/lazy-code-editor";
 import { Button } from "@/components/ui/button";
 import type { ArrayView as View, CellRun } from "@/lib/exercise";
+import { heat, onHeat } from "@/lib/heat";
 import { python } from "@/lib/python-runner";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +42,6 @@ const PITCH = 40;
 /** The first cell of the grid, right of y and below x. */
 const START = SIZE - N * PITCH;
 
-const colour = (t: number) => `color-mix(in oklab, hsl(var(${t < 0 ? "--cell-low" : "--cell-high"})) ${Math.round(Math.abs(t) * 90)}%, hsl(var(--cell-zero)))`;
 const short = (x: number | null) => (x === null ? "nan" : String(+x.toFixed(2)));
 
 function Cell({ x, y, size = CELL, value, shade, hidden, delay = 0, text = true, onPoint }: {
@@ -64,8 +64,8 @@ function Cell({ x, y, size = CELL, value, shade, hidden, delay = 0, text = true,
             style={{ transform: `translate(${x}px, ${y}px) scale(${size / CELL})`, opacity: hidden ? 0 : 1, transitionDelay: `${delay * 40}ms` }}
         >
             <g className="animate-pop origin-center [transform-box:fill-box]" style={{ "--i": delay } as React.CSSProperties}>
-                <rect width={CELL} height={CELL} rx={6} className="transition-[fill] duration-500" style={{ fill: colour(shade), transitionDelay: `${delay * 40}ms` }} />
-                {text && <text x={CELL / 2} y={CELL / 2} dy="0.35em" textAnchor="middle" className={cn("hidden fill-foreground font-mono text-[10px] sm:block", Math.abs(shade) > 0.8 && "dark:fill-background")}>{short(value)}</text>}
+                <rect width={CELL} height={CELL} rx={6} className="transition-[fill] duration-500" style={{ fill: heat(shade), transitionDelay: `${delay * 40}ms` }} />
+                {text && <text x={CELL / 2} y={CELL / 2} dy="0.35em" textAnchor="middle" className={cn("hidden fill-current font-mono text-[10px] sm:block", onHeat(shade))}>{short(value)}</text>}
             </g>
         </g>
     );

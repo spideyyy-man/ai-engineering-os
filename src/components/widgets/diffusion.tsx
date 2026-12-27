@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { addNoise, generatePicture, noiseFor } from "@/lib/widgets/generating";
-import { Caption, Choice, Controls, format, heat, Instruction, percent, PlayerControls, Range, usePlayer } from "./parts";
+import { heat } from "@/lib/heat";
+import { Caption, Choice, Controls, format, Instruction, percent, PlayerControls, Range, usePlayer } from "./parts";
 
 const SIDE = 12;
 const DRAWINGS = {

@@ -1,8 +1,5 @@
+import { heat } from "@/lib/heat";
 import { cn } from "@/lib/utils";
-
-/** The colour of a value from -1 (cold) through 0 to 1 (warm), as in ArrayView. */
-export const tint = (t: number) =>
-    `color-mix(in oklab, hsl(var(${t < 0 ? "--cell-low" : "--cell-high"})) ${Math.round(Math.min(1, Math.abs(t)) * 85)}%, hsl(var(--cell-zero)))`;
 
 const PITCH = 1.18;
 
@@ -15,7 +12,7 @@ export function Grid({ rows, x, y, size = 16, width = size, labels }: { rows: (n
             return (
                 <g key={`${r}-${c}`} className="transition-transform duration-300 ease-out group-hover:-translate-y-[2px]" style={{ transitionDelay: `${(r + c) * 25}ms` }}>
                     <g className="animate-pop [transform-box:fill-box] [transform-origin:center]" style={{ "--i": r + c } as React.CSSProperties}>
-                        <rect x={left} y={top} width={width} height={size} rx={size / 5} style={{ fill: tint(t) }} />
+                        <rect x={left} y={top} width={width} height={size} rx={size / 5} style={{ fill: heat(t) }} />
                         {labels && <text x={left + width / 2} y={top + size * 0.68} textAnchor="middle" fontSize={size * 0.52} className="fill-foreground font-mono">{labels[r][c]}</text>}
                     </g>
                 </g>
