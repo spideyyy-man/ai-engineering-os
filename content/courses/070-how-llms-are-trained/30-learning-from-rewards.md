@@ -1,6 +1,6 @@
 ---
 title: Learning from rewards
-minutes: 9
+minutes: 11
 keywords: RLHF reinforcement learning human feedback reward model DPO preference reasoning alignment
 ---
 
@@ -21,7 +21,44 @@ for problem in problems:
     model.update(answers, [r - average for r in rewards])
 ```
 
-This is a sketch: `sample` and `update` stand for a lot of code. If 4 of the 16 answers are right, the average is 0.25. Each right answer gets +0.75 and each wrong one -0.25.
+This is a sketch: `sample` and `update` stand for a lot of code. The rewards themselves are easy to follow. Suppose 4 of the 16 answers are right:
+
+```python run
+import numpy as np
+
+rewards = np.array([1, 0, 0, 1, 0, 0, 0, 0,
+                    0, 0, 1, 0, 0, 1, 0, 0])
+
+(rewards - rewards.mean()).reshape(2, 8)
+```
+
+The average is 0.25, so each right answer gets +0.75 and each wrong one -0.25.
+
+## Watch it learn
+
+A model knows three ways to solve a problem: guess, estimate, or work step by step. At first it uses each equally often. It is never told which one is best. It only sees whether its answers were right:
+
+```python run
+works = np.array([0.1, 0.3, 0.9])   # guess, estimate, step by step
+
+def train(chance, updates=60):
+    rng = np.random.default_rng(0)
+    scores, history = np.zeros(len(chance)), []
+    for _ in range(updates):
+        p = np.exp(scores) / np.exp(scores).sum()
+        history.append(p)
+        ways = rng.choice(len(chance), size=16, p=p)      # 16 answers
+        rewards = rng.random(16) < chance[ways]           # right or not
+        for way, change in zip(ways, rewards - rewards.mean()):
+            scores[way] += 0.1 * change
+    return np.array(history)
+
+train(works)[::10]    # every 10th update
+```
+
+Each row shows how often the model picks each way. The third one takes over, only because it pays off more often.
+
+**Try it:** set all three chances to 0.9. The shares still wander a little, but only by luck: no way is better than another, so there is nothing to learn.
 
 Nobody shows the model how to think. In training like this, models found out for themselves that it helps to write longer solutions, to go back and to check a result.
 
@@ -33,6 +70,8 @@ For one problem, all 16 answers are right. What does the loop above learn from i
 - [ ] To avoid this problem, because it is too easy
 > The average is 1, so every answer gets 1 - 1 = 0. The same happens when all 16 are wrong. Problems the model solves some of the time teach it the most.
 ```
+
+To check it, set all three numbers in `works` to 1, and then to 0. Every row stays the same.
 
 ## When people have to judge
 
@@ -67,9 +106,27 @@ The reward model now gives the same two answers 12 points and 11 points. What ha
 
 DPO (direct preference optimisation, 2023) trains on the ranked pairs directly, without a separate reward model. If good examples and a clear prompt already solve your task, you need none of the last three.
 
+## When the test can be tricked
+
+Now the model finds a fourth way: an answer that always passes the test and never solves the task. For example, it prints exactly what the visible test expects. We train on `passes`, but what we want is `solves`:
+
+```python run
+passes = np.array([0.1, 0.3, 0.9, 1.0])
+solves = np.array([0.1, 0.3, 0.9, 0.0])
+
+history = train(passes, updates=400)
+for update in [0, 25, 50, 100, 200, 399]:
+    p = history[update]
+    print(f"update {update:3}  passes {p @ passes:.2f}  solves {p @ solves:.2f}")
+```
+
+The test score climbs to 100%, while the share of tasks that are really solved falls from 33% to almost nothing. This is called **reward hacking**.
+
+**Try it:** add hidden tests that catch half of the tricks, by changing the last number of `passes` to 0.5. The model now settles on working step by step and solves about 90%.
+
 ## Common mistakes
 
-- Training against a reward model for too long. It is only an imitation of people. The language model finds texts that score high and make no sense, which is called **reward hacking**.
+- Training against a reward model for too long. It is only an imitation of people. The language model finds texts that score high and make no sense. That is reward hacking too.
 - Trusting an automatic test too much. If the tests are visible and few, a model can learn to pass exactly those tests without solving the task. Keep some hidden.
 - Rewarding what is easy to measure. Reward length, and you get long answers.
 - Assuming RLHF makes a model truthful. It teaches what people prefer, and people sometimes prefer a confident mistake.
