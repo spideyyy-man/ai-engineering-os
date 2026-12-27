@@ -17,6 +17,9 @@ function Reserve({ height: [phone, wide] }: { height: [number, number] }) {
 
 const BODIES: Record<WidgetName, React.ComponentType> = {
     broadcasting: dynamic(() => import("./broadcasting"), { loading: () => <Reserve height={[690, 470]} /> }),
+    "array-indexing": dynamic(() => import("./array-indexing"), { loading: () => <Reserve height={[840, 440]} /> }),
+    "array-axis": dynamic(() => import("./array-axis"), { loading: () => <Reserve height={[665, 500]} /> }),
+    "array-reshape": dynamic(() => import("./array-reshape"), { loading: () => <Reserve height={[810, 485]} /> }),
     "gradient-descent": dynamic(() => import("./gradient-descent"), { loading: () => <Reserve height={[550, 510]} /> }),
     "softmax-temperature": dynamic(() => import("./softmax-temperature"), { loading: () => <Reserve height={[400, 290]} /> }),
     "self-attention": dynamic(() => import("./self-attention"), { loading: () => <Reserve height={[790, 655]} /> }),
