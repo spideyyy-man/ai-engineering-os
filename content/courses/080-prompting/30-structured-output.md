@@ -1,6 +1,6 @@
 ---
 title: Structured output
-minutes: 8
+minutes: 9
 keywords: JSON schema structured outputs Pydantic validation parsing
 ---
 
@@ -18,6 +18,25 @@ When code reads the answer, ask for JSON that follows a **schema**: a descriptio
 
 Use the last one if your provider or your model server offers it. It works by blocking every token that would break the schema while the model writes.
 
+Suppose the reply so far is `{"status": "` and the model gives five possible next pieces these probabilities. The schema allows only three of them:
+
+```python run
+import numpy as np
+
+pieces = ["shipped", "sent", "pending", "on its way", "unknown"]
+probs = np.array([0.25, 0.40, 0.15, 0.15, 0.05])
+allowed = np.array([1, 0, 1, 0, 1])
+
+blocked = probs * allowed
+blocked = blocked / blocked.sum()
+
+print("without the schema:", pieces[probs.argmax()])
+print("with the schema:   ", pieces[blocked.argmax()])
+probs, allowed, blocked
+```
+
+The format is now safe. The meaning is not checked at all: if the order was cancelled, the model still has to pick one of the three.
+
 Note the word "complete". If the model reaches its output limit, the JSON is cut off. If it refuses the request, you get a refusal instead of your fields. And no schema can promise that the values are true.
 
 ```check
@@ -31,7 +50,7 @@ You use structured outputs with a schema. One reply ends with `{"id": 812, "stat
 
 ## Describe, then validate
 
-In Python, one class can describe the data and check it:
+With the library Pydantic, one class can describe the data and check it. It is not available on this page, so run this on your own computer:
 
 ```python
 from datetime import date
@@ -66,6 +85,27 @@ It is valid JSON. A schema that only says `delivery` is a string accepts it too.
 | Parsing | broken JSON | passes |
 | Schema | missing fields, wrong types, values off the list | passes with `str`, fails with `date` |
 | Your own rules | impossible or unknown things | order 812 may not exist |
+
+Here are the three layers for the date, one after the other:
+
+```python run
+import json
+from datetime import date
+
+KNOWN_ORDERS = {810, 812}
+reply = '{"id": 812, "status": "shipped", "delivery": "31/02/2027"}'
+
+try:
+    order = json.loads(reply)                         # parsing
+    day = date.fromisoformat(order["delivery"])       # type
+    if order["id"] not in KNOWN_ORDERS:               # your own rule
+        raise ValueError("no such order")
+    print("accepted:", order["id"], day)
+except (ValueError, KeyError) as error:
+    print("rejected:", error)
+```
+
+**Try it:** write the date as `2027-02-31`, then as `2027-02-28`. Next, change the id to 811. Last, delete the closing `}`. Each time, read which layer complains.
 
 Only your database knows whether order 812 exists. That check always stays with you.
 
