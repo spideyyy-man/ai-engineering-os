@@ -155,13 +155,13 @@ function PathStep({ href, title, minutes, note, joined, tile, children }: {
     return (
         <li className="relative pb-3 last:pb-0">
             <span aria-hidden className={cn("absolute bottom-0 left-[1.875rem] top-14 w-1 rounded-full in-[li:last-child]:hidden", joined ? "bg-stage" : "bg-background-tertiary")} />
-            <Link href={href} className="group flex min-h-16 items-center gap-4 rounded-[var(--radius-lg)] p-2.5 transition-colors hover:bg-stage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Link href={href} className="group flex items-start gap-4 rounded-[var(--radius-lg)] p-2.5 transition-colors hover:bg-stage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className={cn("flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] font-display text-lg font-semibold tabular-nums transition-transform group-hover:scale-105", tile)}>{children}</span>
-                <span className="min-w-0 flex-1">
+                <span className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
                     <span className="font-display text-lg font-semibold leading-snug text-foreground">{title}</span>
-                    {note && <span className="block text-sm text-foreground-muted">{note}</span>}
+                    {note && <span className="text-sm text-foreground-muted">{note}</span>}
                 </span>
-                <span className="shrink-0 text-sm tabular-nums text-foreground-muted">{minutes} min</span>
+                <span className="flex h-11 shrink-0 items-center text-sm tabular-nums text-foreground-muted">{minutes} min</span>
             </Link>
         </li>
     );

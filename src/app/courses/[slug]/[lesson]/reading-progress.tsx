@@ -23,7 +23,7 @@ export function ReadingProgress({ of }: { of: string }) {
     }, [of]);
     return (
         <div aria-hidden className="pointer-events-none sticky top-0 z-30 -mx-4 -mt-6 mb-6 h-1 lg:-mx-8 lg:-mt-8 lg:mb-8">
-            <div ref={line} className="h-full origin-left scale-x-0 bg-stage" />
+            <div ref={line} className="h-full origin-left bg-stage" style={{ transform: "scaleX(0)" }} />
         </div>
     );
 }
