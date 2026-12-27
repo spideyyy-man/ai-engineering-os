@@ -1,6 +1,6 @@
 ---
 title: Preparing the dataset
-minutes: 9
+minutes: 12
 keywords: training data JSONL evaluation split leakage deduplication
 ---
 
@@ -50,6 +50,29 @@ The evaluation set must answer one question: how does the model do on something 
 | The same question in other words | group of similar questions |
 | Data collected over time | date: train on older, test on newer |
 
+How much can a leak flatter you? In this simulation the labels are pure chance, but all 5 tickets of a customer share one label. The "model" looks up the most similar training ticket and copies its label:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+customer = np.repeat(np.arange(200), 5)           # 5 tickets each
+style = rng.normal(size=(200, 8))[customer]       # how a customer writes
+tickets = style + 0.3 * rng.normal(size=(1000, 8))
+label = rng.integers(0, 2, 200)[customer]         # pure chance
+
+def score(test):
+    train = ~test
+    distance = ((tickets[test, None] - tickets[None, train]) ** 2).sum(axis=2)
+    copied = label[train][distance.argmin(axis=1)]
+    return (copied == label[test]).mean()
+
+print("tickets shuffled: ", score(rng.random(1000) < 0.2))
+print("whole customers:  ", score(customer < 40))
+```
+
+There is nothing to learn here, so an honest score is about 50%. The shuffled split reports about 95%, because the model recognises the customer. Change the 0.3 to 3, so that a customer's tickets look less alike, and the leak shrinks to a few points.
+
 ```check
 You have 1,000 tickets, 5 from each of 200 customers. The bot will mostly serve new customers. How do you split?
 - [ ] Shuffle all tickets and hold out 200 of them
@@ -61,21 +84,34 @@ You have 1,000 tickets, 5 from each of 200 customers. The bot will mostly serve 
 
 ## A review before training
 
-First let a script find the obvious faults:
+First let a script find the obvious faults. This one makes four example lines first. In practice, loop over `open("train.jsonl")`:
 
-```python
+```python run
 import json
 
+examples = [("Where is my order?", "Please send me the number."),
+            ("Can I get a refund?", " "),
+            ("where is my order? ", "Great question! It is on its way."),
+            ("Thanks!", None)]
+lines = []
+for question, answer in examples:
+    messages = [{"role": "user", "content": question}]
+    if answer is not None:
+        messages.append({"role": "assistant", "content": answer})
+    lines.append(json.dumps({"messages": messages}))
+
 seen = set()
-for number, line in enumerate(open("train.jsonl"), start=1):
+for number, line in enumerate(lines, start=1):
     messages = json.loads(line)["messages"]
-    question, answer = messages[-2]["content"], messages[-1]["content"]
-    if messages[-1]["role"] != "assistant" or not answer.strip():
+    question, last = messages[0]["content"], messages[-1]
+    if last["role"] != "assistant" or not last["content"].strip():
         print(number, "no answer")
     if question.strip().lower() in seen:
         print(number, "question appears twice")
     seen.add(question.strip().lower())
 ```
+
+Example 3 has a second fault that this script misses: it claims something the input does not say. Add a rule that finds answers starting with "Great question!".
 
 Then read 50 random examples yourself. For each one, ask whether you would be happy if the model wrote exactly this. If you find 5 bad ones among the 50, about one in ten is bad, so clean the whole set before you train.
 

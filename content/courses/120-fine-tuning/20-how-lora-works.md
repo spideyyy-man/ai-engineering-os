@@ -1,6 +1,6 @@
 ---
 title: How LoRA works
-minutes: 9
+minutes: 13
 keywords: LoRA QLoRA PEFT adapter low-rank rank alpha merge
 ---
 
@@ -13,6 +13,23 @@ output = x @ W + scale * (x @ A @ B)
 ```
 
 `A` has as many rows as `W` and only a few columns. That number of columns is the **rank**. `B` turns these few values back into a full output. Multiplied together, `A @ B` has the same shape as `W`, but it is built from far fewer numbers.
+
+See what "built from fewer numbers" looks like:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+rank = 1
+A = rng.normal(size=(8, rank))
+B = rng.normal(size=(rank, 8))
+
+print("numbers trained:", A.size + B.size, "instead of", 8 * 8)
+print("rank of A @ B:", np.linalg.matrix_rank(A @ B))
+A, B, A @ B
+```
+
+At rank 1, every row of `A @ B` is the same row, only scaled or with its sign flipped. That is a strong limit on what the correction can say. Set `rank` to 2, then to 8. The pattern becomes richer, and at 8 you train more numbers than the matrix has.
 
 After training you can keep `A` and `B` as a small file, an **adapter**, and swap it for another one. Or you can **merge** it: `W + scale * (A @ B)` gives an ordinary matrix, so the model runs exactly as fast as before.
 
@@ -40,6 +57,25 @@ A feed-forward matrix has 4,096 rows and 16,384 columns. How many numbers does L
 
 At the start, `A` holds small random numbers and `B` holds zeros. So `A @ B` is zero, and training begins from exactly the original model.
 
+Here LoRA learns a correction. The correction we want has rank 2, and the loop is plain gradient descent on the error:
+
+```python run
+wanted = rng.normal(size=(8, 2)) @ rng.normal(size=(2, 8))
+
+def train(rank, a_size=0.1, steps=500):
+    A = rng.normal(size=(8, rank)) * a_size
+    B = np.zeros((rank, 8))
+    for _ in range(steps):
+        error = A @ B - wanted
+        A, B = A - 0.02 * error @ B.T, B - 0.02 * A.T @ error
+    return abs(A @ B - wanted).mean()
+
+for rank in (1, 2, 4):
+    print(f"rank {rank}: average error {train(rank):.3f}")
+```
+
+Rank 1 cannot reach the target, however long you train. Rank 2 can, and rank 4 brings nothing more. This is why you raise the rank only while your evaluation improves.
+
 ```check
 What would happen if both `A` and `B` started at zero?
 - [x] Neither matrix would ever change, so nothing is learned
@@ -48,6 +84,8 @@ What would happen if both `A` and `B` started at zero?
 - [ ] Training would be faster, because there is less to compute
 > The gradient of `A` is multiplied by `B`, and the gradient of `B` by `A`. If both are zero, both gradients are zero and no step moves anything. With a random `A`, `B` can start to learn at once.
 ```
+
+Add `print(train(2, a_size=0))` to the block above to see it. The error stays at 0.81, the size of the correction itself.
 
 ## QLoRA: when the frozen model is too large
 
