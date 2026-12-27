@@ -1,6 +1,6 @@
 ---
 title: Working with coding agents
-minutes: 9
+minutes: 10
 keywords: coding agent Claude Code Codex Cursor Copilot vibe coding plan tests diff code review pull request small changes
 ---
 
@@ -24,6 +24,35 @@ You ask for a bug fix. The agent changes the code, then writes a test, and the t
 - [x] Proof that the test fails without the fix
 > A test that would also pass on the old code proves nothing. Undo the fix, or run the test on the old version, and see it fail first.
 ```
+
+Here is that check for the shop in the example below, where delivery is free from 50 euros. The agent wrote two tests. Run each one on the old and on the fixed code:
+
+```python run
+def old_delivery(total):
+    return 0 if total > 50 else 4.90
+
+def new_delivery(total):
+    return 0 if total >= 50 else 4.90
+
+def test_free_delivery(delivery):
+    assert delivery(60) == 0
+
+def test_exactly_50(delivery):
+    assert delivery(50) == 0
+
+def passes(test, delivery):
+    try:
+        test(delivery)
+        return "passes"
+    except AssertionError:
+        return "FAILS"
+
+for test in (test_free_delivery, test_exactly_50):
+    print(f"{test.__name__:<20} old code: {passes(test, old_delivery):<7}"
+          f" fixed code: {passes(test, new_delivery)}")
+```
+
+Both tests are green on the fixed code. Only the second one was red before, so only that one proves the fix. Now suppose the agent wrote `total >= 40` in `new_delivery`. Which test notices? Add one that does.
 
 Put rules that apply to every task, such as the test command and folders that must not change, in the instruction file that your tool reads at the start. Then you do not repeat them.
 
