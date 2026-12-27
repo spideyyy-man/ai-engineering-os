@@ -1,6 +1,6 @@
 ---
 title: The backward pass
-minutes: 14
+minutes: 12
 keywords: autograd backward topological order accumulate gradients
 ---
 
@@ -29,13 +29,46 @@ Use the graph from the last lesson: `L = (a * b + c) * f` with `a = 3`, `b = -2`
 3. `d = e + c`, so `e` and `c` both get 4.
 4. `e = a * b`, so `a` gets `4 x -2 = -8` and `b` gets `4 x 3 = 12`.
 
-Check one: raise `a` to 3.001. Then `e = -6.002`, `d = 0.998` and `L = 3.992`. The output fell by 0.008 for a rise of 0.001, which is a slope of -8.
+Check them with a nudge. For each input, raise only that one by 0.001 and see how much `L` moves:
+
+```python run
+def L(a, b, c, f):
+    return (a * b + c) * f
+
+start = {"a": 3, "b": -2, "c": 7, "f": 4}
+for name in start:
+    nudged = start | {name: start[name] + 0.001}
+    slope = (L(**nudged) - L(**start)) / 0.001
+    print(name, round(slope, 3))
+```
+
+These are the gradients from the list above.
+
+**Try it:** set `f` to 0. The gradients of `a`, `b` and `c` become 0, because everything they do is multiplied by `f` afterwards. `f` itself still has a gradient.
 
 ## Add, do not replace
 
 If a value is used twice, it gets a gradient from each use, and the two are added.
 
-Take `y = x * x + x` with `x = 3`. The product sends back 3 twice and the sum sends back 1, so the gradient is `3 + 3 + 1 = 7`. The formula `2x + 1` gives 7 as well.
+Take `y = x * x + x` with `x = 3`. The product sends back 3 twice and the sum sends back 1. To see the three parts, treat the three uses of `x` as separate inputs:
+
+```python run
+def y(first, second, third):
+    return first * second + third
+
+h = 0.001
+one_by_one = [
+    (y(3 + h, 3, 3) - y(3, 3, 3)) / h,
+    (y(3, 3 + h, 3) - y(3, 3, 3)) / h,
+    (y(3, 3, 3 + h) - y(3, 3, 3)) / h,
+]
+together = (y(3 + h, 3 + h, 3 + h) - y(3, 3, 3)) / h
+
+print([round(slope, 2) for slope in one_by_one])
+print("together:", round(together, 2))
+```
+
+The parts are 3, 3 and 1, and together they make 7. The formula `2x + 1` gives 7 as well.
 
 ```check
 f = (a + b) * a, with a = 2 and b = 3. What is the gradient of a?
@@ -52,19 +85,27 @@ A node can pass its gradient back only when it has received all of it. So visit 
 
 To get this order, list the inputs of a node before the node itself, then read the list from the end. Sorting a graph this way is called a **topological sort**:
 
-```python
-def in_order(node, seen=None, result=None):
-    seen = set() if seen is None else seen
-    result = [] if result is None else result
+```python run
+graph = {"y": ["product", "x"], "product": ["x", "x"], "x": []}
+
+def in_order(node, seen, result):
     if node not in seen:
         seen.add(node)
-        for source in node.inputs:
+        for source in graph[node]:
             in_order(source, seen, result)
         result.append(node)      # after all its inputs
     return result
+
+order = in_order("y", set(), [])
+print("forward: ", order)
+print("backward:", order[::-1])
 ```
 
-`seen` makes sure that a node used twice is listed only once. The backward pass then sets the gradient of the output to 1 and runs through `reversed(in_order(output))`, applying one rule per node.
+This is the graph of `x * x + x`, with names in place of nodes. `seen` makes sure that `x` is listed only once, although three arrows lead to it. In the backward order, `x` comes last, when both `product` and `y` have sent their share.
+
+**Try it:** put the graph of the worked example in: `L` is made from `d` and `f`, `d` from `e` and `c`, and `e` from `a` and `b`. Each input needs an empty list. Then start from `"L"`.
+
+The backward pass sets the gradient of the output to 1 and runs through this order from the end, applying one rule per node.
 
 ```check
 An engine handles y = x * x + x correctly in the forward pass, but at x = 3 it gives x a gradient of 3 instead of 7. Which bug fits best?
