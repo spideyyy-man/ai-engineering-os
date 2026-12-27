@@ -15,7 +15,8 @@ const LOOK = EditorView.theme({
     ".cm-content": { fontFamily: "var(--font-mono)", padding: "12px 0", caretColor: "hsl(var(--foreground))" },
     ".cm-cursor": { borderLeftColor: "hsl(var(--foreground))" },
     ".cm-gutters": { backgroundColor: "transparent", color: "hsl(var(--foreground-muted))", border: "none", fontFamily: "var(--font-mono)" },
-    ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "hsl(var(--foreground) / 0.04)" },
+    ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "transparent" },
+    "&.cm-focused .cm-activeLine, &.cm-focused .cm-activeLineGutter": { backgroundColor: "hsl(var(--foreground) / 0.04)" },
     "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "hsl(var(--accent) / 0.25)" },
     ".cm-tooltip": { backgroundColor: "hsl(var(--surface))", border: "1px solid hsl(var(--border))" },
 });

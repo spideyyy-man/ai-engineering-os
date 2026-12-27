@@ -22,8 +22,8 @@ const textOf = (node: React.ReactNode): string => {
 function CodeBlock({ language, code, children }: { language: string; code: string; children: React.ReactNode }) {
     const [copied, setCopied] = useState(false);
     return (
-        <figure className="group overflow-hidden rounded-[var(--radius-md)] border border-border bg-background-secondary">
-            <figcaption className="flex items-center justify-between border-b border-border py-1 pl-3 pr-1 text-xs text-foreground-muted">
+        <figure className="group overflow-hidden rounded-[var(--radius-lg)] bg-background-tertiary/60">
+            <figcaption className="flex items-center justify-between pl-3 pr-1 pt-1 in-data-[size=lesson]:pl-4 text-xs text-foreground-muted">
                 <span>{language || "text"}</span>
                 <button
                     type="button"
@@ -32,26 +32,26 @@ function CodeBlock({ language, code, children }: { language: string; code: strin
                         setCopied(true);
                         setTimeout(() => setCopied(false), 1500);
                     }}
-                    className="flex cursor-pointer items-center gap-1 rounded px-2 py-1.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex cursor-pointer items-center gap-1 rounded px-2 py-1.5 pointer-coarse:min-h-11 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied ? "Copied" : "Copy"}
                 </button>
             </figcaption>
-            <pre tabIndex={0} className="overflow-x-auto p-3 font-mono text-[0.8125rem] leading-relaxed text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring in-data-[size=lesson]:p-4 in-data-[size=lesson]:text-sm in-data-[size=lesson]:leading-relaxed">{children}</pre>
+            <pre tabIndex={0} className="overflow-x-auto p-3 pt-1 font-mono text-[0.8125rem] leading-relaxed text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring in-data-[size=lesson]:p-4 in-data-[size=lesson]:pt-1 in-data-[size=lesson]:text-sm in-data-[size=lesson]:leading-relaxed">{children}</pre>
         </figure>
     );
 }
 
 const CALLOUTS = {
-    NOTE: { icon: Info, label: "Note", style: "border-info bg-info-muted", text: "text-info" },
-    TIP: { icon: Lightbulb, label: "Tip", style: "border-success bg-success-muted", text: "text-success" },
-    WARNING: { icon: AlertTriangle, label: "Watch out", style: "border-warning bg-warning-muted", text: "text-warning" },
+    NOTE: { icon: Info, label: "Note", style: "bg-info-muted", text: "text-info" },
+    TIP: { icon: Lightbulb, label: "Tip", style: "bg-success-muted", text: "text-success" },
+    WARNING: { icon: AlertTriangle, label: "Watch out", style: "bg-warning-muted", text: "text-warning" },
 } as const;
 
 /** `> [!NOTE]`, `> [!TIP]` and `> [!WARNING]` become callouts, as on GitHub. */
 function Quote({ children }: { children?: React.ReactNode }) {
     const kind = textOf(children).trim().match(/^\[!(NOTE|TIP|WARNING)\]/)?.[1] as keyof typeof CALLOUTS | undefined;
-    if (!kind) return <blockquote className="border-l-2 border-border-hover pl-4 italic">{children}</blockquote>;
+    if (!kind) return <blockquote className="border-l-4 border-stage/50 pl-5 text-foreground in-data-[size=lesson]:text-lg">{children}</blockquote>;
     const { icon: Icon, label, style, text } = CALLOUTS[kind];
     const strip = (node: React.ReactNode): React.ReactNode => {
         if (Array.isArray(node)) return node.map(strip);
@@ -59,8 +59,8 @@ function Quote({ children }: { children?: React.ReactNode }) {
         return isValidElement<{ children?: React.ReactNode }>(node) && textOf(node).startsWith("[!") ? <p key={node.key}>{strip(node.props.children)}</p> : node;
     };
     return (
-        <aside className={cn("space-y-1 rounded-[var(--radius-md)] border-l-4 px-4 py-3 text-foreground", style)}>
-            <p className={cn("flex items-center gap-1.5 text-xs font-semibold in-data-[size=lesson]:text-sm", text)}><Icon className="h-4 w-4" /> {label}</p>
+        <aside className={cn("space-y-1.5 rounded-[var(--radius-lg)] px-4 py-3.5 text-foreground in-data-[size=lesson]:px-5 in-data-[size=lesson]:py-4", style)}>
+            <p className={cn("flex items-center gap-2 font-display text-sm font-semibold in-data-[size=lesson]:text-lg", text)}><Icon aria-hidden className="h-[1.1em] w-[1.1em]" /> {label}</p>
             {strip(children)}
         </aside>
     );
@@ -68,22 +68,22 @@ function Quote({ children }: { children?: React.ReactNode }) {
 
 const heading = (Tag: "h2" | "h3") =>
     function Heading({ children }: { children?: React.ReactNode }) {
-        return <Tag id={slugify(textOf(children))} className={cn("scroll-mt-20 font-semibold text-foreground", Tag === "h2" ? "pt-3 text-lg in-data-[size=lesson]:pt-6 in-data-[size=lesson]:text-2xl in-data-[size=lesson]:tracking-tight" : "pt-1 text-base in-data-[size=lesson]:pt-3 in-data-[size=lesson]:text-lg")}>{children}</Tag>;
+        return <Tag id={slugify(textOf(children))} className={cn("scroll-mt-20 text-balance font-semibold text-foreground", Tag === "h2" ? "pt-3 text-lg in-data-[size=lesson]:pt-9 in-data-[size=lesson]:text-[1.75rem] in-data-[size=lesson]:font-bold in-data-[size=lesson]:leading-tight in-data-[size=lesson]:tracking-tight" : "pt-1 text-base in-data-[size=lesson]:pt-4 in-data-[size=lesson]:text-xl")}>{children}</Tag>;
     };
 
 const COMPONENTS: Components = {
     h1: heading("h2"),
     h2: heading("h2"),
     h3: heading("h3"),
-    ul: ({ children }) => <ul className="list-disc space-y-1.5 pl-5">{children}</ul>,
-    ol: ({ children }) => <ol className="list-decimal space-y-1.5 pl-5">{children}</ol>,
+    ul: ({ children }) => <ul className="list-disc space-y-1.5 pl-5 marker:text-stage in-data-[size=lesson]:space-y-2.5 in-data-[size=lesson]:pl-6">{children}</ul>,
+    ol: ({ children }) => <ol className="list-decimal space-y-1.5 pl-5 marker:font-semibold marker:text-stage in-data-[size=lesson]:space-y-2.5 in-data-[size=lesson]:pl-6">{children}</ol>,
     strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
     code: ({ children, className }) =>
         className ? <code className={className}>{children}</code> : <code className="rounded bg-foreground/5 px-1 py-0.5 font-mono text-[0.85em] text-foreground [overflow-wrap:anywhere]">{children}</code>,
     blockquote: Quote,
-    table: ({ children }) => <div tabIndex={0} role="region" aria-label="Table" className="overflow-x-auto"><table className="w-full text-left text-[0.9em]">{children}</table></div>,
-    th: ({ children }) => <th scope="col" className="border-b border-border-hover py-2 pr-4 font-semibold text-foreground">{children}</th>,
-    td: ({ children }) => <td className="border-b border-border py-2 pr-4 align-top">{children}</td>,
+    table: ({ children }) => <div tabIndex={0} role="region" aria-label="Table" className="overflow-x-auto rounded-[var(--radius-lg)] border border-border bg-surface"><table className="w-full text-left text-[0.9em] tabular-nums [&_tr:last-child>td]:border-0">{children}</table></div>,
+    th: ({ children }) => <th scope="col" className="border-b border-border bg-stage/10 px-4 py-2.5 font-semibold text-foreground">{children}</th>,
+    td: ({ children }) => <td className="border-b border-border px-4 py-2.5 align-top">{children}</td>,
     a: ({ href = "", children }) =>
         href.startsWith("/") || href.startsWith("#") ? (
             <Link href={href} className="text-accent underline underline-offset-4">{children}</Link>
@@ -99,7 +99,7 @@ const COMPONENTS: Components = {
  */
 export const Markdown = memo(function Markdown({ children, className, course, size }: { children: string; className?: string; course?: string; size?: "lesson" }) {
     return (
-        <LiveLesson><div data-size={size} className={cn(size === "lesson" ? "space-y-5 text-[1.0625rem] leading-[1.7] text-foreground/90" : "space-y-3 text-sm leading-relaxed text-foreground-muted", className)}>
+        <LiveLesson><div data-size={size} className={cn(size === "lesson" ? "space-y-6 text-[1.0625rem] leading-[1.7] text-foreground/90 sm:text-lg sm:leading-[1.7]" : "space-y-3 text-sm leading-relaxed text-foreground-muted", className)}>
             <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[[rehypeHighlight, { plainText: ["check"] }]]}

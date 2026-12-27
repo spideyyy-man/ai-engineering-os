@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Question } from "@/components/shared/question";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import type { CourseMeta, QuizQuestion } from "@/lib/content/types";
 import { questionId } from "@/lib/review";
+import { stageId, stageOfCourse } from "@/lib/stages";
 import { useLearnerStore } from "@/stores/learner-store";
+import { AnswerCells } from "./answer-cells";
 import { QuizResult } from "./quiz-result";
 
 export function QuizView({ course, quiz }: { course: Pick<CourseMeta, "slug" | "title" | "lessons">; quiz: QuizQuestion[] }) {
@@ -47,7 +49,7 @@ export function QuizView({ course, quiz }: { course: Pick<CourseMeta, "slug" | "
     };
 
     return (
-        <div className="mx-auto max-w-[38rem] pb-8">
+        <div data-stage={stageId(stageOfCourse(course.slug))} className="mx-auto max-w-[40rem] pb-8">
             {finished ? (
                 <QuizResult
                     course={course}
@@ -62,12 +64,15 @@ export function QuizView({ course, quiz }: { course: Pick<CourseMeta, "slug" | "
                 />
             ) : (
                 <form onSubmit={check}>
-                    <h1 ref={top} tabIndex={-1} className="mt-2 text-sm font-medium text-foreground-muted outline-none"><span className="sr-only">{course.title} quiz: </span>Question {index + 1} of {quiz.length}</h1>
-                    <Progress aria-hidden value={(100 * answers.length) / quiz.length} className="mb-8 mt-3 h-1.5" />
-                    <div aria-live="polite" className="[&_legend]:mb-4 [&_legend]:text-xl [&_legend]:font-semibold">
+                    <Link href={`/courses/${course.slug}`} className="inline-flex min-h-11 items-center rounded font-medium text-stage underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{course.title}</Link>
+                    <div className="mb-8 mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                        <h1 ref={top} tabIndex={-1} className="font-medium text-foreground-muted outline-none"><span className="sr-only">Quiz: </span>Question {index + 1} of {quiz.length}</h1>
+                        <AnswerCells quiz={quiz} answers={answers} current={index} />
+                    </div>
+                    <div aria-live="polite" className="[&_legend]:mb-6 [&_legend]:font-display [&_legend]:text-2xl [&_legend]:font-semibold sm:[&_legend]:text-[1.75rem]">
                         <Question key={index} question={quiz[index]} name="quiz" picked={revealed ? answers[index] : picked} onPick={setPicked} revealed={revealed} />
                     </div>
-                    <Button ref={nextButton} type="submit" disabled={!revealed && picked === undefined} className="mt-6 h-11 max-sm:w-full sm:px-6">
+                    <Button ref={nextButton} type="submit" disabled={!revealed && picked === undefined} size="xl" className="mt-6 max-sm:w-full">
                         {!revealed ? "Check answer" : <>{last ? "See your result" : "Next question"} <ArrowRight className="h-4 w-4" /></>}
                     </Button>
                 </form>

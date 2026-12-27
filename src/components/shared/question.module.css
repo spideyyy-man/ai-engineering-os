@@ -1,0 +1,24 @@
+/* The answer moves: a nod for right, a shake of the head for wrong. */
+.right { animation: nod 0.45s var(--ease-spring); }
+.wrong { animation: shake 0.4s var(--ease-default); }
+
+/* The reason opens below the options. */
+.reason {
+    display: grid;
+    animation: open 0.35s 0.15s var(--ease-out) both;
+}
+.reason > * { overflow: hidden; }
+
+@keyframes nod {
+    40% { transform: scale(1.025); }
+}
+
+@keyframes shake {
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+
+@keyframes open {
+    from { grid-template-rows: 0fr; opacity: 0; }
+    to { grid-template-rows: 1fr; opacity: 1; }
+}

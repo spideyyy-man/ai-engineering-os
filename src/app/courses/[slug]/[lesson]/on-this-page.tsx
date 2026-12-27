@@ -28,15 +28,15 @@ export function OnThisPage({ sections }: { sections: Section[] }) {
     return (
         <nav aria-labelledby="on-this-page">
             <p id="on-this-page" className="mb-2 text-sm font-medium text-foreground">On this page</p>
-            <ul className="border-l border-border">
+            <ul className="border-l-2 border-border">
                 {sections.map(({ id, title }) => (
                     <li key={id}>
                         <a
                             href={`#${id}`}
                             aria-current={id === current ? "location" : undefined}
                             className={cn(
-                                "-ml-px block border-l py-1.5 pl-3 text-sm leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                id === current ? "border-accent text-foreground" : "border-transparent text-foreground-muted hover:text-foreground"
+                                "-ml-0.5 block border-l-2 py-1.5 pl-3 text-sm leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                id === current ? "border-stage text-foreground" : "border-transparent text-foreground-muted hover:text-foreground"
                             )}
                         >
                             <InlineCode>{title}</InlineCode>

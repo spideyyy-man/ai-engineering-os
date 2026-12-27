@@ -20,7 +20,7 @@ export function LessonCheck({ question, course }: { question: QuizQuestion; cour
             ref={form}
             tabIndex={-1}
             aria-label="Quick check"
-            className="space-y-4 rounded-[var(--radius-lg)] border border-border bg-background-secondary p-4 outline-none sm:p-5"
+            className="rounded-[var(--radius-lg)] bg-stage/10 p-4 outline-none sm:p-6"
             onSubmit={(e) => {
                 e.preventDefault();
                 if (picked === undefined || revealed) return;
@@ -29,11 +29,11 @@ export function LessonCheck({ question, course }: { question: QuizQuestion; cour
                 if (course) answer(questionId(course, question.question), picked === question.answer);
             }}
         >
-            <p className="text-sm font-medium text-foreground-muted">Quick check</p>
+            <p className="mb-2 text-sm font-medium text-stage">Quick check</p>
             <div aria-live="polite">
                 <Question question={question} name={id} picked={picked} onPick={setPicked} revealed={revealed} />
             </div>
-            {!revealed && <Button type="submit" variant="secondary" className="max-sm:h-11 max-sm:w-full" disabled={picked === undefined}>Check answer</Button>}
+            {!revealed && <Button type="submit" className="mt-5 h-11 px-5 max-sm:w-full" disabled={picked === undefined}>Check answer</Button>}
         </form>
     );
 }

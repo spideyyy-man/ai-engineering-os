@@ -1,0 +1,27 @@
+/* The picture draws itself once, for the top of a page: <CourseArt className="art-draw" />. */
+:global(.art-draw) .cell {
+    animation: pop 0.45s var(--ease-spring) both;
+    animation-delay: calc(var(--i) * 28ms);
+}
+
+/* A wave through the cells, in the order the picture is read. Also when the pointer is on the link or card around it. */
+@media (hover: hover) {
+    .art:hover .cell,
+    :global(.group):hover .cell {
+        animation: wave 0.5s var(--ease-default);
+        animation-delay: calc(var(--i) * 28ms);
+    }
+}
+
+.cell {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+@keyframes wave {
+    40% { transform: scale(0.74); }
+}
+
+@keyframes pop {
+    from { opacity: 0; transform: scale(0.3); }
+}
