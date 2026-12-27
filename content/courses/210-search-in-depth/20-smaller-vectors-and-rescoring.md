@@ -1,6 +1,6 @@
 ---
 title: Smaller vectors and rescoring
-minutes: 9
+minutes: 10
 keywords: embedding quantization quantisation int8 binary Hamming distance Matryoshka truncate dimensions rerank rescore memory
 ---
 
@@ -62,18 +62,31 @@ Binary search puts A first. Now take the best two and rescore them with the full
 
 B is clearly better. The signs of A match, but the sizes of its numbers do not. C was never loaded, and that is where the time is saved.
 
-The first step in NumPy:
+Now with 2,000 documents and 50 queries. The vectors are random numbers with a hidden topic, so that some documents really are close to each query:
 
-```python
+```python run
 import numpy as np
 
-query = np.array([0.9, -0.1, 0.2, -0.3])
-docs = np.array([[0.1, -0.7, 0.1, -0.7], [0.8, 0.1, 0.5, -0.3], [-0.6, 0.5, -0.4, 0.5]])
-different = (docs > 0) != (query > 0)
-print(different.sum(axis=1))  # [0 1 4]
+rng = np.random.default_rng(0)
+topics = rng.normal(size=(50, 256))
+docs = np.repeat(topics, 40, axis=0) + 1.5 * rng.normal(size=(2000, 256))
+queries = topics + 1.5 * rng.normal(size=(50, 256))
+
+exact = np.argsort(-(queries @ docs.T), axis=1)[:, :10]
+different = ((queries > 0)[:, None] != (docs > 0)[None]).sum(axis=2)
+by_bits = np.argsort(different, axis=1)      # the small vectors decide
+
+for shortlist in (10, 20, 40, 100):
+    kept = 0
+    for q in range(50):
+        candidates = by_bits[q, :shortlist]
+        best = candidates[np.argsort(-(docs[candidates] @ queries[q]))[:10]]
+        kept += len(set(best) & set(exact[q]))
+    print(f"shortlist {shortlist:>3}: {kept / 500:.0%} of the true top 10")
+print(f"{docs.nbytes // 2000} bytes per document, {256 // 8} as bits")
 ```
 
-This shows the idea. Real libraries pack 8 bits into each byte, which gives the small size and the speed.
+The first line is binary search without any help from rescoring. A longer shortlist brings the lost documents back, and you load only a few full vectors. Replace the 256 with 64 in all places: with fewer bits, the first step is rougher. (NumPy uses 8 bytes per number here. Real libraries start from 4, and pack 8 bits into each byte.)
 
 ## Common mistakes
 
