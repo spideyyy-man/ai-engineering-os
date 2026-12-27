@@ -77,7 +77,7 @@ def reduce(page, factor):
 reduce(page, 1), reduce(page, 2), reduce(page, 4)
 ```
 
-At half size you can still tell them apart. At a quarter, look for the gap on the left of the 3. No prompt can bring it back, because the model never receives the first picture.
+At half size you can still tell them apart. At a quarter, the bars and the gaps between them have averaged into one grey, and only a slightly darker edge separates the 8 from the 3. No prompt can bring the bars back, because the model never receives the first picture.
 
 | Your goal | What to send |
 |---|---|
