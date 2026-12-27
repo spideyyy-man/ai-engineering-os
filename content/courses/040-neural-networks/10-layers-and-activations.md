@@ -1,6 +1,6 @@
 ---
 title: Layers and activations
-minutes: 11
+minutes: 12
 keywords: dense layer linear layer ReLU GELU sigmoid hidden layer parameters XOR
 ---
 
@@ -14,17 +14,45 @@ A **dense layer** computes `y = activation(x @ W + b)`:
 - The vector `b` holds the **biases** and shifts each result up or down.
 - The **activation** bends the result.
 
-Take 2 inputs and 2 outputs, with `x = [1, 2]`, `W = [[1, -1], [1, -1]]` and `b = [0.5, 0]`:
+Here is a layer with 2 inputs and 2 outputs:
 
-- Output 1: 1 x 1 + 2 x 1 + 0.5 = 3.5.
-- Output 2: 1 x (-1) + 2 x (-1) + 0 = -3.
-- After the activation `max(0, x)`: `[3.5, 0]`.
+```python run
+import numpy as np
+
+x = np.array([1, 2])
+W = np.array([[1, -1],
+              [1, -1]])
+b = np.array([0.5, 0])
+
+before = x @ W + b
+after = np.maximum(0, before)   # the activation: nothing below 0
+
+before, after
+```
+
+Check the first output by hand: 1 x 1 + 2 x 1 + 0.5 = 3.5. The second one is -3, and the activation `max(0, x)` turns it into 0.
+
+**Try it:** set `x` to `[-1, -2]`. Now the first output is cut off and the second one gets through.
 
 Each column of `W` belongs to one output, also called a **unit** or neuron.
 
 ## Why the bend is needed
 
-Without an activation, stacking layers is pointless. `(x @ A) @ B` equals `x @ (A @ B)`, and `A @ B` is just another matrix. Ten linear layers in a row can do no more than one.
+Without an activation, stacking layers is pointless. Two linear layers are the same as one layer whose matrix is `A @ B`:
+
+```python run
+rng = np.random.default_rng(0)
+A, B = rng.normal(size=(2, 4)), rng.normal(size=(4, 3))
+x = rng.normal(size=(1, 2))
+
+two_layers = (x @ A) @ B
+one_layer = x @ (A @ B)
+with_a_bend = np.maximum(0, x @ A) @ B
+
+two_layers, one_layer, with_a_bend
+```
+
+The first two are equal for any numbers. Ten linear layers in a row can do no more than one. Only the third is something new.
 
 With a bend, two layers solve the switch problem. Let `a` and `b` be 0 or 1:
 
@@ -41,18 +69,16 @@ With a bend, two layers solve the switch problem. Let `a` and `b` be 0 or 1:
 
 Here is the same network in NumPy, for all four cases at once:
 
-```python
-import numpy as np
-
+```python run
 x = np.array([[0, 0], [1, 0], [0, 1], [1, 1]])
 W1, b1 = np.array([[1, 1], [1, 1]]), np.array([0, -1])
 W2 = np.array([[1], [-2]])
 
-hidden = np.maximum(0, x @ W1 + b1)   # shape (4, 2)
-print((hidden @ W2)[:, 0])            # [0 1 1 0]
+hidden = np.maximum(0, x @ W1 + b1)
+x, hidden, hidden @ W2
 ```
 
-We chose these weights by hand. Training finds such weights on its own.
+We chose these weights by hand. Training finds such weights on its own, and you will watch it do so in the next lesson.
 
 ```check
 You remove np.maximum from the network above and train it again from the start. Can it still learn the switch rule?
@@ -62,6 +88,18 @@ You remove np.maximum from the network above and train it again from the start. 
 - [ ] No, because without it the outputs would be negative
 > Two linear layers collapse into one, and no single linear layer can give 0, 1, 1, 0. More training does not help, because no setting of the weights works.
 ```
+
+Without `np.maximum`, our own weights give 2, 1, 1, 0. To see how close a single linear layer can get, let NumPy find its best weights, with a column of ones for the constant:
+
+```python run
+inputs = np.column_stack([x, np.ones(4)])
+target = np.array([0, 1, 1, 0])
+best = np.linalg.lstsq(inputs, target)[0]
+
+target, inputs @ best
+```
+
+It answers 0.5 every time. That is the smallest squared error it can reach, and it says nothing about the switches.
 
 ## Which activation?
 

@@ -1,10 +1,49 @@
 ---
 title: From a neuron to a training loop
-minutes: 14
+minutes: 12
 keywords: autograd MLP training loop zero grad learning rate step micrograd
 ---
 
 You have an engine that finds gradients. Gradients alone do not learn anything, though. This lesson adds the two missing parts: a network to train, and the loop that trains it. Both are short, and the loop has one bug that almost everyone writes once.
+
+First the engine, so that you can train on this page. It is the one from the last two lessons in a shorter form: each node stores its inputs together with the local derivative, so `backward` needs no rule for each operation.
+
+```python run
+class Value:
+    def __init__(self, data, inputs=()):
+        self.data, self.inputs, self.grad = data, inputs, 0.0
+
+    def __add__(self, other):
+        other = other if isinstance(other, Value) else Value(other)
+        return Value(self.data + other.data, [(self, 1), (other, 1)])
+
+    __radd__ = __add__
+
+    def __mul__(self, other):
+        return Value(self.data * other.data, [(self, other.data), (other, self.data)])
+
+    def relu(self):
+        return Value(max(0, self.data), [(self, self.data > 0)])
+
+    def in_order(self, seen):
+        if self not in seen:
+            seen.add(self)
+            for source, _ in self.inputs:
+                yield from source.in_order(seen)
+            yield self
+
+    def backward(self):
+        self.grad = 1.0
+        for node in reversed(list(self.in_order(set()))):
+            for source, slope in node.inputs:
+                source.grad += slope * node.grad
+
+x = Value(3)
+(x * x + x).backward()
+x.grad
+```
+
+It prints 7, the answer you worked out in the last lesson.
 
 ## Neuron, layer, network
 
@@ -12,30 +51,43 @@ You have an engine that finds gradients. Gradients alone do not learn anything, 
 - A **layer** is a list of neurons that see the same inputs.
 - A **multi-layer perceptron (MLP)** feeds each layer into the next.
 
-In code, a neuron is a few lines on top of the `Value` class:
+In code, that is a few lines on top of the `Value` class:
 
-```python
+```python run
+import random
+
 class Neuron:
-    def __init__(self, inputs):
+    def __init__(self, inputs, bend):
         self.w = [Value(random.uniform(-1, 1)) for _ in range(inputs)]
-        self.b = Value(0)
+        self.b = Value(0.0)
+        self.bend = bend
 
     def __call__(self, x):
         total = self.b
         for w, value in zip(self.w, x):
             total = total + w * value
-        return total.relu()
+        return total.relu() if self.bend else total
+
+random.seed(1)
+sizes = [3, 4, 4, 1]       # 3 inputs, two layers of 4, 1 output
+net = [[Neuron(n, bend=size > 1) for _ in range(size)]
+       for n, size in zip(sizes, sizes[1:])]
+parameters = [p for layer in net for neuron in layer
+              for p in neuron.w + [neuron.b]]
+len(parameters)
 ```
+
+The output neuron has no activation, so it can give any number.
 
 ## Counting parameters
 
-A network has 3 inputs, two layers of 4 neurons and 1 output. Each neuron has one weight per input, plus a bias:
+Where do the 41 parameters come from? Each neuron has one weight per input, plus a bias:
 
 - First layer: 4 x (3 + 1) = 16
 - Second layer: 4 x (4 + 1) = 20
 - Output: 1 x (4 + 1) = 5
 
-That is **41 parameters**.
+**Try it:** work out the number for `sizes = [3, 8, 8, 1]`, then check it in the block above. Press **Undo my changes** before you go on.
 
 ## The loop
 
@@ -46,27 +98,35 @@ Training repeats four steps:
 3. **Backward:** fill in the gradients, starting from the loss.
 4. **Update:** move each parameter a small step against its gradient.
 
-This program runs as it is, with Andrej Karpathy's small engine (`pip install micrograd`):
+Four examples are enough to watch it learn:
 
-```python
-from micrograd.nn import MLP
-
-net = MLP(3, [4, 4, 1])       # the 41 parameters from above
+```python run
 data = [([2.0, 3.0, -1.0], 1.0), ([3.0, -1.0, 0.5], -1.0),
         ([0.5, 1.0, 1.0], -1.0), ([1.0, 1.0, -1.0], 1.0)]
 
+def predict(x):
+    x = [Value(number) for number in x]
+    for layer in net:
+        x = [neuron(x) for neuron in layer]
+    return x[0]
+
 for step in range(100):
-    loss = sum((net(x) - y) ** 2 for x, y in data)
-    for p in net.parameters():
+    errors = [predict(x) + -y for x, y in data]     # 1. forward
+    loss = sum(error * error for error in errors)
+    for p in parameters:                            # 2. zero
         p.grad = 0.0
-    loss.backward()
-    for p in net.parameters():
+    loss.backward()                                 # 3. backward
+    for p in parameters:                            # 4. update
         p.data -= 0.01 * p.grad
     if step % 10 == 0:
-        print(step, loss.data)
+        print(f"step {step:2}  loss {loss.data:.4f}")
+
+print([round(predict(x).data, 2) for x, y in data])
 ```
 
-The weights start at random values, so your numbers will differ from run to run. The loss should fall in nearly every run.
+The last line shows the four predictions. They should come close to 1, -1, -1 and 1.
+
+**Try it:** press **Run** again. The network goes on learning from where it stopped. To start afresh, run the block with the neurons first. A different number in `random.seed` gives other starting weights and another curve.
 
 The minus sign in the update matters. The gradient points to where the loss **rises**, and we want it to fall.
 
@@ -85,7 +145,9 @@ Someone moves the "set every gradient to 0" step to the place between backward a
 
 Suppose the true gradient is 2 on each of three steps. With the reset, the steps use 2, 2 and 2, which is 6 in total. Without it, gradients pile up as 2, 4 and 6, which is 12. You take steps that are too large, and they keep growing.
 
-This bug is hard to see, because a simple problem may still train. In the lecture linked below, Karpathy makes this exact mistake on camera, gets a low loss anyway, and only then notices it.
+**Try it:** in the block above, replace `p.grad = 0.0` with `pass`. Run the block with the neurons, then the loop. The loss falls at first, then climbs and jumps around, and in the end all four predictions are the same.
+
+It is not always this clear, because a simple problem may still train. In the lecture linked below, Karpathy makes this exact mistake on camera, gets a low loss anyway, and only then notices it.
 
 > [!TIP]
 > When a loss looks strange, print one gradient for three steps. Values that grow in regular steps, such as 2, 4, 6, point to a missing reset.
@@ -95,6 +157,8 @@ This bug is hard to see, because a simple problem may still train. In the lectur
 - **Too small:** the loss falls, but slowly.
 - **Too large:** the step jumps past the low point, and the loss can shoot up.
 - **What to do:** start small, raise it until the loss becomes unstable, then go back a little.
+
+**Try it:** put the reset back and change 0.01 to 0.1. Run the neurons, then the loop. The loss sticks at exactly 4 and every prediction is 0. The first long steps pushed every unit of the second hidden layer below 0 for all four examples. ReLU then passes nothing on, and no gradient comes back to repair them.
 
 ```check
 The loss above is a sum over the examples. You go from 4 examples to 400 of the same kind and keep the learning rate. What is likely?

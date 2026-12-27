@@ -1,6 +1,6 @@
 ---
 title: Self-attention
-minutes: 15
+minutes: 12
 keywords: query key value QKV softmax causal mask multi-head scaled dot product attention
 ---
 
@@ -24,13 +24,28 @@ Three steps produce the new vector for a token:
 
 ## Worked example
 
-One query `[1, 0]` looks at two keys, `[1, 0]` and `[0, 1]`, so `d_k = 2`:
+One query `[1, 0]` looks at two keys, `[1, 0]` and `[0, 1]`. The values are `[10]` and `[0]`:
 
-- Scores: 1 and 0. Divided by `sqrt(2)`: 0.71 and 0.
-- Softmax gives weights of about 0.67 and 0.33.
-- If the values are `[10]` and `[0]`, the output is about 6.7.
+```python run
+import numpy as np
 
-The first token matches the query better, so it contributes twice as much.
+def softmax(x):
+    e = np.exp(x - x.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)
+
+query = np.array([1, 0])
+keys = np.array([[1, 0], [0, 1]])
+values = np.array([[10], [0]])
+
+scores = keys @ query / np.sqrt(2)   # d_k is 2
+weights = softmax(scores)
+
+scores, weights, weights @ values
+```
+
+The first token matches the query better, so it contributes about twice as much: 0.67 against 0.33. The output is about 6.7.
+
+**Try it:** a longer query is a stronger opinion. With `[5, 0]`, nearly all the weight goes to the first token. With `[0, 0]`, both get half.
 
 ```check
 In the example, the values change from [10] and [0] to [100] and [0]. The queries and keys stay the same. What happens to the weights?
@@ -45,29 +60,27 @@ In the example, the values change from [10] and [0] to [100] and [0]. The querie
 
 With one row per token, matrices do the work for the whole text:
 
-```python
-import numpy as np
-
-def softmax(x):
-    e = np.exp(x - x.max(axis=-1, keepdims=True))
-    return e / e.sum(axis=-1, keepdims=True)
-
+```python run
 rng = np.random.default_rng(0)
-x = rng.normal(size=(5, 16))                              # 5 tokens, 16 numbers each
-W_q, W_k, W_v = (rng.normal(size=(16, 8)) for _ in range(3))
+x = rng.normal(size=(5, 16))              # 5 tokens, 16 numbers each
+W_q, W_k, W_v = (rng.normal(0, 0.25, (16, 8)) for _ in range(3))
 
-Q, K, V = x @ W_q, x @ W_k, x @ W_v                       # each (5, 8)
-scores = Q @ K.T / np.sqrt(8)                             # (5, 5)
-scores += np.triu(np.full((5, 5), -np.inf), k=1)          # hide later tokens
-weights = softmax(scores)                                 # (5, 5), each row adds up to 1
-output = weights @ V                                      # (5, 8)
+Q, K, V = x @ W_q, x @ W_k, x @ W_v       # each (5, 8)
+scores = Q @ K.T / np.sqrt(8)             # (5, 5)
+scores += np.triu(np.full((5, 5), -np.inf), k=1)   # hide later tokens
+weights = softmax(scores)
+output = weights @ V                      # (5, 8)
+
+weights, output
 ```
 
-`weights[i, j]` says how much token `i` takes from token `j`. The line with `np.triu` is explained next.
+`weights[i, j]` says how much token `i` takes from token `j`, so each row adds up to 1. The matrices are random here. Training is what makes the weights useful. The line with `np.triu` is explained next.
 
 ## Two additions
 
 **The causal mask.** A model that writes text must learn to predict the next token without seeing it. So each token may look only at itself and at earlier tokens. We add minus infinity to the scores of later tokens, and softmax turns those into weights of exactly 0.
+
+In the picture above, that is the empty triangle at the top right. **Try it:** put a `#` in front of the line with `np.triu`. The triangle fills up, and every token now sees the future.
 
 **Multi-head attention.** One set of queries and keys can follow only one pattern. So the model runs several smaller attentions side by side, each with its own matrices, and joins the results. One head might connect "it" to a noun while another looks at the word just before.
 
@@ -86,7 +99,19 @@ self-attention
 
 ## Why divide by the square root?
 
-The dot product of two random vectors tends to grow with their length: with 512 numbers it is typically about 16 times larger than with 2. Large scores push softmax to almost 0 and 1, where its slope is nearly flat and training stalls. Dividing by `sqrt(d_k)` cancels this growth.
+The dot product of two random vectors tends to grow with their length:
+
+```python run
+for size in [2, 32, 512]:
+    a, b = rng.normal(size=(2, 1000, size))   # 1,000 pairs of vectors
+    dots = (a * b).sum(axis=1)
+    few = softmax(dots[:5])
+    print(f"length {size:3}: typical size {dots.std():5.1f}  weights {few.round(2)}")
+```
+
+With 512 numbers, the products are typically 16 times larger than with 2. Such scores push softmax to almost 0 and 1, where its slope is nearly flat and training stalls. Dividing by `sqrt(d_k)` cancels this growth.
+
+**Try it:** divide `dots` by `np.sqrt(size)` in the line that computes it. All three lengths now give scores of a similar size.
 
 ## What it costs
 

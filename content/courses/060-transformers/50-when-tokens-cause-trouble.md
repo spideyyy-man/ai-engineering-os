@@ -1,6 +1,6 @@
 ---
 title: When tokens cause trouble
-minutes: 12
+minutes: 11
 keywords: spelling count letters arithmetic glitch token trailing space JSON special tokens
 ---
 
@@ -33,6 +33,20 @@ The same tokenizer reads "12345 + 678", without commas. Which digits of 12345 en
 > From the left, the groups are 123 and 45. The other number is one group, 678, with hundreds, tens and ones. So the last groups of the two numbers do not cover the same places. Written as 12,345, the last group would be 345.
 ```
 
+This stand-in cuts digits like that tokenizer. Real ones differ for the rest of the text:
+
+```python run
+import re
+
+def cut(text):
+    return re.findall(r"\d{1,3}|\w+|[^\w\s]", text)
+
+for text in ["12345 + 678", "12,345 + 678", "1234567", "1,234,567"]:
+    print(f"{text:14}", cut(text))
+```
+
+**Try it:** add more numbers of different lengths. With commas, the last group always holds hundreds, tens and ones. Without them, that is true only when the number of digits can be divided by 3.
+
 ## What to do about it
 
 | Trouble | Fix |
@@ -45,7 +59,30 @@ The same tokenizer reads "12345 + 678", without commas. Which digits of 12345 en
 
 Asking for separate letters helps because separate letters are separate tokens. The model then has something to count.
 
-For structured data, the layout matters as much as the format. JSON with line breaks and indentation usually takes more tokens than the same JSON on one line. YAML can be shorter than indented JSON. Results depend on your data and tokenizer, so measure.
+In code, the problem does not exist, because Python does see the letters. This is what a model with a code tool would run:
+
+```python run
+word = "strawberry"
+print(list(word))
+print("r appears", word.count("r"), "times")
+```
+
+For structured data, the layout matters as much as the format. Here is the same data twice:
+
+```python run
+import json
+
+orders = [{"id": 812, "status": "shipped"}, {"id": 813, "status": "pending"}]
+
+indented = json.dumps(orders, indent=4)
+one_line = json.dumps(orders, separators=(",", ":"))
+
+print(indented)
+print(one_line)
+print(len(indented), "characters against", len(one_line))
+```
+
+A tokenizer can pack several spaces into one token, so the difference in tokens is smaller than in characters, but one line usually wins. YAML can be shorter than indented JSON. Results depend on your data and tokenizer, so measure with the real one.
 
 Special tokens mark things like the end of a document. If your code turns text typed by a user into the real special token, that user can send your model control signals.
 

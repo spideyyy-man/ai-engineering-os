@@ -1,6 +1,6 @@
 ---
 title: Probability and logarithms
-minutes: 13
+minutes: 11
 keywords: bayes theorem conditional probability log likelihood perplexity base rate
 ---
 
@@ -27,6 +27,25 @@ Of the 58.5 flagged messages, 9 are attacks: `9 / 58.5`, or about **15%**.
 
 This is **Bayes' theorem** done by counting. When something is rare, even a good test gives mostly false alarms, because the few errors on a very large group outnumber the hits in a small one.
 
+You can also let chance do the counting, with 100,000 random messages:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+n = 100_000
+attack = rng.random(n) < 0.01
+flagged = np.where(attack, rng.random(n) < 0.9, rng.random(n) < 0.05)
+
+print("attacks among the flagged:", attack[flagged].mean().round(3))
+
+# rows: attack, normal   columns: flagged, not flagged
+np.array([[(attack & flagged).sum(), (attack & ~flagged).sum()],
+          [(~attack & flagged).sum(), (~attack & ~flagged).sum()]])
+```
+
+`attack[flagged]` keeps only the flagged messages. That is what "given a flag" means: throw the rest away, then count.
+
 ```check
 The same filter now runs where 1 message in 10 is an attack. How likely is a flagged message to be an attack?
 - [ ] About 15%, because the filter has not changed
@@ -36,16 +55,20 @@ The same filter now runs where 1 message in 10 is an attack. How likely is a fla
 > Of 1,000 messages, 100 are attacks and 90 of those are flagged. Of the 900 normal ones, 45 are flagged. 90 / 135 is about 67%. The filter is the same, but the answer depends on how common attacks are.
 ```
 
+**Try it:** change `0.01` to `0.1` in the block above and compare. Then make attacks rarer until 99 of 100 flags are false. That happens at about 1 attack in 1,800 messages.
+
 ## Why logarithms
 
 The probability of a whole text is the product of the probabilities of its tokens. That product soon becomes too small for a computer to store:
 
-```python
+```python run
 import math
 
-print(0.1 ** 400)              # 0.0, the true value is lost
-print(400 * math.log(0.1))     # about -921, no problem
+for n in [10, 100, 300, 400]:
+    print(f"{n} tokens: {0.1 ** n:.0e}  log: {n * math.log(0.1):.1f}")
 ```
+
+At 400 tokens, the probability is stored as 0 and the true value is lost. The logarithm is an ordinary number.
 
 A **logarithm** turns products into sums: `log(a * b) = log(a) + log(b)`. So we add logarithms instead of multiplying probabilities. In AI, `log` nearly always means the **natural** logarithm, the reverse of `exp`: `exp(log(x)) = x`.
 
@@ -59,11 +82,19 @@ The logarithm of a probability is never above 0, so we put a minus sign in front
 
 A model gives the four tokens of a text the probabilities 0.5, 0.25, 0.5 and 0.1.
 
-1. The surprises are 0.69, 1.39, 0.69 and 2.30.
-2. Their average is about 1.27.
-3. `exp(1.27)` is about **3.6**.
+```python run
+p = np.array([0.5, 0.25, 0.5, 0.1])
+surprise = -np.log(p)
+
+print("average surprise:", surprise.mean().round(2))
+p, surprise
+```
+
+The average is about 1.27. To turn it back from a logarithm, apply `exp`: `exp(1.27)` is about **3.6**.
 
 That is the **perplexity**. On average, the model was as unsure as if it had to choose between 3.6 equally likely tokens. Lower is better.
+
+**Try it:** change the last probability to 0.001. One surprising token lifts the average to 2.42, although the other three have not changed.
 
 ```check
 A model has learned nothing: it gives each of its 50,000 tokens the same probability. What is its perplexity?

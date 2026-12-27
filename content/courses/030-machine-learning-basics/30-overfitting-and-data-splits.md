@@ -8,6 +8,33 @@ A student who memorises last year's exam answers gets full marks on last year's 
 
 You can only see it by testing on data the model has not learned from. That is what data splits are for.
 
+## See it happen
+
+Ten noisy points follow a wave. We fit three curves to them, from a straight line (degree 1) to a very flexible one (degree 9), and then test each on 200 new points:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(1)
+
+def points(size):
+    x = rng.uniform(0, 1, size)
+    return x, np.sin(6 * x) + rng.normal(0, 0.2, size)
+
+x, y = points(size=10)
+new_x, new_y = points(size=200)
+
+for degree in [1, 3, 9]:
+    curve = np.polynomial.Polynomial.fit(x, y, degree)
+    train = ((curve(x) - y) ** 2).mean()
+    new = ((curve(new_x) - new_y) ** 2).mean()
+    print(f"degree {degree}:  training loss {train:.3f}  new points {new:.3f}")
+```
+
+The most flexible curve passes through all ten training points, and it is by far the worst on new ones. The training loss alone would have picked it.
+
+**Try it:** give it more data. Change `size=10` to `size=200`. The same degree 9 now does as well as degree 3, because 200 points are too many to memorise.
+
 ## Three splits, three jobs
 
 | Split | Used for | How often |
@@ -18,7 +45,20 @@ You can only see it by testing on data the model has not learned from. That is w
 
 A common start is 80% / 10% / 10%. With millions of examples, a much smaller share is enough for validation and test. With a few hundred, use **cross-validation**: split the data into, say, five parts, train five times, and use a different part for validation each time.
 
-Why not use the test set to choose? Suppose you try 50 settings and keep the one with the best test score. That one is partly good and partly lucky. The luck will not repeat, so the score is too high.
+Why not use the test set to choose? Here 50 "models" only toss a coin, so each is right half of the time. We keep the one with the best test score:
+
+```python run
+answers = rng.integers(0, 2, size=100)
+guesses = rng.integers(0, 2, size=(50, 100))   # 50 models, 100 answers each
+
+scores = (guesses == answers).mean(axis=1)
+print("best test score:", scores.max())
+scores.reshape(5, 10)
+```
+
+The winner looks clearly better than 50%, and it is pure luck. On new data it would be back at about 50%. When you choose between real models, part of the best score is luck in the same way, so it is too high.
+
+**Try it:** use 10,000 answers instead of 100, in both places. A larger test set leaves less room for luck.
 
 ## Reading the curves
 
@@ -30,7 +70,19 @@ Watch the loss on both the training and the validation set:
 | falls | falls | still learning | keep going |
 | low | rises | **overfitting** | more data, regularisation, stop earlier |
 
-**Regularisation** is any method that makes memorising harder. Weight decay keeps the weights small. Dropout switches off random units during training. **Early stopping** means keeping the weights from the moment when the validation loss was lowest.
+**Regularisation** is any method that makes memorising harder. Weight decay keeps the weights small. Dropout switches off random units during training, so the network cannot rely on any single one. **Early stopping** means keeping the weights from the moment when the validation loss was lowest.
+
+This is dropout with a rate of 0.5 on 3 examples with 8 units each:
+
+```python run
+rate = 0.5
+units = rng.uniform(1, 2, (3, 8)).round(1)
+keep = rng.random(units.shape) >= rate
+
+units, units * keep / (1 - rate)
+```
+
+Every run switches off different units. The rest are doubled, so that the average stays about the same. When training is over, dropout is switched off and all units work.
 
 ```check
 Training accuracy is 71% and validation accuracy is 70%. People do this task with 95% accuracy. What should you try first?

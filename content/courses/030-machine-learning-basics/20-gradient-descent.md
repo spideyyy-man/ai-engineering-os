@@ -1,6 +1,6 @@
 ---
 title: Gradient descent
-minutes: 11
+minutes: 10
 keywords: learning rate mini-batch SGD Adam AdamW optimizer epoch convergence
 ---
 
@@ -20,17 +20,20 @@ The **learning rate** sets how far each step goes. It is usually the first setti
 
 ## Worked example
 
-Minimise `loss = (w - 3) ** 2`. Its gradient is `2 * (w - 3)`, and the lowest point is at `w = 3`. Start at `w = 0` with a learning rate of 0.1:
+Minimise `loss = (w - 3) ** 2`. Its gradient is `2 * (w - 3)`, and the lowest point is at `w = 3`. Start at `w = 0` with a learning rate of 0.1. The first gradient is `2 * (0 - 3) = -6`, so `w` becomes `0 - 0.1 * -6 = 0.6`. Python can do the rest:
 
-| Step | `w` before | Gradient | `w` after |
-|---|---|---|---|
-| 1 | 0 | -6 | 0.6 |
-| 2 | 0.6 | -4.8 | 1.08 |
-| 3 | 1.08 | -3.84 | 1.464 |
+```python run
+learning_rate = 0.1
+w = 0.0
+for step in range(1, 11):
+    gradient = 2 * (w - 3)
+    w = w - learning_rate * gradient
+    print(f"step {step:2}  gradient {gradient:6.2f}  w {w:.3f}")
+```
 
 Each step covers a fifth of the remaining distance to 3. The steps get shorter on their own, because the slope gets flatter near the bottom.
 
-Now change only the learning rate. After ten steps from `w = 0`:
+**Try it:** change only the learning rate, and compare with this table:
 
 | Learning rate | `w` after 10 steps | What happens |
 |---|---|---|
@@ -58,6 +61,35 @@ Working out the gradient on all the data for each step is slow. In practice we e
 
 One pass over all the data is called an **epoch**. With 10,000 examples and a batch size of 100, an epoch has 100 steps.
 
+Here a line learns from 200 noisy points of `y = 2 * x + 1`, with 20 of them in each step:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+x = rng.uniform(-1, 1, size=200)
+noise = rng.normal(0, 0.3, size=200)
+y = 2 * x + 1 + noise
+
+batch = 20
+w, b, losses = 0.0, 0.0, []
+for epoch in range(5):
+    order = rng.permutation(200)          # a new order each time
+    for start in range(0, 200, batch):
+        pick = order[start : start + batch]
+        error = w * x[pick] + b - y[pick]
+        losses.append((error ** 2).mean())
+        w -= 0.1 * (2 * error * x[pick]).mean()
+        b -= 0.1 * (2 * error).mean()
+    print(f"epoch {epoch + 1}: w {w:.3g}  b {b:.3g}  loss {losses[-1]:.3g}")
+
+np.array(losses).reshape(5, -1)           # one row per epoch
+```
+
+The cells show the loss of every batch. It falls quickly in the first row, then stays low but uneven, because each batch holds different points.
+
+**Try it:** set `batch` to 200, all the data at once. There is only one step per epoch now, and after 5 epochs the line is still far off.
+
 ## What people use in practice
 
 Most neural networks are trained with **Adam** or its variant AdamW. They keep a running average of past gradients, which smooths out the noise, and adapt the step size for each weight. The idea is still the same: step against the gradient. You still choose a learning rate.
@@ -80,7 +112,7 @@ You train with mini-batches. The loss of batch 501 is higher than that of batch 
 ## Common mistakes
 
 - **Changing the batch size and nothing else.** A larger batch gives a less noisy gradient and fewer steps per epoch, so the best learning rate usually changes too.
-- **Feeding inputs of very different sizes.** If one column is around 0.01 and another around 100,000, no single learning rate suits both. Scale the inputs first.
+- **Feeding inputs of very different sizes.** If one column is around 0.01 and another around 100,000, no single learning rate suits both. Write `rng.uniform(-10, 10, size=200)` in the block above, and the learning rate that worked before now makes the loss explode. Scale the inputs first.
 - **Expecting the best possible weights.** Networks have many low points. In practice, a good one is enough.
 
 # Objectives

@@ -1,6 +1,6 @@
 ---
 title: Setting up Python
-minutes: 12
+minutes: 13
 keywords: install uv pip venv virtual environment requirements.txt lockfile notebook jupyter API key .env dependencies
 ---
 
@@ -65,6 +65,18 @@ You run "pip install pandas" and it reports success. Your script then stops with
 > A computer often has several Pythons, and the pip you called may belong to another one. With "python -m pip install" you install into the Python you name. With uv, "uv add" and "uv run" always use the same project.
 ```
 
+When you doubt which Python you are in, ask it. This is the one in your browser:
+
+```python run
+import sys
+import numpy
+
+print("Python", sys.version.split()[0])
+print("NumPy ", numpy.__version__)
+```
+
+On your own computer, add `print(sys.executable)`. It shows the path of the Python that runs your script, so you can see whether it belongs to your project.
+
 ## Pin your versions
 
 AI libraries change fast. Code that works with today's version may fail with next month's. To **pin** a version means to write down the exact one: `numpy==2.3.0`.
@@ -99,6 +111,20 @@ Cell 1 is x = 1. Cell 2 is x = x + 1. You run cell 1 once and cell 2 three times
 > Each run of cell 2 changes the x in your memory. Your colleague starts fresh and runs it once. Before you trust or share a notebook, restart it and run all cells in order.
 ```
 
+This page works like a notebook, so you can cause the problem yourself. Run the first block once and the second one three times:
+
+```python run
+x = 1
+x
+```
+
+```python run
+x = x + 1
+x
+```
+
+You see 2, then 3, then 4, and the code has not changed. Run the first block again and the count starts afresh. Restarting a notebook does the same for all variables at once.
+
 ## Keep API keys out of your code
 
 An **API key** is a password for a paid service. Anyone who has it can spend your money. If it is written in your code, it goes wherever the code goes: to GitHub, to a colleague, into a screenshot.
@@ -111,13 +137,18 @@ MY_API_KEY=your-key-here
 
 Read it from the **environment variables**, which are settings that a program receives from outside:
 
-```python
+```python run
 import os
 
-key = os.environ["MY_API_KEY"]   # stops with a KeyError if it is missing
+os.environ["MY_API_KEY"] = "not-a-real-key"   # stands in for the .env file
+
+key = os.environ["MY_API_KEY"]
+print("Key found,", len(key), "characters")
 ```
 
-Run the script with `uv run --env-file .env call.py`. Then add a line with `.env` to the file `.gitignore`, so that Git leaves it out. `uv init` creates a `.gitignore`, but `.env` is not in it.
+In a real script you leave out the line that sets the key, because it comes from outside. Run the script with `uv run --env-file .env call.py`. Then add a line with `.env` to the file `.gitignore`, so that Git leaves it out. `uv init` creates a `.gitignore`, but `.env` is not in it.
+
+**Try it:** read `"MY_API_KEI"` instead, with a typo. The program stops with a `KeyError` at once. That is better than sending an empty key and searching for the reason later.
 
 > [!WARNING]
 > If a key was ever pushed to a public place, deleting it from the file does not help: the old version is still in the history. Cancel the key at the provider first and create a new one.
