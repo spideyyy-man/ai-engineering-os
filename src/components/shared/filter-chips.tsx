@@ -16,10 +16,10 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
                     aria-pressed={option === value}
                     onClick={() => onChange(option)}
                     className={cn(
-                        "min-h-11 cursor-pointer rounded-[var(--radius-full)] border px-3.5 text-sm transition-colors sm:min-h-8 sm:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "min-h-11 cursor-pointer rounded-[var(--radius-sm)] border px-3.5 text-sm transition-colors sm:min-h-8 sm:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         option === value
-                            ? "border-accent bg-accent/10 font-medium text-accent"
-                            : "border-border text-foreground-muted hover:border-border-hover hover:bg-surface-hover"
+                            ? "border-accent bg-accent-muted font-medium text-accent"
+                            : "border-border bg-surface text-foreground-muted hover:border-border-hover hover:text-foreground"
                     )}
                 >
                     {option}
