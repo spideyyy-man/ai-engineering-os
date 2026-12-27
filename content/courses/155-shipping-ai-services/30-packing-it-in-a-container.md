@@ -1,6 +1,6 @@
 ---
 title: Packing it in a container
-minutes: 13
+minutes: 14
 keywords: Docker Dockerfile image layer cache uv multi-stage non-root secrets health check HEALTHCHECK dockerignore registry
 ---
 
@@ -103,7 +103,30 @@ COPY .env .
 RUN rm .env
 ```
 
-The second line hides the file in a new layer. The layer with the file is still in the image. `ENV API_KEY=...` and build arguments leave traces as well, which `docker history` can show. Pass secrets when the container **starts**. If the build itself needs one, for a private package for example, use `RUN --mount=type=secret`, which leaves nothing in a layer.
+The second line hides the file in a new layer. The layer with the file is still in the image. A small model of an image makes this visible, with a made-up key. Each layer is a dict of files, and `None` marks a deleted one:
+
+```python run
+layers = [
+    {"/usr/bin/python": "Python 3.14"},            # FROM python
+    {"/srv/.env": "MODEL_API_KEY=made-up-123"},    # COPY .env .
+    {"/srv/.env": None},                           # RUN rm .env
+    {"/srv/app/main.py": "app = FastAPI()"},       # COPY app/ app/
+]
+
+def what_the_container_sees(layers):
+    files = {}
+    for layer in layers:       # a later layer covers the earlier ones
+        files |= layer
+    return {path: text for path, text in files.items() if text is not None}
+
+print("in the container:", list(what_the_container_sees(layers)))
+for number, layer in enumerate(layers):
+    for path, text in layer.items():
+        if text and "KEY" in text:
+            print(f"in layer {number}: {path} holds {text}")
+```
+
+The program inside sees no `.env`, and anyone who downloads the image can read it. Delete the second and third layer from the list: only a file that was never copied is really absent. `ENV API_KEY=...` and build arguments leave traces as well, which `docker history` can show. Pass secrets when the container **starts**. If the build itself needs one, for a private package for example, use `RUN --mount=type=secret`, which leaves nothing in a layer.
 
 ```check
 You find an API key in an image that you pushed to a registry last week. You remove it from the Dockerfile and push a new image. What else has to happen?

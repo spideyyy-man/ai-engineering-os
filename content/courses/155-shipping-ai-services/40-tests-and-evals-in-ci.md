@@ -1,6 +1,6 @@
 ---
 title: Tests and evals in CI
-minutes: 14
+minutes: 15
 keywords: continuous integration CI/CD GitHub Actions pytest fake model mock eval gate threshold noise binomial prompt versioning model ID
 ---
 
@@ -35,23 +35,18 @@ from app.release import RELEASE_ID
 app = FastAPI()
 TIMEOUT = 20.0
 
-
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
-
 
 class AskResponse(BaseModel):
     answer: str
     release: str
 
-
 async def call_model(question: str) -> str:
     raise NotImplementedError("Put your provider's call here.")
 
-
 def get_model() -> Callable[[str], Awaitable[str]]:
     return call_model
-
 
 @app.post("/ask")
 async def ask(body: AskRequest, call: Annotated[Callable, Depends(get_model)]) -> AskResponse:
@@ -75,14 +70,12 @@ from app import main
 
 client = TestClient(main.app)
 
-
 @pytest.fixture
 def use_model():
     def use(fake):
         main.app.dependency_overrides[main.get_model] = lambda: fake
     yield use
     main.app.dependency_overrides.clear()
-
 
 def test_returns_the_answer_and_the_release(use_model):
     async def fake(question):
@@ -93,14 +86,12 @@ def test_returns_the_answer_and_the_release(use_model):
     assert response.status_code == 200
     assert response.json() == {"answer": "echo: hi", "release": main.RELEASE_ID}
 
-
 def test_an_empty_question_never_reaches_the_model(use_model):
     async def fake(question):
         pytest.fail("the model was called")
 
     use_model(fake)
     assert client.post("/ask", json={"question": ""}).status_code == 422
-
 
 def test_a_slow_model_gives_504(use_model, monkeypatch):
     async def fake(question):
@@ -153,20 +144,35 @@ Choose a model ID that stands for a fixed version, if your provider has one. A n
 
 ## A gate that knows about noise
 
-An **eval gate** blocks a change when the score is too low. The obvious rule is "main passes 90%, so require 90%". Try it on a change that alters nothing. With 100 cases, an unchanged system that passes 90% on average scores **below 90 in 42% of runs**, by chance alone. People learn to click "run again", and then the gate protects nothing.
+An **eval gate** blocks a change when the score is too low. The obvious rule is "main passes 90%, so require 90%". Try it on a change that alters nothing. Here the new version is exactly as good as main:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+
+def blocked(true_rate, cases, needed):
+    """Share of 100,000 CI runs in which fewer cases pass than needed."""
+    return (rng.binomial(cases, true_rate, size=100_000) < needed).mean()
+
+print(f"nothing changed, 90 needed: {blocked(0.90, 100, 90):.0%} blocked")
+```
+
+An unchanged system scores **below 90 in 42% of runs**, by chance alone. People learn to click "run again", and then the gate protects nothing.
 
 So ask a better question: **would a system as good as main score this low by luck?** Block only if the chance is below 5%. For independent cases, the chance of at most `k` passes comes from the binomial distribution:
 
-```python
+```python run
 from math import comb
 
-
 def chance_of_at_most(k, total, rate):
-    return sum(comb(total, i) * rate**i * (1 - rate) ** (total - i) for i in range(k + 1))
+    return sum(comb(total, i) * rate**i * (1 - rate) ** (total - i)
+               for i in range(k + 1))
 
-
-print(round(chance_of_at_most(84, 100, 0.9), 3))  # 0.04, below 5%: block
-print(round(chance_of_at_most(85, 100, 0.9), 3))  # 0.073: could well be luck
+for k in range(82, 91):
+    chance = chance_of_at_most(k, 100, 0.90)
+    verdict = "block" if chance < 0.05 else "let through"
+    print(f"{k} passes or fewer: {chance:6.1%} {verdict}")
 ```
 
 So with 100 cases, 85 passes is the lowest score that gets through. The size of the set decides how much the gate can see:
@@ -177,6 +183,8 @@ So with 100 cases, 85 passes is the lowest score that gets through. The size of 
 | 50 | 41 (82%) | in 56% of runs |
 | 100 | 85 (85%) | in 87% of runs |
 | 400 | 350 (87.5%) | in more than 99% of runs |
+
+Check a row yourself: end the last block with `blocked(0.80, 20, 16)`. Then try a smaller drop, to 0.87. With 20 cases the gate catches it in about 11% of runs, and even 400 cases (`blocked(0.87, 400, 350)`) catch it only in 58%.
 
 A gate with 20 cases misses most drops of this size. It can only stop disasters. That is still worth having, as long as you know it.
 
