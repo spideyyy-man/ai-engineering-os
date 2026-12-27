@@ -115,7 +115,8 @@ export function Caption({ children: text, quiet = false }: { children: string; q
     }, [text, quiet]);
     return (
         <div className="border-t border-border pt-3 text-base leading-relaxed text-foreground">
-            <p>{text}</p>
+            {/* Room for the longer sentences, so the lesson below does not move while it plays. */}
+            <p className="min-h-[6.5rem] sm:min-h-[3.25rem]">{text}</p>
             <p role="status" className="sr-only">{spoken.changed && spoken.text}</p>
         </div>
     );

@@ -33,11 +33,11 @@ export default function Overfitting() {
     const best = fits.reduce((top, fit, i) => (fit.validation < fits[top].validation ? i : top), 0);
     const path = `M${Array.from({ length: 121 }, (_, i) => -1 + i / 60).map((v) => `${x(v).toFixed(1)} ${Math.max(-400, Math.min(600, y(now.curve(v)))).toFixed(1)}`).join("L")}`;
 
-    const errors = `The error is ${format(now.train)} on the training points and ${format(now.validation)} on new ones.`;
+    const errors = `Degree ${degree}: the error is ${format(now.train)} on the training points and ${format(now.validation)} on new ones.`;
     const caption =
         degree < 3 ? `${errors} Both are high: the curve is too stiff for the pattern. That is underfitting.`
             : now.validation > 1.25 * fits[best].validation ? `${errors} The curve bends to hit its own points, noise included, and misses the new ones. That is overfitting.`
-                : count === 60 && degree > 6 ? `${errors} With 60 points there is not enough freedom to follow the noise, so even degree ${degree} does well.`
+                : count === 60 && degree > 6 ? `${errors} With 60 points there is not enough freedom to follow the noise, so even this degree does well.`
                     : `${errors} The curve follows the pattern and not the noise. ${degree === best ? "No other degree does better on new points." : ""}`.trim();
 
     return (
@@ -49,7 +49,7 @@ export default function Overfitting() {
             </Controls>
             <PlayerControls player={player} />
             <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                <svg viewBox="0 0 320 200" className="w-full" role="img" aria-label={`A curve of degree ${degree} through ${count} training points. ${errors}`}>
+                <svg viewBox="0 0 320 200" className="w-full" role="img" aria-label={`A curve through ${count} training points. ${errors}`}>
                     <clipPath id={clip}><rect width="320" height="200" rx="10" /></clipPath>
                     <rect width="320" height="200" rx="10" className="fill-foreground/5" />
                     <g clipPath={`url(#${clip})`}>

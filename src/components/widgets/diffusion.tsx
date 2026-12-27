@@ -77,7 +77,7 @@ export default function Diffusion() {
             </PlayerControls>
             <div className="grid max-w-xl grid-cols-2 gap-4 sm:gap-6">
                 <Picture title={adding ? "Noisy picture" : "The picture so far"} values={x} label={`${SIDE} by ${SIDE} pixels, ${percent(1 - keep)} noise`} />
-                <Picture title={adding ? "The noise" : "Best guess of the result"} values={frame ? frame.guess : noise} label={adding ? "The noise that was added" : "The average of the pictures that fit the noise"} />
+                <Picture title={adding ? "The noise" : "Best guess"} values={frame ? frame.guess : noise} label={adding ? "The noise that was added" : "The average of the pictures that fit the noise"} />
             </div>
             <Range label={adding ? "Noise level" : "Step"} min={0} max={last} value={at} show={(v) => (adding ? percent(v / NOISING) : `${v} of ${last}`)} onChange={setAt} />
             <p className="text-xs text-foreground-muted">In this small world only four pictures exist, so the best guess can be calculated exactly. A real network learns it from millions of pictures.</p>

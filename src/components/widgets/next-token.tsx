@@ -64,7 +64,7 @@ export default function NextToken() {
                 ))}
                 {drawn && <span className="flex h-9 min-w-12 items-center justify-center rounded-[var(--radius-xs)] border-2 border-dashed border-foreground-subtle px-2.5 font-mono text-foreground">{options[chosen].word}</span>}
             </p>
-            <div className={cn("transition-opacity", done && "opacity-40")}>
+            <div className={cn("transition-opacity", done && "opacity-60")}>
                 <p className="mb-6 text-foreground-muted">What can follow “{ended ? words[words.length - 2] : last}”</p>
                 <div className="relative">
                     {/* The random number, on the scale from 0 to 1. */}
@@ -75,7 +75,7 @@ export default function NextToken() {
                     )}
                     <div aria-hidden className="flex h-12 gap-0.5 overflow-hidden">
                         {options.map(({ word }, i) => (
-                            <div key={word} className="min-w-0 basis-0 transition-[flex-grow] duration-300" style={{ flexGrow: shares[i] }}>
+                            <div key={word} className="min-w-0 basis-0 transition-[flex-grow] duration-300" style={{ flexGrow: +shares[i].toFixed(4) }}>
                                 <Cell t={drawn ? (i === chosen ? 1 : 0) : shares[i]} className="h-12 overflow-hidden text-xs">{shares[i] > 0.13 && word}</Cell>
                             </div>
                         ))}

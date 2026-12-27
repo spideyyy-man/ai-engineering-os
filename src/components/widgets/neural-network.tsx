@@ -74,7 +74,7 @@ export default function NeuralNetwork() {
                         : `Step ${format(steps)}: ${right} of ${points.length} points are on the right side. The loss is ${format(loss)}.`;
 
     const toX = (step: number) => (step / Math.max(until / AT_ONCE, 1)) * 320;
-    const toY = (value: number) => 52 - Math.min(1, value) * 48;
+    const toY = (value: number) => +(52 - Math.min(1, value) * 48).toFixed(1);
 
     return (
         <>

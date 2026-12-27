@@ -34,7 +34,7 @@ function Grid({ name, shape, own, value, picked, onPick }: {
                         <Cell
                             key={`${i}-${copy}`}
                             t={number / 50}
-                            className={cn("h-8 w-8 text-xs sm:h-9 sm:w-9 sm:text-sm", copy && "animate-pop border-2 border-dashed border-foreground-subtle", row === picked[0] && column === picked[1] && "ring-2 ring-foreground")}
+                            className={cn("text-xs sm:h-9 sm:w-9 sm:text-sm", onPick ? "h-11 w-11" : "h-8 w-8", copy && "animate-pop border-2 border-dashed border-foreground-subtle", row === picked[0] && column === picked[1] && "ring-2 ring-foreground")}
                         >
                             {number}
                         </Cell>
