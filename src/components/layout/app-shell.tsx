@@ -1,5 +1,7 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useScrollOnNavigation } from "@/hooks/use-scroll-on-navigation";
 import { CommandPalette } from "./command-palette";
@@ -10,6 +12,17 @@ import { Topbar } from "./topbar";
 /** The frame around every page: sidebar (a drawer on small screens), top bar and search. Only `main` scrolls. */
 export function AppShell({ children }: { children: React.ReactNode }) {
     const main = useScrollOnNavigation();
+    const page = useRef<HTMLDivElement>(null);
+    const pathname = usePathname();
+    const shown = useRef(pathname);
+
+    /* A new page settles into place. It can be read from the first frame. */
+    useLayoutEffect(() => {
+        if (shown.current === pathname) return;
+        shown.current = pathname;
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        page.current!.animate([{ opacity: 0.6, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
+    }, [pathname]);
 
     return (
         <TooltipProvider>
@@ -25,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="flex min-w-0 flex-1 flex-col">
                     <Topbar />
                     <main ref={main} id="content" tabIndex={-1} className="relative flex-1 overflow-y-auto outline-none">
-                        <div className="mx-auto w-full max-w-7xl px-4 py-6 lg:px-8 lg:py-8">{children}</div>
+                        <div ref={page} className="mx-auto w-full max-w-7xl px-4 py-6 lg:px-8 lg:py-8">{children}</div>
                     </main>
                 </div>
                 <CommandPalette />
