@@ -1,6 +1,6 @@
 ---
 title: Tokenization
-minutes: 10
+minutes: 11
 keywords: tokenizer token BPE byte-pair encoding vocabulary
 ---
 
@@ -30,6 +30,30 @@ Train it on `low low lower`, one letter at a time:
 
 After two merges, "low" is a single token and "lower" takes three. More training text would teach it `er` as well.
 
+The same in Python. Pieces are separated by spaces, and `_` stands for a space in the text:
+
+```python run
+import re
+from collections import Counter
+from itertools import pairwise
+
+def glue(pieces, a, b):
+    pair = re.escape(f"{a} {b}")     # only whole pieces, not parts of them
+    return re.sub(rf"(?<!\S){pair}(?!\S)", lambda match: a + b, pieces)
+
+text = "low low lower"
+pieces = " ".join(text.replace(" ", "_"))
+merges = []
+for step in range(2):
+    counts = Counter(pairwise(pieces.split()))
+    (a, b), times = counts.most_common(1)[0]
+    pieces = glue(pieces, a, b)
+    merges.append((a, b))
+    print(f"{times} times {a} + {b}:  {pieces}")
+```
+
+**Try it:** allow 6 merges with `range(6)`. The later ones glue whole phrases of this tiny text together, which would not help with any other text. Then train on a few sentences of your own.
+
 ```widget
 tokenizer-merges
 ```
@@ -43,6 +67,18 @@ You use the tokenizer from the example, with its two merges, on the word "slowly
 - [x] s, low, l, y, because the learned merges apply inside new words
 - [ ] An error, because s and y are not in the vocabulary
 > The merges turn l o into lo, and lo w into low, wherever they appear. The rest stays as single characters. A real tokenizer starts from all 256 bytes, so no text can be outside its vocabulary.
+```
+
+Check your answer, then try other words:
+
+```python run
+def tokenize(word):
+    pieces = " ".join(word)
+    for a, b in merges:
+        pieces = glue(pieces, a, b)
+    return pieces.split()
+
+tokenize("slowly")
 ```
 
 Try it with real text in the [Tokenizer playground](/playground/tokenizer).
@@ -61,6 +97,15 @@ Your app sends 300-word English messages. You launch it in Thai and find that me
 - [ ] Thai has more letters in its alphabet than English
 > The merges are learned from the training text. If that text contained little Thai, few Thai pieces were merged, so the same content needs more tokens. How large the effect is depends on the tokenizer, so measure it before you set a price.
 ```
+
+Thai also starts from further behind. A tokenizer that works on bytes begins with one piece per byte, and Thai letters take three bytes each:
+
+```python run
+for text in ["Good morning", "Guten Morgen", "สวัสดีตอนเช้า", "おはよう"]:
+    print(f"{len(text):3} characters, {len(text.encode()):3} bytes  {text}")
+```
+
+Without any merges, the Thai greeting is about three times as long as the English one.
 
 ## Common mistakes
 
