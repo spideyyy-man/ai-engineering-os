@@ -89,7 +89,7 @@ export function AskTheCourse() {
     };
 
     return (
-        <div className="mx-auto max-w-3xl space-y-6">
+        <div className="max-w-4xl space-y-6">
             <PageHeader title="Ask the course" description="Searches the lessons, papers and interview answers, and shows the passage that fits best. It is a search, not an AI model: it cannot chat, or answer beyond what is written here." />
 
             <form
@@ -105,20 +105,20 @@ export function AskTheCourse() {
                     value={draft}
                     onFocus={() => void loadTutor().catch(() => {})}
                     onChange={(e) => setDraft(e.target.value)}
-                    className="h-11 text-base"
+                    className="h-12 bg-surface text-base"
                 />
-                <Button type="submit" className="h-11" disabled={!draft.trim()}>Ask</Button>
+                <Button type="submit" size="xl" disabled={!draft.trim()}>Ask</Button>
             </form>
 
             {turns.length === 0 && (
                 <div className="grid gap-6 sm:grid-cols-2">
                     {STARTERS.map(({ heading, questions }) => (
                         <section key={heading} aria-label={heading}>
-                            <h2 className="border-b border-border pb-2 text-base font-semibold text-foreground">{heading}</h2>
-                            <ul className="divide-y divide-border">
+                            <h2 className="text-xl font-bold text-foreground">{heading}</h2>
+                            <ul className="mt-3 space-y-2">
                                 {questions.map((q) => (
                                     <li key={q}>
-                                        <button type="button" onClick={() => ask(q)} className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 text-left text-base text-foreground hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                        <button type="button" onClick={() => ask(q)} className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 text-left text-base text-foreground transition-colors hover:border-border-hover hover:text-accent">
                                             {q} <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-foreground-muted" />
                                         </button>
                                     </li>
@@ -132,7 +132,7 @@ export function AskTheCourse() {
             <div aria-live="polite" aria-label="Answers" role="region" className="divide-y divide-border">
                 {turns.map((turn, i) => ({ ...turn, i })).reverse().map(({ question, reply, failed, i }) => (
                     <section key={i} className="space-y-4 py-6 first:pt-2">
-                        <h2 ref={i === turns.length - 1 ? lastRef : undefined} className="scroll-mt-24 break-words text-xl font-semibold text-foreground">{question}</h2>
+                        <h2 ref={i === turns.length - 1 ? lastRef : undefined} className="scroll-mt-24 break-words text-2xl font-bold tracking-tight text-foreground">{question}</h2>
                         {reply ? <Reply reply={reply} /> : <p className="text-sm text-foreground-muted">{failed ? "The course text could not be loaded. Check your connection and ask again." : "Searching…"}</p>}
                     </section>
                 ))}

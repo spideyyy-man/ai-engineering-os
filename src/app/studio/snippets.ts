@@ -13,6 +13,12 @@ What happens if …?
 |---|---|---|
 | First | … | … |
 | Second | … | … |`,
+    "Live code": `\`\`\`python run
+import numpy as np
+
+a = np.arange(6).reshape(2, 3)
+a, a * 10
+\`\`\``,
     "Code block": `\`\`\`python
 print("A short example that runs")
 \`\`\``,
