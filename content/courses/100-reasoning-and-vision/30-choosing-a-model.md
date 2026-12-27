@@ -1,6 +1,6 @@
 ---
 title: Choosing a model
-minutes: 8
+minutes: 11
 keywords: model selection compare benchmark leaderboard cost routing
 ---
 
@@ -43,7 +43,23 @@ At which cost of an error are the two models equally good?
 
 ## How sure is your comparison?
 
-With 100 examples and a true quality of 80%, the measured score easily lands anywhere between about 72% and 88%. A small gap between two models may be luck. With 1,000 examples the range shrinks to roughly 78% to 82%.
+Two models are equally good: both are right in 80% of all cases. You test each on 100 examples. How often does one look at least 3 points better?
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+quality, examples = 0.80, 100
+
+# 10,000 teams run the same comparison
+a, b = rng.binomial(examples, quality, size=(2, 10_000)) / examples
+
+low, high = np.percentile(a, [2.5, 97.5])
+print(f"19 of 20 teams measure A between {low:.0%} and {high:.0%}")
+print(f"a gap of 3 points or more: {(abs(a - b) > 0.0299).mean():.0%} of teams")
+```
+
+About two in three teams see such a gap, although there is no difference to find. Set `examples` to 1000: the range shrinks to about 78% to 82%, and one team in ten is still misled.
 
 To get more from few examples, run both models on the **same** ones and look at the cases where only one of them is right.
 
@@ -58,13 +74,22 @@ On the same 100 examples, model A scores 84% and model B 81%. A costs five times
 
 ## Using two models
 
-You can also **route**: the small model answers first, and only failures caught by a check go to the large one. In the example above, suppose the check catches every mistake:
+You can also **route**: the small model answers first, and only failures caught by a check go to the large one. Take the prices from the first example, and change how many mistakes the check catches:
 
-- All calls go to the small model: 0.002.
-- 20% also go to the large one: 0.20 x 0.020 = 0.004.
-- If the large model solves 95% of those, 1% of all answers are still wrong: 0.01 x 0.50 = 0.005.
+```python run
+small, large, error = 0.002, 0.020, 0.50   # dollars
+wrong = 0.20                               # the small model's mistakes
 
-Together that is **0.011**, a quarter of the large model alone. Real numbers are less good, because the hard cases are harder for the large model too, and a check misses some errors. Without a reliable check, such as a test or a schema, routing does not work.
+for caught in (1.0, 0.8, 0.5, 0.0):
+    retry = wrong * caught   # sent to the large model
+    left = wrong * (1 - caught) + retry * 0.05
+    cost = small + retry * large + left * error
+    print(f"check catches {caught:4.0%}: {cost:.3f} dollars, {left:.0%} wrong")
+
+print(f"large model alone:  {large + 0.05 * error:.3f} dollars, 5% wrong")
+```
+
+With a perfect check, routing costs **0.011**, a quarter of the large model alone. At 80% it is still cheaper, and at 50% it is worse. Then change the 0.05 inside the loop to 0.3, because the hard cases are hard for the large model too. Now even the check that catches 80% costs more than the large model alone. Without a reliable check, such as a test or a schema, routing does not work.
 
 ## Common mistakes
 

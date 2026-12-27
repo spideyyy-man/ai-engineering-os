@@ -1,6 +1,6 @@
 ---
 title: How models read images
-minutes: 8
+minutes: 10
 keywords: vision transformer ViT CLIP multimodal image tokens patches
 ---
 
@@ -15,21 +15,26 @@ A transformer works on a list of vectors, and an image can be turned into one:
 
 From then on, the model treats them much like words. The question and the image are in one sequence, and attention connects them. Details differ: some models merge neighbouring patches, and some have no separate encoder.
 
-Step 1 is only a matter of rearranging numbers:
+Step 1 is only a matter of rearranging numbers. This makes a small picture and cuts it up:
 
-```python
+```python run
 import numpy as np
 
-image = np.random.rand(224, 224, 3)  # height, width, colours
-p = 16                               # patch size
-n = 224 // p                         # 14 patches along each side
+image = np.ones((48, 48, 3)) * [0.55, 0.8, 0.95]   # height, width, colours
+image[34:] = [0.3, 0.6, 0.3]                       # grass
+rows, columns = np.indices((48, 48))
+image[(rows - 12) ** 2 + (columns - 34) ** 2 < 50] = [1, 0.8, 0.2]   # sun
 
+p = 16         # patch size
+n = 48 // p    # patches along each side
 patches = image.reshape(n, p, n, p, 3).transpose(0, 2, 1, 3, 4)
 patches = patches.reshape(n * n, p * p * 3)
-print(patches.shape)  # (196, 768)
+
+print("the model gets", patches.shape)
+image, patches[2].reshape(p, p, 3), patches[7].reshape(p, p, 3)
 ```
 
-Each of the 196 patches is now a list of 16 x 16 x 3 = 768 numbers, ready for a matrix multiplication.
+Each of the 9 patches is now a list of 16 x 16 x 3 = 768 numbers, ready for a matrix multiplication. Look at patch 2: no patch shows the whole sun, so the encoder has to put it together. Set `p` to 8. Now there are 36 patches, and each one shows even less. A photo of 224 x 224 pixels gives 196 patches of 16 x 16.
 
 **CLIP** trained an image encoder and a text encoder together, so that a picture and its caption get similar vectors. Many models that read images start from an encoder of this kind. It also lets you search pictures with words.
 
@@ -54,6 +59,25 @@ With the same rule, how many tokens does a small icon of 100 x 100 pixels cost?
 ## When small print gets lost
 
 Large images are often made smaller before the model sees them. If a service limits the long side to 1,568 pixels, a page scanned at 2480 x 3508 is reduced to about 1108 x 1568. Letters that were 30 pixels high are then 13 pixels high, and smaller print turns into a blur.
+
+Here are a 3 and an 8. The code reduces them by averaging blocks of pixels, which is roughly what a service does:
+
+```python run
+three = ["1111", "0001", "1111", "0001", "1111"]
+eight = ["1111", "1001", "1111", "1001", "1111"]
+digits = np.array([list(a + "0" + b) for a, b in zip(three, eight)]).astype(int)
+page = 1 - np.pad(np.kron(digits, np.ones((4, 4))), ((2, 2), (6, 6)))
+
+def reduce(page, factor):
+    height, width = (side // factor for side in page.shape)
+    page = page[: height * factor, : width * factor]
+    small = page.reshape(height, factor, width, factor).mean(axis=(1, 3))
+    return np.repeat(small[:, :, None], 3, axis=2)   # grey as red, green, blue
+
+reduce(page, 1), reduce(page, 2), reduce(page, 4)
+```
+
+At half size you can still tell them apart. At a quarter, look for the gap on the left of the 3. No prompt can bring it back, because the model never receives the first picture.
 
 | Your goal | What to send |
 |---|---|
