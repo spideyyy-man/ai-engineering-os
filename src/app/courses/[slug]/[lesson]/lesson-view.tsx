@@ -3,20 +3,23 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, ChevronDown, CirclePlay } from "lucide-react";
+import { BookOpen, Bookmark, ChevronDown, CirclePlay } from "lucide-react";
+import { CourseArt } from "@/components/art/course-art";
 import { ExercisePanel } from "@/components/shared/exercise-panel";
 import { InlineCode } from "@/components/shared/inline-code";
 import { Markdown } from "@/components/shared/markdown";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { useMounted } from "@/hooks/use-mounted";
 import { slugify } from "@/lib/content/parse";
 import type { CourseMeta, Lesson, Reference } from "@/lib/content/types";
-import { finishedLessons, lessonPercent } from "@/lib/progress";
+import { stageId, stageOfCourse } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
+import { LessonCells } from "../../lesson-cells";
 import { CourseOutline } from "./course-outline";
+import { Finish } from "./finish";
 import { OnThisPage, type Section } from "./on-this-page";
+import { ReadingProgress } from "./reading-progress";
 
 /** The ## headings of a lesson, with the ids that the Markdown component gives them. */
 function headings(body: string): Section[] {
@@ -30,7 +33,6 @@ export function LessonView({ course, lesson }: { course: Pick<CourseMeta, "slug"
     const mounted = useMounted();
     const saved = useLearnerStore((s) => s.courses[course.slug]);
     const progress = mounted ? saved : undefined;
-    const completeLesson = useLearnerStore((s) => s.completeLesson);
 
     const id = `${course.slug}/${lesson.slug}`;
     const index = course.lessons.findIndex((l) => l.slug === lesson.slug);
@@ -39,7 +41,6 @@ export function LessonView({ course, lesson }: { course: Pick<CourseMeta, "slug"
     const previousHref = previous && `/courses/${course.slug}/${previous.slug}`;
     const nextHref = `/courses/${course.slug}/${next?.slug ?? "quiz"}`;
     const done = !!progress?.lessons.includes(lesson.slug);
-    const position = `Lesson ${index + 1} of ${course.lessons.length}`;
 
     /* Arrow keys change the lesson only when no control has the focus, so never while typing, answering or scrolling code. */
     useEffect(() => {
@@ -54,67 +55,69 @@ export function LessonView({ course, lesson }: { course: Pick<CourseMeta, "slug"
 
     const sections: Section[] = [
         ...headings(lesson.body),
-        { id: "lesson-exercise", title: "Exercise" },
+        { id: "lesson-exercise", title: "Your turn" },
         { id: "lesson-sources", title: "Learn more" },
         { id: "lesson-notes", title: "Your notes" },
     ];
     const outline = <CourseOutline course={course} current={lesson.slug} progress={progress} />;
 
     return (
-        <div className="@container">
-            <div className="mx-auto grid max-w-[38rem] gap-10 @min-[54rem]:max-w-none @min-[54rem]:grid-cols-[13rem_minmax(0,38rem)] @min-[54rem]:justify-center @min-[69rem]:grid-cols-[13rem_minmax(0,38rem)_12rem] @min-[69rem]:justify-between">
+        <div data-stage={stageId(stageOfCourse(course.slug))} className="@container">
+            <ReadingProgress of="lesson-text" />
+
+            <header className="mx-auto grid max-w-[40rem] items-center overflow-hidden rounded-[var(--radius-2xl)] bg-stage/10 @min-[54rem]:max-w-none @min-[54rem]:grid-cols-[1fr_minmax(18rem,24rem)]">
+                <div className="p-5 sm:p-8 @min-[54rem]:pr-4">
+                    <Link href={`/courses/${course.slug}`} className="inline-flex min-h-11 items-center rounded font-medium text-stage underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{course.title}</Link>
+                    <h1 className="mt-1 text-balance text-4xl font-bold leading-[1.05] tracking-tight text-foreground sm:text-5xl">{lesson.title}</h1>
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                        <p className="text-foreground/90">Lesson {index + 1} of {course.lessons.length} · {lesson.minutes} min{done && " · Finished"}</p>
+                        <BookmarkButton id={id} />
+                    </div>
+                </div>
+                <CourseArt slug={course.slug} className="art-draw hidden bg-transparent pr-4 @min-[54rem]:block" />
+            </header>
+
+            <div className="mx-auto mt-6 grid max-w-[40rem] gap-10 @min-[54rem]:mt-10 @min-[54rem]:max-w-none @min-[54rem]:grid-cols-[13rem_minmax(0,40rem)] @min-[54rem]:justify-center @min-[69rem]:grid-cols-[12.5rem_minmax(0,40rem)_11.5rem] @min-[69rem]:justify-between">
                 <nav aria-label="Lessons in this course" className="hidden self-start @min-[54rem]:sticky @min-[54rem]:top-6 @min-[54rem]:block">
-                    <Link href={`/courses/${course.slug}`} className="rounded text-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{course.title}</Link>
-                    <p className="mb-2 mt-3 text-xs text-foreground-muted">{finishedLessons(course, progress)} of {course.lessons.length} lessons finished</p>
-                    <Progress aria-hidden value={lessonPercent(course, progress)} className="mb-4 h-1" />
+                    <p className="mb-2 px-2 text-sm font-medium text-foreground">Lessons</p>
                     {outline}
                 </nav>
 
-                <article className="min-w-0 pb-8 @min-[54rem]:pt-1">
-                    <header className="space-y-3">
-                        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-foreground sm:text-[2rem]">{lesson.title}</h1>
-                        <div className="relative flex min-h-11 items-start justify-between gap-3 text-sm text-foreground-muted">
-                            <p className="hidden py-3 @min-[54rem]:block">{position} · {lesson.minutes} min{done && " · Finished"}</p>
-                            <details className="min-w-0 flex-1 @min-[54rem]:hidden">
-                                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                                    {position} · {lesson.minutes} min{done && " · Finished"}
-                                    <ChevronDown aria-hidden className="h-4 w-4 transition-transform in-open:rotate-180" />
-                                    <span className="sr-only">Show all lessons</span>
-                                </summary>
-                                <nav aria-label="Lessons in this course" className="absolute inset-x-0 top-12 z-20 rounded-[var(--radius-lg)] border border-border bg-surface p-2 shadow-lg">{outline}</nav>
-                            </details>
-                            <BookmarkButton id={id} />
-                        </div>
-                    </header>
+                <article className="min-w-0 pb-8">
+                    <details className="group mb-6 rounded-[var(--radius-lg)] border border-border bg-surface @min-[54rem]:hidden">
+                        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-4 rounded-[var(--radius-lg)] px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                            All lessons
+                            <LessonCells course={course} progress={progress} className="h-3 flex-1" />
+                            <ChevronDown aria-hidden className="h-4 w-4 transition-transform group-open:rotate-180" />
+                        </summary>
+                        <nav aria-label="Lessons in this course" className="p-2 pt-0">{outline}</nav>
+                    </details>
 
-                    {lesson.objectives.length > 0 && (
-                        <section aria-labelledby="lesson-objectives" className="mt-4 rounded-[var(--radius-lg)] bg-background-secondary p-4 sm:p-5">
-                            <h2 id="lesson-objectives" className="text-[0.9375rem] font-semibold text-foreground">After this lesson you can</h2>
-                            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-relaxed text-foreground/90 marker:text-foreground-muted">
-                                {lesson.objectives.map((o) => <li key={o}><InlineCode>{o}</InlineCode></li>)}
-                            </ul>
-                        </section>
-                    )}
+                    <div id="lesson-text">
+                        {lesson.objectives.length > 0 && (
+                            <section aria-labelledby="lesson-objectives" className="mb-8 border-b border-border pb-7">
+                                <h2 id="lesson-objectives" className="text-lg font-semibold text-foreground">After this lesson you can</h2>
+                                <ul className="mt-3 space-y-2.5 text-base leading-relaxed text-foreground/90">
+                                    {lesson.objectives.map((o, i) => (
+                                        <li key={o} className="flex gap-3">
+                                            {/* Fills when the lesson is finished. */}
+                                            <span aria-hidden className={cn("mt-[0.4em] h-3.5 w-3.5 shrink-0 rounded-[3px] border-2 border-stage transition-colors duration-500", done && "bg-stage")} style={{ transitionDelay: `${i * 120}ms` }} />
+                                            <span><InlineCode>{o}</InlineCode></span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
 
-                    <Markdown course={course.slug} size="lesson" className="mt-6">{lesson.body}</Markdown>
+                        <Markdown course={course.slug} size="lesson">{lesson.body}</Markdown>
 
-                    <LessonSection id="lesson-exercise" title="Exercise">
-                        <ExercisePanel lessonId={id} title={lesson.title} exercise={lesson.exercise} />
-                    </LessonSection>
+                        <div className="mt-16"><ExercisePanel lessonId={id} title={lesson.title} exercise={lesson.exercise} /></div>
+                    </div>
+
                     <LessonSection id="lesson-sources" title="Learn more"><References references={lesson.references} /></LessonSection>
                     <LessonSection id="lesson-notes" title="Your notes"><Notes id={id} /></LessonSection>
 
-                    <nav aria-label="Previous and next lesson" className="mt-12 flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:items-end sm:justify-between">
-                        {previousHref ? (
-                            <Button asChild variant="ghost" className="h-11 sm:-ml-4"><Link href={previousHref} aria-keyshortcuts="ArrowLeft"><ArrowLeft className="h-4 w-4" /> Previous lesson</Link></Button>
-                        ) : <span />}
-                        <div className="min-w-0 space-y-2 sm:text-right">
-                            <p className="text-sm text-foreground-muted">Next: <span className="text-foreground">{next ? next.title : "the course quiz"}</span>{next && ` · ${next.minutes} min`}</p>
-                            <Button asChild className="h-11 max-sm:w-full sm:px-6">
-                                <Link href={nextHref} onClick={() => completeLesson(course.slug, lesson)}>{done ? "Continue" : "Finish and continue"} <ArrowRight className="h-4 w-4" /></Link>
-                            </Button>
-                        </div>
-                    </nav>
+                    <Finish course={course} lesson={lesson} progress={progress} />
                 </article>
 
                 <aside className="hidden self-start @min-[69rem]:sticky @min-[69rem]:top-6 @min-[69rem]:block">
@@ -128,8 +131,8 @@ export function LessonView({ course, lesson }: { course: Pick<CourseMeta, "slug"
 
 function LessonSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
     return (
-        <section aria-labelledby={id} className="mt-12">
-            <h2 id={id} className="mb-4 scroll-mt-20 text-2xl font-semibold tracking-tight text-foreground">{title}</h2>
+        <section aria-labelledby={id} className="mt-14">
+            <h2 id={id} className="mb-4 scroll-mt-20 text-2xl font-bold tracking-tight text-foreground">{title}</h2>
             {children}
         </section>
     );
@@ -140,7 +143,7 @@ function BookmarkButton({ id }: { id: string }) {
     const saved = useLearnerStore((s) => s.bookmarks.includes(id)) && mounted;
     const toggle = useLearnerStore((s) => s.toggleBookmark);
     return (
-        <Button variant="ghost" className="h-11 shrink-0 px-3 text-foreground-muted hover:text-foreground sm:-mr-3" aria-pressed={saved} onClick={() => toggle(id)}>
+        <Button variant="ghost" className="h-11 shrink-0 px-3 text-foreground -ml-3 sm:ml-0" aria-pressed={saved} onClick={() => toggle(id)}>
             <Bookmark className={cn("h-4 w-4", saved && "fill-current text-accent")} /> {saved ? "Saved" : "Save"}
         </Button>
     );

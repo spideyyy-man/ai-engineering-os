@@ -19,11 +19,11 @@ export function CourseOutline({ course, current, progress }: { course: Pick<Cour
                         aria-current={slug === current ? "page" : undefined}
                         className={cn(
                             "flex min-h-11 items-start gap-2.5 rounded-[var(--radius-md)] px-2 py-2.5 text-sm leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                            slug === current ? "bg-foreground/5 font-medium text-foreground" : "text-foreground-muted hover:text-foreground"
+                            slug === current ? "bg-stage/15 font-medium text-foreground" : "text-foreground-muted hover:text-foreground"
                         )}
                     >
                         <span className="flex h-5 w-4 shrink-0 items-center justify-center text-xs tabular-nums">
-                            {done ? <Check aria-label="Finished" className="h-4 w-4 text-accent" /> : slug === "quiz" ? "" : i + 1}
+                            {done ? <Check aria-label="Finished" className="h-4 w-4 text-stage" strokeWidth={3} /> : slug === "quiz" ? "" : i + 1}
                         </span>
                         <span className="min-w-0 flex-1">{title}</span>
                         <span className="shrink-0 text-xs font-normal leading-5 text-foreground-muted">{note}</span>
