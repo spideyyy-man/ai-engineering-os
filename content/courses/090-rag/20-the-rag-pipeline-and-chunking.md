@@ -1,6 +1,6 @@
 ---
 title: The RAG pipeline and chunking
-minutes: 9
+minutes: 13
 keywords: retrieval-augmented generation chunk size overlap citations indexing
 ---
 
@@ -32,6 +32,25 @@ A document has 1,000 tokens. With chunks of 300 and an overlap of 50, each chunk
 - Chunk 1 covers tokens 0 to 300, chunk 2 covers 250 to 550, chunk 3 covers 500 to 800 and chunk 4 covers 750 to 1,000.
 - A sentence that runs from token 290 to 310 is cut in chunk 1 but whole in chunk 2.
 
+Draw it. Each row is a chunk, and each cell stands for 50 tokens:
+
+```python run
+import numpy as np
+
+length, size, overlap = 1000, 300, 50
+starts = range(0, length - overlap, size - overlap)
+
+covered = np.zeros((len(starts), length // 50))
+for row, start in enumerate(starts):
+    covered[row, start // 50 : (start + size) // 50] = 1
+
+tokens = sum(min(size, length - start) for start in starts)
+print(len(starts), "chunks,", tokens, "tokens to embed")
+covered
+```
+
+Where two rows share a column, the text is stored twice. Set the overlap to 0 and the shared columns disappear. Set it to 200: how many chunks do you store and embed now?
+
 ```widget
 chunking-overlap
 ```
@@ -55,6 +74,30 @@ The handbook says under "First-aid certificate": "It must be renewed every two y
 - [ ] Send the 50 best chunks to the model instead of 5
 > The chunk says "it", so neither its vector nor its words mention first aid. The heading supplies that. Smaller chunks would lose even more context, and sending 50 only helps by luck.
 ```
+
+Try the repair. This small retriever counts shared words, which is much cruder than embeddings but fails here for the same reason:
+
+```python run
+import re
+
+question = "How long is a first-aid certificate valid?"
+chunks = ["It must be renewed every two years.",
+          "First-aid kits hang in every kitchen."]
+heading = ""   # try "First-aid certificate: "
+chunks[0] = heading + chunks[0]
+
+def words(text):
+    return set(re.findall(r"\w+", text.lower()))
+
+def score(chunk):
+    return len(words(question) & words(chunk)) / len(words(chunk)) ** 0.5
+
+best = max(chunks, key=score)
+print([round(score(chunk), 2) for chunk in chunks])
+print(f"Answer from this source only: <source>{best}</source>\n{question}")
+```
+
+Without the heading, the right chunk scores 0 and the model receives a text about the kitchen. Fill in the heading and run it again. The model did not change, only what it gets to read.
 
 ## The prompt
 
