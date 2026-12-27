@@ -1,6 +1,6 @@
 ---
 title: Backpropagation
-minutes: 13
+minutes: 10
 keywords: backprop chain rule gradient backward pass numerical gradient check zero_grad
 ---
 
@@ -51,17 +51,55 @@ In this network, change w1 to -1.5 and keep the rest. What is the gradient for w
 
 You can test a gradient without calculus. Nudge the weight and measure:
 
-```python
+```python run
 def loss(w1, w2, x=2, y=5):
     h = max(0, w1 * x)
     return (w2 * h - y) ** 2
 
-h = 0.001
-print((loss(1.5 + h, 2) - loss(1.5 - h, 2)) / (2 * h))   # about 8
-print((loss(1.5, 2 + h) - loss(1.5, 2 - h)) / (2 * h))   # about 6
+w1 = 1.5
+w2 = 2
+n = 0.001
+print("w1:", round((loss(w1 + n, w2) - loss(w1 - n, w2)) / (2 * n), 3))
+print("w2:", round((loss(w1, w2 + n) - loss(w1, w2 - n)) / (2 * n), 3))
 ```
 
+Both numbers agree with the table.
+
+**Try it:** set `w1` to -1.5, as in the question. Both gradients are 0: nothing gets through the ReLU in either direction.
+
 This **numerical gradient check** needs two forward passes per weight, so it is far too slow for training. It is a good way to test backward code you wrote yourself.
+
+## Train a network
+
+The rule about the two switches needs a hidden layer. Here backpropagation finds the weights. The backward part is the table from above, with matrices in place of single numbers:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+x = np.array([[0, 0], [1, 0], [0, 1], [1, 1]])
+y = np.array([[0], [1], [1], [0]])
+W1, b1 = rng.normal(size=(2, 8)), np.zeros(8)
+W2, b2 = rng.normal(size=(8, 1)), 0.0
+
+for step in range(201):
+    h = np.maximum(0, x @ W1 + b1)          # forward
+    error = h @ W2 + b2 - y
+    if step % 40 == 0:
+        print(f"step {step:3}  loss {(error ** 2).mean():.4f}")
+    d_error = 2 * error / 4                 # backward
+    d_before = (d_error @ W2.T) * (h > 0)
+    W2 -= 0.1 * h.T @ d_error               # update
+    b2 -= 0.1 * d_error.sum()
+    W1 -= 0.1 * x.T @ d_before
+    b1 -= 0.1 * d_before.sum(axis=0)
+
+y, h @ W2 + b2
+```
+
+`h > 0` is the slope of ReLU: 1 where the unit is on, 0 where it is off. Everything the backward part needs was computed in the forward part.
+
+**Try it:** start both weight matrices at the same value, with `np.ones((2, 8))` and `np.ones((8, 1))`. All eight units then get the same updates and stay copies of each other. The network ends at 0.5 for every case, no better than a single linear layer. This is why weights start at random values.
 
 ## What a framework does
 
