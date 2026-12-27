@@ -84,7 +84,7 @@ export class PythonRunner {
 
     /** Runs a cell. Cells with the same `session` share their variables; a new session clears the one before. */
     async runCell(code: string, session: string, onReady?: () => void): Promise<CellRun> {
-        return { value: null, arrays: [], ...(await this.call<CellRun>("run_cell", [code, session], onReady, " This cleared the Python variables, so run the earlier cells again.")) };
+        return { value: null, arrays: [], ...(await this.call<CellRun>("run_cell", [code, session], onReady, " This cleared the Python variables.")) };
     }
 
     /** The same result as JsRunner.runTimed. The time does not include starting Python. */
