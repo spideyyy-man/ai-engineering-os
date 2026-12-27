@@ -1,6 +1,6 @@
 ---
 title: Building a voice agent
-minutes: 9
+minutes: 10
 keywords: voice agent assistant VAD voice activity detection endpointing turn detection barge-in interruption latency speech-to-speech realtime full duplex
 ---
 
@@ -47,7 +47,23 @@ Everything streams. You find a model that writes 100 tokens per second instead o
 > Only the first 10 tokens matter: they now take 100 instead of 200. The 600 would be right if you had to wait for all 60 tokens. A shorter time to the first token would help more.
 ```
 
-After streaming, the silence of 500 is one of the largest items. A shorter wait of 200 gives **1,150**, but it cuts people off when they stop to think. Turn detection models help here: they also look at the words, not only at the silence.
+After streaming, the silence of 500 is one of the largest items. How short can it be? People also pause in the middle of a sentence. In this simulation with made-up pauses, most are short and some are long:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+# 10,000 turns, each with 3 pauses to think, in milliseconds
+pauses = rng.lognormal(mean=5.2, sigma=0.6, size=(10_000, 3))
+
+rest = 950                       # all other parts, when streaming
+for wait in (200, 300, 500, 800, 1200):
+    cut_off = (pauses > wait).any(axis=1).mean()
+    print(f"wait {wait:>4} ms: reply after {rest + wait:>4} ms, "
+          f"{cut_off:4.0%} of users interrupted")
+```
+
+A wait of 200 answers after **1,150** and cuts off most users. A wait of 1,200 almost never does, and feels slow. No number is good at both. Give people more pauses, or longer ones with `mean=5.8`, as when they read out a card number: every line gets worse. Turn detection models help here, because they also look at the words, not only at the silence.
 
 ```check
 Users read out a customer number, and the agent often answers after the first three digits. What is the best fix?

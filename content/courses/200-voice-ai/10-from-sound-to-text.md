@@ -1,12 +1,32 @@
 ---
 title: From sound to text
-minutes: 9
+minutes: 13
 keywords: speech recognition ASR STT speech-to-text Whisper transcription spectrogram mel sampling rate word error rate WER
 ---
 
 A transcript can look perfect and still have the wrong name, a missing "not", or a sentence that nobody said. To find such errors, you need to know how the text was made and what the usual score hides.
 
-Sound is air pressure that changes over time. A microphone measures it many times per second, and each measurement is a **sample**. Speech models often use 16,000 samples per second (16 kHz), which can hold frequencies up to 8,000 Hz. That is enough for clear speech. In general, a recording can hold frequencies up to half its sampling rate.
+Sound is air pressure that changes over time. A microphone measures it many times per second, and each measurement is a **sample**. Speech models often use 16,000 samples per second (16 kHz).
+
+Here are two pure tones at once, a low loud one and a high quiet one. The samples look like a tangle. A **Fourier transform** finds how strong each frequency in them is:
+
+```python run
+import numpy as np
+
+rate = 16_000                              # samples per second
+time = np.arange(rate // 2) / rate         # half a second
+sound = np.sin(2 * np.pi * 300 * time) + 0.4 * np.sin(2 * np.pi * 5000 * time)
+
+def strongest(sound, rate, count=2):
+    strength = abs(np.fft.rfft(sound))
+    hertz = np.fft.rfftfreq(len(sound), 1 / rate)
+    return sorted(int(h) for h in hertz[np.argsort(-strength)[:count]])
+
+print("frequencies found:", strongest(sound, rate), "Hz")
+sound[:24]   # the first 24 samples
+```
+
+Set `rate` to 8000. The tone at 300 Hz is still found. The one at 5,000 Hz comes back as 3,000 Hz, a sound that was never there. A recording can hold frequencies only up to **half its sampling rate**, so 16 kHz can hold up to 8,000 Hz. That is enough for clear speech. Real recorders filter out higher sounds first, so that they do not turn into false ones.
 
 ```check
 Traditional phone lines use 8,000 samples per second. You convert such a recording to 16,000 for your model. What is the highest frequency it holds?
@@ -23,7 +43,27 @@ Raw samples are hard to learn from. So we first make a **spectrogram**:
 2. Measure how strong each frequency is in it.
 3. Move forward 10 milliseconds and repeat.
 
-The result is like a picture: time runs one way, frequency the other, and each value shows the strength. A **mel spectrogram** groups the frequencies into bands that match human hearing, with more detail for low sounds.
+Here it is for a whistle that slides up, followed by a pause and two short beeps:
+
+```python run
+rate = 16_000
+time = np.arange(rate) / rate                      # one second
+sound = np.sin(2 * np.pi * (500 * time + 2500 * time**2))
+sound[time > 0.6] = 0
+for start in (0.7, 0.85):
+    beep = (time > start) & (time < start + 0.08)
+    sound[beep] = np.sin(2 * np.pi * 2000 * time[beep])
+
+window, step = rate * 25 // 1000, rate * 10 // 1000    # 25 ms and 10 ms
+pieces = [sound[i : i + window] for i in range(0, len(sound) - window, step)]
+strength = abs(np.fft.rfft(pieces * np.hanning(window), axis=1))
+strength = strength[:, : 4000 * window // rate]        # up to 4,000 Hz
+strength.T[::-1] ** 0.5       # time runs right, frequency runs up
+```
+
+You can see the melody without hearing it. Change the window from 25 to 10 ms, then to 50 ms. A short window shows exactly when a beep starts, with a thick, vague frequency. A long one shows the frequency as a thin line and smears it out in time.
+
+A **mel spectrogram** groups the frequencies into bands that match human hearing, with more detail for low sounds.
 
 **Whisper** is a transformer that reads this picture. Its encoder processes 30 seconds of sound, and its decoder writes the text one token at a time. The decoder works like a language model that listens, so it can also write fluent text that nobody said.
 
@@ -59,15 +99,15 @@ The correct text is "do not transfer the money". The output is "do transfer the 
 
 Before you compare, bring both texts into the same form:
 
-```python
+```python run
 import re
 
 def normalise(text):
     text = text.lower().replace("’", "'")
-    text = re.sub(r"[^\w\s']", "", text)  # remove punctuation
+    text = re.sub(r"[^\w\s']", "", text)   # remove punctuation
     return " ".join(text.split())
 
-print(normalise("Hello,  Anna! It’s 10."))  # hello anna it's 10
+normalise("Hello,  Anna! It’s 10.")
 ```
 
 Numbers such as "10" and "ten" need an extra rule for each language.

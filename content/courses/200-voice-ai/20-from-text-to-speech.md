@@ -1,6 +1,6 @@
 ---
 title: From text to speech
-minutes: 9
+minutes: 10
 keywords: TTS text-to-speech synthesis vocoder audio codec tokens voice cloning consent deepfake watermark label disclosure
 ---
 
@@ -11,21 +11,48 @@ There are two common designs:
 - **Spectrogram first**: one network turns text into a mel spectrogram, and a second one, the **vocoder**, turns that into sound.
 - **Audio tokens**: a **codec** compresses sound into tokens from a fixed list. A model then predicts these tokens, much as a language model predicts words, and the codec turns them back into sound.
 
+Here is a toy codec. Its list, the **codebook**, holds short pieces of sound. Each piece of the new sound is replaced by the number of the most similar entry. A real codec learns its codebook. This one takes pieces from another sound:
+
+```python run
+import numpy as np
+
+def sound(low, high, seconds=1, rate=8000):
+    t = np.arange(seconds * rate) / rate
+    return np.sin(2 * np.pi * low * t) + 0.5 * np.sin(2 * np.pi * high * t)
+
+piece, entries = 8, 64       # samples in a piece, size of the list
+rng = np.random.default_rng(0)
+training = np.concatenate([sound(200, 510), sound(240, 430)]).reshape(-1, piece)
+codebook = rng.choice(training, entries, replace=False)
+
+new = sound(220, 470).reshape(-1, piece)
+distance = ((new[:, None] - codebook[None]) ** 2).sum(axis=2)
+tokens = distance.argmin(axis=1)
+restored = codebook[tokens]
+
+print(new.size, "samples became", tokens.size, "tokens:", tokens[:8], "...")
+print(f"average error {abs(restored - new).mean():.2f}")
+new[:3].ravel(), restored[:3].ravel()
+```
+
+The two strips are the start of the sound, before and after. Raise `entries` to 512 for a richer list, then lower it to 8. The number of tokens stays the same, and only the error changes.
+
 ## Prepare the text
 
 The model reads what you send. Clean the text before you send it: remove Markdown, and write symbols as words.
 
-```python
+```python run
 import re
 
 def for_speech(text):
-    text = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", text)  # keep the link text only
-    text = re.sub(r"[*_#`]", "", text)                # remove Markdown marks
+    text = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", text)   # keep the link text only
+    text = re.sub(r"[*_#`]", "", text)                 # remove Markdown marks
     return text.replace("%", " percent").replace("&", "and")
 
-print(for_speech("**Save 20%** in our [shop](https://shop.example)"))
-# Save 20 percent in our shop
+for_speech("**Save 20%** in our [shop](https://shop.example)")
 ```
+
+Give it "Call Dr Lee before 5 pm, it costs $20". Which parts would you still have to write out?
 
 ```check
 Your code replaces every "Dr" with "Doctor". Which sentence shows why this is not enough?
