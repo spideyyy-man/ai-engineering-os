@@ -57,7 +57,7 @@ Look down the first column of `a.T`: 0, 1, 2, 3 is the first row of `a`, stood o
 array-reshape
 ```
 
-This is one of the most common silent bugs with arrays. The shape is right, no error appears, and every number is in the wrong place. Use `.T` to swap what rows and columns **mean**. Use `reshape` to group the same sequence differently.
+This is one of the most common silent bugs with arrays. The shape is right, no error appears, and almost every number is in the wrong place. Use `.T` to swap what rows and columns **mean**. Use `reshape` to group the same sequence differently.
 
 ```check
 `marks` has shape (2, 30): 2 exams, 30 students. You want one row per student with their 2 marks. What do you write?

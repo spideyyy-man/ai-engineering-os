@@ -39,7 +39,7 @@ array-axis
 **Try this**
 
 - Change both sums to `mean`, then to `max`. The shapes stay the same.
-- Swap the two axes in your head first: which one has 4 values?
+- Swap the 0 and the 1. Before you run it, say which of the two results will have 4 values.
 
 ```check
 marks has shape (30, 5): 30 students, 5 exams. You want each student's average. What do you write?

@@ -16,7 +16,7 @@ export const at = (column: number | string, row: number | string, order = 0): Re
     transitionDelay: `${order * 25}ms`,
 });
 
-export const MOVES = "absolute left-0 top-0 transition-[transform,opacity,width,height,background-color] duration-500 ease-(--ease-default)";
+export const MOVES = "absolute left-0 top-0 transition-[transform,opacity,width,height,background-color] duration-500 ease-(--ease-default) motion-reduce:[transition-delay:0s]!";
 
 /** One value of an array. */
 export function Cell({ children, t, className, style }: { children: React.ReactNode; t: number; className?: string; style?: React.CSSProperties }) {

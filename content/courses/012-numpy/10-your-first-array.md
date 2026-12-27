@@ -33,7 +33,7 @@ Each array is drawn as a row of cells. Zero is grey, positive numbers are orange
 - Add a fourth price to the list. Nothing else has to change.
 
 > [!TIP]
-> Before you press Run, say what you expect. You learn the most when the screen disagrees with you. The blocks on a page share their variables, and **Undo my changes** brings the original code back.
+> Before you press Run, say what you expect. You learn the most when the screen disagrees with you. The blocks on a page share their variables. If a change ends in an error, press **Undo my changes** before you go on, because later blocks need the earlier ones.
 
 ```check
 What does `np.array([1, 2, 3]) + np.array([10, 20, 30])` give?

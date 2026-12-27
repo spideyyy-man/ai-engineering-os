@@ -137,7 +137,7 @@ mask has shape (50, 80) and image has shape (50, 80, 3). What does `np.where(mas
 
 ## Real photos use uint8
 
-Image files store whole numbers from 0 to 255, as `uint8`. That type has no room for more:
+Most photos are stored as whole numbers from 0 to 255, in the type `uint8`. It has no room for more:
 
 ```python run
 photo = (image * 255).astype(np.uint8)

@@ -88,7 +88,9 @@ Follow the shapes: `(4, 2) @ (2, 5)` gives `(4, 5)`, and `(4, 5) @ (5, 3)` gives
 `np.linalg.norm` is the length of a vector. Divide a vector by its length, and only its direction is left.
 
 ```python run
-dog, puppy, invoice = np.array([4.0, 1.0]), np.array([8.0, 3.0]), np.array([-1.0, 5.0])
+dog = np.array([4.0, 1.0])
+puppy = np.array([8.0, 3.0])
+invoice = np.array([-1.0, 5.0])
 
 def cosine(a, b):
     return (a @ b) / (np.linalg.norm(a) * np.linalg.norm(b))
