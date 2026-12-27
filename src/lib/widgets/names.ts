@@ -5,6 +5,9 @@
  */
 export const WIDGETS = {
     broadcasting: "Broadcasting: two shapes stretch to match, or fail",
+    "array-indexing": "Indexing: what a slice takes from each axis",
+    "array-axis": "Axis: which cells collapse into one number",
+    "array-reshape": "Reshape and transpose: where each value goes",
     "gradient-descent": "Gradient descent: the learning rate on a curve",
     "softmax-temperature": "Temperature and top-p over the next word",
     "self-attention": "Self-attention: weights from queries and keys, with a causal mask",

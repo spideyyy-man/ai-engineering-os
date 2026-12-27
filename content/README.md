@@ -112,6 +112,9 @@ gradient-descent
 | Name | The reader changes | The reader sees |
 |---|---|---|
 | `broadcasting` | the shapes of two arrays | which axes stretch, or why they do not fit |
+| `array-indexing` | an index or a slice for each axis | the cells it takes, and the shape of the result |
+| `array-axis` | the axis, `sum`, `mean` or `max`, and `keepdims` | the cells collapse into one number each |
+| `array-reshape` | the new shape, or `.T` or `ravel` | where each value goes |
 | `gradient-descent` | the learning rate | slow, good and diverging steps on `(w - 3)^2` |
 | `softmax-temperature` | temperature and top-p | the chance of each next word |
 | `self-attention` | a query, and the causal mask | scores and weights over a short sentence |
