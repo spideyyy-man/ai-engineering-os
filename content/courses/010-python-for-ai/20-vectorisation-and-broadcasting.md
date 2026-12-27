@@ -1,6 +1,6 @@
 ---
 title: Vectorisation and broadcasting
-minutes: 10
+minutes: 11
 keywords: numpy loop speed keepdims broadcast rules
 ---
 
@@ -10,17 +10,34 @@ You have a million scores and want to subtract the average from each. A Python l
 
 A **vectorised** operation hands the whole array to compiled code:
 
-```python
+```python run
+import time
 import numpy as np
-scores = np.random.rand(1_000_000)
 
+scores = np.random.default_rng(0).random(200_000)
+
+start = time.perf_counter()
 slow = np.array([s - 0.5 for s in scores])   # a Python loop
+middle = time.perf_counter()
 fast = scores - 0.5                          # vectorised
+end = time.perf_counter()
+
+print(f"loop       {(middle - start) * 1000:7.1f} ms")
+print(f"vectorised {(end - middle) * 1000:7.1f} ms")
+print("same numbers:", (slow == fast).all())
 ```
 
-Both give the same numbers. The second is usually many times faster. Time them yourself with `%timeit` in a notebook.
+**Try it:** use 1,000,000 scores. The loop takes about five times as long. The vectorised line grows too, but you still hardly notice it.
 
-To vectorise a loop, ask what happens to *every* element and write that for the array. `if s > 0.5` inside a loop becomes `np.where(scores > 0.5, 1, 0)`.
+To vectorise a loop, ask what happens to *every* element and write that for the array. An `if` becomes `np.where`:
+
+```python run
+some = scores[:8].round(2)
+
+some, np.where(some > 0.5, 1, 0)
+```
+
+The course [NumPy](/courses/numpy) has much more practice with this.
 
 ## Broadcasting: combine different shapes
 
@@ -45,15 +62,17 @@ broadcasting
 
 Subtract each row's mean from that row:
 
-```python
+```python run
 x = np.array([[1, 2, 3],
               [4, 5, 9]])
+means = x.mean(axis=1, keepdims=True)
 
-x.mean(axis=1)                      # [2. 6.], shape (2,)
-x - x.mean(axis=1, keepdims=True)   # [[-1. 0. 1.] [-2. -1. 3.]]
+x, means, x - means
 ```
 
 `mean(axis=1)` removes the axis, which leaves `(2,)`. That does not line up with `(2, 3)`. With `keepdims=True` the axis stays with size 1, so the means form a column of shape `(2, 1)` that stretches across the 3 columns. Each row of the result now adds up to 0.
+
+**Try it:** remove `keepdims=True` and read the error. It names the two shapes that do not match. Then press **Undo my changes**, or the next blocks cannot run.
 
 ```check
 images has shape (32, 3, 224, 224), and mean holds one number per colour, with shape (3,). What does images - mean do?
@@ -68,14 +87,15 @@ images has shape (32, 3, 224, 224), and mean holds one number per colour, with s
 
 Three predictions are exactly right, so the loss should be 0:
 
-```python
+```python run
 predicted = np.array([[1.0], [2.0], [3.0]])   # shape (3, 1)
 target = np.array([1.0, 2.0, 3.0])            # shape (3,)
 
-((predicted - target) ** 2).mean()            # 1.333…
+print("loss", ((predicted - target) ** 2).mean())
+predicted - target
 ```
 
-Both arrays stretched to `(3, 3)`, and every prediction was compared with every target. NumPy sees nothing wrong.
+The difference should be three zeros. Instead both arrays stretched to `(3, 3)`, and every prediction was compared with every target. The correct pairs are on the diagonal. NumPy sees nothing wrong.
 
 > [!WARNING]
 > Before you compute a loss, check that both sides have the same shape: `assert predicted.shape == target.shape`.
@@ -88,6 +108,8 @@ The loss code above gives 1.33 for perfect predictions. Which change fixes it?
 - [ ] Turn both arrays into floats of the same precision
 > predicted[:, 0] has shape (3,), the same as target, so each prediction meets its own target. keepdims at the end comes too late: the 3 by 3 grid has already been made.
 ```
+
+Make that change in the block above, in both places, and check that the loss is 0.
 
 ## Common mistakes
 

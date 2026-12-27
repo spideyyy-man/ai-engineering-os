@@ -1,6 +1,6 @@
 ---
 title: Generators for large data
-minutes: 9
+minutes: 10
 keywords: yield iterator streaming jsonl lazy memory batches dataset
 ---
 
@@ -10,31 +10,42 @@ Your training data is a 200 GB file and your computer has 16 GB of memory. `rows
 
 A **generator** is a function that hands out values one by one with `yield`:
 
-```python
+```python run
 import json
 
 def read_jsonl(path):
     with open(path) as f:
         for line in f:
             yield json.loads(line)
+
+with open("data.jsonl", "w") as f:   # a tiny file to read
+    for text in ["Hi", "The tide rises", "Low tide at noon"]:
+        f.write(json.dumps({"text": text}) + "\n")
+
+for row in read_jsonl("data.jsonl"):
+    print(row)
 ```
 
 JSONL is a common format for datasets: one JSON object on each line.
 
 `yield` works like a `return` that pauses. The function gives out one row and stops. When the loop asks for the next row, it continues where it stopped, with its variables intact. So memory use stays flat however long the file is.
 
-Calling the function does not run it yet:
+Calling the function does not run it yet. Watch when each line is printed:
 
-```python
+```python run
 def numbers():
-    print("start")
+    print("  start")
     yield 1
+    print("  go on")
     yield 2
 
-g = numbers()     # prints nothing
-print(next(g))    # prints "start", then 1
-print(next(g))    # prints 2
+g = numbers()
+print("nothing has run so far")
+print(next(g))
+print(next(g))
 ```
+
+**Try it:** add a third `print(next(g))` at the end. The generator has nothing left, so Python raises `StopIteration`. A `for` loop catches this for you and ends. Then press **Undo my changes**.
 
 ```check
 rows = read_jsonl("missing.jsonl") names a file that does not exist. When do you get the error?
@@ -49,20 +60,41 @@ rows = read_jsonl("missing.jsonl") names a file that does not exist. When do you
 
 Generators can feed each other. Each item goes through the whole chain before the next one is read:
 
-```python
-def long_enough(rows, minimum):
-    for row in rows:
-        if len(row["text"]) >= minimum:
-            yield row
+```python run
+def read(texts):
+    for text in texts:
+        print("read ", text)
+        yield text
 
-rows = read_jsonl("data.jsonl")
-for row in long_enough(rows, 20):
-    print(row["text"])
+def long_enough(texts, minimum):
+    for text in texts:
+        if len(text) >= minimum:
+            yield text
+
+texts = ["Hi", "The tide rises", "Ok", "Low tide at noon"]
+for text in long_enough(read(texts), 10):
+    print("  use", text)
 ```
 
-The code reads as if it worked on a full list, but only one row is in memory at a time.
+The two kinds of lines are mixed: read one, use it, read the next. Only one row is in memory at a time.
 
-For short steps there is a shorter form. `(len(r["text"]) for r in rows)` with round brackets is a generator. With square brackets it would build a full list.
+**Try it:** wrap the inner call in a list, `list(read(texts))`. Now everything is read before anything is used. With 200 GB, that is the crash from the start of this lesson.
+
+For short steps there is a shorter form: round brackets make a generator, and square brackets build a full list. Compare their sizes:
+
+```python run
+import sys
+
+full = [n * n for n in range(100_000)]
+lazy = (n * n for n in range(100_000))
+
+print("list     ", sys.getsizeof(full), "bytes")
+print("generator", sys.getsizeof(lazy), "bytes")
+print("same sum:", sum(full) == sum(lazy))
+print("second time:", sum(full), "and", sum(lazy))
+```
+
+The generator stays the same size for any `range`. The last line shows its price: after one pass it is empty.
 
 ## List or generator?
 
