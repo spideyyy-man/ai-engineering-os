@@ -53,12 +53,12 @@ export const NAV_ITEMS = [...MAIN_NAV_ITEMS, ...MORE_NAV_ITEMS];
 /** Pages reached from another page. Search and breadcrumbs know them, the sidebar does not list them. */
 const SUB_PAGES: { label: string; href: string; words?: string }[] = [
     { label: "AI engineering roadmap", href: "/roadmap", words: "path plan order" },
-    { label: "Array playground", href: "/playground/arrays", words: "numpy cells reshape" },
     { label: "Profile", href: "/profile", words: "name certificate" },
     { label: "Code lab", href: "/labs/code", words: "python javascript editor" },
     { label: "Notebook", href: "/labs/notebook", words: "python cells jupyter" },
     { label: "RAG lab", href: "/labs/rag", words: "retrieval" },
     { label: "Fine-tuning lab", href: "/labs/fine-tuning", words: "lora" },
+    { label: "Array playground", href: "/playground/arrays", words: "numpy cells reshape ndarray experiment broadcasting slicing masks axes" },
     { label: "Model playground", href: "/playground/model", words: "temperature sampling top-p" },
     { label: "Embedding playground", href: "/playground/embedding", words: "vectors similarity" },
     { label: "Tokenizer", href: "/playground/tokenizer", words: "tokens bpe" },

@@ -1,8 +1,10 @@
 import type { Exercise } from "./content/types";
-import { HARNESS, usesNumpy, type CellRun, type PythonRun } from "./exercise";
+import { HARNESS, usesNumpy, type ArrayView, type CellRun, type PythonRun } from "./exercise";
 import type { OutputLine } from "./js-runner";
 
 const TIMEOUT_MS = 5000;
+
+const LOST = " This cleared the Python variables, so run the earlier cells again.";
 
 /* A worker cannot touch the page, and stopping it is the only way out of an endless loop. */
 const WORKER_SOURCE = `
@@ -42,6 +44,7 @@ export class PythonRunner {
     private queue: Promise<unknown> = Promise.resolve();
     /** Changes when Python starts again. Variables from an earlier start are gone. */
     starts = 0;
+    private alone = 0;
 
     /** Gets Python ready early, and NumPy when the code needs it. A failed download is reported by the run. */
     preload(code = "") {
@@ -87,23 +90,25 @@ export class PythonRunner {
         return { value: null, arrays: [], ...(await this.call<CellRun>("run_cell", [code, session], onReady, " This cleared the Python variables.")) };
     }
 
-    /** The same result as JsRunner.runTimed. The time does not include starting Python. */
+    /** The same result as JsRunner.runTimed, and the arrays to draw. Without a session, the code starts clean. The time does not include starting Python. */
     async runTimed(code: string, { session, onReady }: { session?: string; onReady: () => void }) {
         let start = performance.now();
         const lines: OutputLine[] = [];
+        let arrays: ArrayView[] = [];
         const ready = () => {
             onReady();
             start = performance.now();
         };
         try {
-            const run: Partial<CellRun> = session === undefined ? await this.run(code, [], ready) : await this.runCell(code, session, ready);
+            const run: Partial<CellRun> = await this.call<CellRun>("run_cell", [code, session ?? `alone-${++this.alone}`], ready, session && LOST);
+            arrays = run.arrays ?? [];
             if (run.output) lines.push({ level: "log", text: run.output.replace(/\n$/, "") });
             if (run.value != null) lines.push({ level: "result", text: run.value });
             if (run.error) lines.push({ level: "error", text: run.error });
         } catch (error) {
             lines.push({ level: "error", text: (error as Error).message });
         }
-        return { lines, ms: performance.now() - start, failed: lines.at(-1)?.level === "error" };
+        return { lines, arrays, ms: performance.now() - start, failed: lines.at(-1)?.level === "error" };
     }
 
     private call<Run>(name: string, args: [code: string, other: string], onReady?: () => void, lost = "") {

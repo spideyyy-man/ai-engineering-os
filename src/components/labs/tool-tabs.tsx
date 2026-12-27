@@ -7,14 +7,13 @@ import { cn } from "@/lib/utils";
 /** Links between the tools of one section, so moving on never needs the overview page. */
 export function ToolTabs({ label, tabs }: {
     label: string;
-    /** `also` is a second address that shows the same tool. */
-    tabs: { href: string; name: string; also?: string }[];
+    tabs: { href: string; name: string }[];
 }) {
     const pathname = usePathname().replace(/\/$/, "");
     return (
         <nav aria-label={label} className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
-            {tabs.map(({ href, name, also }) => {
-                const current = pathname === href || pathname === also;
+            {tabs.map(({ href, name }) => {
+                const current = pathname === href;
                 return (
                     <Link
                         key={href}

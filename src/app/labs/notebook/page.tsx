@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Code2, FileText, Play, RotateCcw, Square, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Code2, FileText, Play, Plus, RotateCcw, Square, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { NOTEBOOK_EXAMPLES } from "@/components/labs/starters";
 import { CodeOutput } from "@/components/shared/code-output";
+import { EmptyState } from "@/components/shared/empty-state";
 import { CodeEditor } from "@/components/shared/lazy-code-editor";
 import { Markdown } from "@/components/shared/markdown";
 import { Button } from "@/components/ui/button";
@@ -23,7 +25,7 @@ interface Run {
 }
 
 export default function NotebookPage() {
-    const { cells, addCell, updateCell, moveCell, removeCell } = useWorkspaceStore();
+    const { cells, addCell, addExample, updateCell, moveCell, removeCell } = useWorkspaceStore();
     const log = useLearnerStore((s) => s.log);
     const [js] = useState(() => new JsRunner());
     const [session, setSession] = useState(1);
@@ -47,11 +49,11 @@ export default function NotebookPage() {
             if (cell?.type !== "code") continue;
             setRunning(id);
             setStarting(cell.language === "python");
-            const { lines, ms, failed } = cell.language === "python"
+            const { lines, ms, failed, arrays } = cell.language === "python"
                 ? await python.runTimed(cell.source, { session: `notebook-${session}`, onReady: () => setStarting(false) })
-                : await js.runTimed(cell.source);
+                : { ...(await js.runTimed(cell.source)), arrays: undefined };
             const finished = { order: ++order.current, source: cell.source, ms, failed };
-            updateCell(id, { output: lines });
+            updateCell(id, { output: lines, arrays });
             setRuns((all) => ({ ...all, [id]: finished }));
             log("lab", "Notebook");
             if (failed) break;
@@ -67,7 +69,7 @@ export default function NotebookPage() {
         setSession(session + 1);
         order.current = 0;
         setRuns({});
-        cells.forEach((c) => updateCell(c.id, { output: [] }));
+        cells.forEach((c) => updateCell(c.id, { output: [], arrays: undefined }));
     };
 
     const runAll = () => {
@@ -94,8 +96,8 @@ export default function NotebookPage() {
     const button = "h-11 w-11 shrink-0 text-foreground-muted sm:h-8 sm:w-8";
 
     return (
-        <div className="space-y-6">
-            <PageHeader title="Notebook" description="Notes and Python cells that share variables, saved on this device.">
+        <div className="max-w-4xl space-y-6">
+            <PageHeader title="Notebook" description="Notes and Python cells that share variables, saved in this browser. NumPy arrays are drawn.">
                 <div className="flex gap-2">
                     {running ? (
                         <Button variant="outline" className="h-11" onClick={stop}><Square className="h-4 w-4" /> Stop</Button>
@@ -106,7 +108,7 @@ export default function NotebookPage() {
                 </div>
             </PageHeader>
 
-            {cells.length === 0 && <p className="py-12 text-center text-base text-foreground-muted">This notebook is empty. Add a code cell to start.</p>}
+            {cells.length === 0 && <EmptyState title="This notebook is empty" description="Add a code cell, or start from one of the examples below." />}
 
             <div ref={list} className="space-y-6">
                 {cells.map((cell, i) => {
@@ -118,6 +120,7 @@ export default function NotebookPage() {
                             key={cell.id}
                             role="group"
                             aria-label={name}
+                            className={cn(isCode && "overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface", running === cell.id && "border-accent")}
                             /* Capture: this must see the key before the editor turns it into a new line. */
                             onKeyDownCapture={(e) => {
                                 if (!e.shiftKey || e.key !== "Enter" || !(e.target as HTMLElement).closest(".cm-content, textarea")) return;
@@ -126,9 +129,9 @@ export default function NotebookPage() {
                                 runAndMoveOn(cell, i);
                             }}
                         >
-                            <div className="mb-1 flex items-center gap-x-1 text-sm text-foreground-muted">
+                            <div className={cn("flex items-center gap-x-1 text-sm text-foreground-muted", isCode ? "border-b border-border bg-background-secondary px-2 py-1" : "mb-1")}>
                                 {isCode && (
-                                    <Button size="icon" variant="ghost" className={cn(button, "text-foreground")} aria-label={`Run cell ${i + 1}`} disabled={!!running} onClick={() => run([cell.id])}><Play className="h-4 w-4" /></Button>
+                                    <Button size="icon" variant="ghost" className={cn(button, "text-foreground")} aria-label={`Run cell ${i + 1}`} disabled={!!running} onClick={() => run([cell.id])}><Play className="h-4 w-4 fill-current" /></Button>
                                 )}
                                 <span role={isCode ? "status" : undefined} className={cn("mr-auto min-w-0", runs[cell.id]?.failed && running !== cell.id && "text-destructive")}>{isCode ? status(cell) : "Text"}</span>
                                 {isCode && !cell.language && <span className="mr-2 text-xs">JavaScript</span>}
@@ -151,7 +154,7 @@ export default function NotebookPage() {
                                 </Button>
                             </div>
                             {isCode ? (
-                                <CodeEditor label={`${name} source`} language={cell.language ?? "javascript"} value={cell.source} onChange={(source) => updateCell(cell.id, { source })} onRun={() => run([cell.id])} minHeight="3rem" />
+                                <CodeEditor label={`${name} source`} language={cell.language ?? "javascript"} value={cell.source} onChange={(source) => updateCell(cell.id, { source })} onRun={() => run([cell.id])} minHeight="3rem" bare />
                             ) : showEditor ? (
                                 <Textarea
                                     aria-label={`${name} source`}
@@ -168,9 +171,9 @@ export default function NotebookPage() {
                                 <Markdown>{cell.source}</Markdown>
                             )}
                             {cell.output.length > 0 ? (
-                                <div className={cn("mt-2 max-h-96 overflow-y-auto rounded-[var(--radius-md)] bg-background-secondary p-3", running === cell.id && "opacity-60")}><CodeOutput lines={cell.output} /></div>
+                                <div className={cn("max-h-[36rem] overflow-y-auto border-t border-border p-4", running === cell.id && "opacity-60")}><CodeOutput lines={cell.output} arrays={cell.arrays} code={runs[cell.id]?.source ?? cell.source} /></div>
                             ) : (
-                                runs[cell.id] && running !== cell.id && <p className="mt-2 text-sm text-foreground-muted">No output. End the cell with a value or use {cell.language ? "print" : "console.log"} to see something.</p>
+                                runs[cell.id] && running !== cell.id && <p className="border-t border-border p-4 text-sm text-foreground-muted">No output. End the cell with a value or use {cell.language ? "print" : "console.log"} to see something.</p>
                             )}
                         </div>
                     );
@@ -181,6 +184,13 @@ export default function NotebookPage() {
                 <Button variant="outline" className="h-11" onClick={() => addCell("code")}><Code2 className="h-4 w-4" /> Add code</Button>
                 <Button variant="outline" className="h-11" onClick={() => addCell("markdown")}><FileText className="h-4 w-4" /> Add text</Button>
             </div>
+            <section aria-labelledby="examples">
+                <h2 id="examples" className="text-lg font-semibold text-foreground">Add a NumPy example</h2>
+                <p className="mt-0.5 text-base text-foreground-muted">Its cells go below yours, ready to run and change.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                    {NOTEBOOK_EXAMPLES.map((example) => <Button key={example.title} variant="outline" className="h-11" onClick={() => addExample(example)}><Plus className="h-4 w-4" /> {example.title}</Button>)}
+                </div>
+            </section>
             <p className="max-w-[68ch] text-sm leading-relaxed text-foreground-muted">
                 Shift + Enter runs a cell and moves to the next one. Ctrl/⌘ + Enter runs it and stays. Variables last until you leave the page, stop a run or restart.{cells.some((c) => c.type === "code" && !c.language) && " Python and JavaScript cells do not share variables."} Outputs are saved, so after a new visit run the cells again before you build on them.
             </p>

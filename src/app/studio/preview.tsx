@@ -29,6 +29,9 @@ const Part = ({ title, children }: { title: string; children: React.ReactNode })
     </section>
 );
 
+/** The live code in the text. A block keeps what the reader typed in it, so it has to start again when the author changes it. */
+const liveCode = (body: string) => (body.match(/^```python run\n[\s\S]*?^```/gm) ?? []).join("\n");
+
 /** The lesson as learners see it, in the styles of the lesson page. Answers given here are not saved. */
 export const Preview = memo(function Preview({ title, body, lesson }: { title: string; body: string; lesson?: Lesson }) {
     return (
@@ -44,7 +47,7 @@ export const Preview = memo(function Preview({ title, body, lesson }: { title: s
                 </section>
             )}
             <Boundary text={body}>
-                {body ? <Markdown size="lesson" className="mt-6">{body}</Markdown> : <p className="mt-6 text-sm text-foreground-muted">The text of the lesson appears here.</p>}
+                {body ? <Markdown key={liveCode(body)} size="lesson" className="mt-6">{body}</Markdown> : <p className="mt-6 text-sm text-foreground-muted">The text of the lesson appears here.</p>}
             </Boundary>
             {lesson && (
                 <Boundary text={JSON.stringify([lesson.exercise, lesson.references])}>

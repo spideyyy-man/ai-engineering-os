@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Play, Plus, Square, Trash2 } from "lucide-react";
+import { FILE_EXAMPLES } from "@/components/labs/starters";
 import { PageHeader } from "@/components/layout/page-header";
 import { CodeOutput } from "@/components/shared/code-output";
 import { CodeEditor } from "@/components/shared/lazy-code-editor";
 import { Button } from "@/components/ui/button";
+import type { ArrayView } from "@/lib/exercise";
 import { JsRunner, type OutputLine } from "@/lib/js-runner";
 import { python } from "@/lib/python-runner";
 import { cn } from "@/lib/utils";
@@ -17,6 +19,7 @@ interface Result {
     /** The code that ran, to tell when the output is out of date. */
     code: string;
     lines: OutputLine[];
+    arrays?: ArrayView[];
     ms: number;
     failed: boolean;
 }
@@ -70,6 +73,8 @@ export default function CodeLabPage() {
         setSelected(`untitled-${n}.py`);
     };
 
+    const missing = FILE_EXAMPLES.filter((e) => !files.some((f) => f.name === e.name));
+
     const failed = result?.failed;
     const status = running
         ? state === "starting" ? "Starting Python…" : "Running…"
@@ -80,10 +85,10 @@ export default function CodeLabPage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Code lab" description="Write Python and run it in your browser. Files are saved on this device." />
+            <PageHeader title="Code lab" description="Write Python and run it in your browser. Files are saved in this browser. End a file with an array to see it drawn." />
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-                <section aria-label="Editor" className="min-w-0 space-y-3 lg:col-span-3">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <section aria-label="Editor" className="min-w-0 space-y-3">
                     <div className="flex items-center gap-1 overflow-x-auto p-0.5">
                         {files.map((file) => (
                             <button
@@ -109,7 +114,7 @@ export default function CodeLabPage() {
                                 {running ? (
                                     <Button variant="outline" className="h-11" onClick={stop}><Square className="h-4 w-4" /> Stop</Button>
                                 ) : (
-                                    <Button className="h-11" onClick={run}><Play className="h-4 w-4" /> Run</Button>
+                                    <Button className="h-11" onClick={run}><Play className="h-4 w-4 fill-current" /> Run</Button>
                                 )}
                                 <span className="text-sm text-foreground-muted max-sm:hidden">or Ctrl/⌘ + Enter</span>
                                 <Button
@@ -129,16 +134,34 @@ export default function CodeLabPage() {
                             <Button className="mt-4 h-11" onClick={addFile}><Plus className="h-4 w-4" /> New file</Button>
                         </div>
                     )}
+                    {missing.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 pt-2">
+                            <h2 className="mr-1 text-sm text-foreground-muted">Add an example</h2>
+                            {missing.map((example) => (
+                                <Button
+                                    key={example.name}
+                                    variant="outline"
+                                    className="font-mono max-sm:h-11"
+                                    onClick={() => {
+                                        saveFile(example.name, example.content);
+                                        setSelected(example.name);
+                                    }}
+                                >
+                                    <Plus className="h-4 w-4" /> {example.name}
+                                </Button>
+                            ))}
+                        </div>
+                    )}
                 </section>
 
-                <section aria-label="Output" className="min-w-0 lg:col-span-2">
+                <section aria-label="Output" className="min-w-0">
                     <div className="flex h-11 flex-wrap items-center justify-between gap-x-3 sm:h-10">
                         <h2 className="text-sm font-semibold text-foreground">Output</h2>
                         <p role="status" className={cn("text-sm", failed && !running ? "text-destructive" : "text-foreground-muted")}>{status}</p>
                     </div>
-                    <div className={cn("mt-3 max-h-[32rem] min-h-40 overflow-y-auto rounded-[var(--radius-md)] bg-background-secondary p-4", running && "opacity-60")}>
+                    <div className={cn("mt-3 max-h-[44rem] min-h-40 overflow-y-auto rounded-[var(--radius-lg)] border border-border bg-surface p-4", running && "opacity-60")}>
                         {result?.lines.length ? (
-                            <CodeOutput lines={result.lines} />
+                            <CodeOutput lines={result.lines} arrays={result.arrays} code={result.code} />
                         ) : (
                             <p className="text-sm text-foreground-muted">
                                 {result ? `The code ran and printed nothing. Use ${isJs(result.file) ? "console.log" : "print"} to see a value.` : "What your code prints appears here. A run that takes more than a few seconds is stopped, so an endless loop is safe."}

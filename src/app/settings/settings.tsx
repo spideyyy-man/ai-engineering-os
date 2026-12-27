@@ -13,7 +13,18 @@ import { cn } from "@/lib/utils";
 import { useLearnerStore } from "@/stores/learner-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
-const THEMES = [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Same as device" }];
+/** A few cells on the background of the theme. */
+const ThemePicture = ({ dark }: { dark?: boolean }) => (
+    <span aria-hidden className={cn("grid grid-cols-3 gap-0.5 rounded-[var(--radius-xs)] border border-foreground/20 p-1.5", dark ? "bg-[#0e1120]" : "bg-[#f8f9fc]")}>
+        {["bg-[#1890f0]", dark ? "bg-[#262a40]" : "bg-[#e1e5f0]", "bg-[#f7622c]"].map((colour) => <span key={colour} className={cn("h-2.5 w-2.5 rounded-[2px]", colour)} />)}
+    </span>
+);
+
+const THEMES = [
+    { value: "light", label: "Light", picture: <ThemePicture /> },
+    { value: "dark", label: "Dark", picture: <ThemePicture dark /> },
+    { value: "system", label: "Same as device", picture: <span className="flex gap-1"><ThemePicture /><ThemePicture dark /></span> },
+];
 const GOALS = [5, 10, 15, 30, 45, 60].map((minutes) => ({ value: String(minutes), label: `${minutes} min` }));
 
 const STORES = { "aios-learner": useLearnerStore, "aios-workspace": useWorkspaceStore };
@@ -51,7 +62,7 @@ function describe(learner: Learner, projects: unknown[]) {
 function Choice({ legend, name, options, value, onChange }: {
     legend: string;
     name: string;
-    options: { value: string; label: string }[];
+    options: { value: string; label: string; picture?: React.ReactNode }[];
     value?: string;
     onChange: (value: string) => void;
 }) {
@@ -63,11 +74,12 @@ function Choice({ legend, name, options, value, onChange }: {
                     <label
                         key={o.value}
                         className={cn(
-                            "flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-4 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring sm:min-h-10",
+                            "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-md)] border px-4 py-2 text-base transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring sm:min-h-10",
                             o.value === value ? "border-accent bg-accent/10 font-medium text-accent" : "border-border text-foreground hover:border-border-hover hover:bg-surface-hover"
                         )}
                     >
                         <input type="radio" name={name} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} className="sr-only" />
+                        {o.picture}
                         {o.label}
                     </label>
                 ))}
@@ -80,8 +92,8 @@ function Section({ title, description, children }: { title: string; description:
     return (
         <section className="grid gap-x-10 gap-y-4 py-7 md:grid-cols-[16rem_minmax(0,1fr)]">
             <div>
-                <h2 className="text-base font-semibold text-foreground">{title}</h2>
-                <p className="mt-1 text-sm text-foreground-muted">{description}</p>
+                <h2 className="text-xl font-bold text-foreground">{title}</h2>
+                <p className="mt-1 text-base text-foreground-muted">{description}</p>
             </div>
             <div>{children}</div>
         </section>
@@ -128,12 +140,12 @@ function SavedData() {
                         }}
                     />
                 </div>
-                <p className="text-sm text-foreground-muted">Use a file to move to another browser or computer. It holds your progress, notes, code and projects.</p>
+                <p className="text-base text-foreground-muted">Use a file to move to another browser or computer. It holds your progress, notes, code and projects.</p>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             </div>
             <div className="space-y-2 border-t border-border pt-6">
                 <Button variant="outline" className="text-destructive" onClick={() => setResetting(true)}>Delete all saved data</Button>
-                <p className="text-sm text-foreground-muted">Starts again from zero. Your theme stays.</p>
+                <p className="text-base text-foreground-muted">Starts again from zero. Your theme stays.</p>
             </div>
 
             <Dialog open={!!backup} onOpenChange={(isOpen) => !isOpen && setBackup(undefined)}>
@@ -178,7 +190,7 @@ export function Settings() {
     const mounted = useMounted();
 
     return (
-        <div className="mx-auto max-w-4xl">
+        <div className="max-w-5xl">
             <PageHeader title="Settings" description="Everything is saved in this browser. There is no account." />
             <div className="mt-4 divide-y divide-border">
                 <Section title="Theme" description="How the app looks.">
