@@ -1,6 +1,6 @@
 ---
 title: Designing tools for agents
-minutes: 9
+minutes: 10
 keywords: tool design writing good tools API wrapper tool description error message tool search namespacing
 ---
 
@@ -52,7 +52,20 @@ Explain the tool as you would to a new colleague: what it does, when to use it a
 
 ## Worked example
 
-**Fewer steps.** Say an agent makes each call correctly 90% of the time. A chain of five calls all goes right in only 0.9 x 0.9 x 0.9 x 0.9 x 0.9 = **59%** of runs. With one tool that does all five steps, there is a single choice to get right: **90%**. Real agents can notice and repair some errors, so treat this as a simple model of the problem.
+**Fewer steps.** Say an agent makes each call correctly 90% of the time. A chain of five calls all goes right in only 0.9 x 0.9 x 0.9 x 0.9 x 0.9 = **59%** of runs. With one tool that does all five steps, there is a single choice to get right: **90%**.
+
+```python run
+import numpy as np
+
+right = np.array([0.80, 0.90, 0.95, 0.99])   # chance that one call is right
+steps = np.array([1, 2, 5, 10, 20])          # calls in a chain
+repaired = 0.0                               # share of errors it fixes itself
+
+right = right + (1 - right) * repaired
+(100 * right[:, None] ** steps).round()      # % of runs without an error
+```
+
+Read a row from left to right: even an agent that is right 99% of the time loses 18% of its runs over 20 calls. Real agents notice and repair some errors, so set `repaired` to 0.5. It helps a lot, and shorter chains still win.
 
 **Smaller results.** An address book has 2,000 contacts of about 50 tokens each. Listing them costs 100,000 tokens. A search that returns the best 5 costs **250**.
 

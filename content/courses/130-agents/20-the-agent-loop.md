@@ -1,6 +1,6 @@
 ---
 title: The agent loop
-minutes: 9
+minutes: 10
 ---
 
 One tool call answers "Where is my order?". But "Find out why this test fails and fix it" needs a search, then a file, then a change, then a test run, and nobody can say in advance how many steps it takes.
@@ -28,14 +28,47 @@ The user asks "Is order 104512 late?":
 - Step 2: the model calls `get_date`. The result says 12 May.
 - Step 3: the model calls no tool and answers: "Yes, by two days."
 
-Three model calls answered one question, and each call sent all the earlier messages again. Say the instructions and the question take 1,000 tokens, and each step adds 200:
+Run it. The model is a fake that follows a script, so that you can see the loop at work:
 
-| Call | Input tokens |
-|---|---|
-| 1 | 1,000 |
-| 2 | 1,200 |
-| 3 | 1,400 |
-| Total | 3,600 |
+```python run
+def fake_model(messages):
+    known = " ".join(messages)
+    if "promised" not in known:
+        return {"tool": "get_order", "args": {"order_id": "104512"}}
+    if "today" not in known:
+        return {"tool": "get_date", "args": {}}
+    return {"text": "Yes, by two days."}
+
+tools = {"get_order": lambda order_id: "promised for 10 May",
+         "get_date": lambda: "today is 12 May"}
+
+messages = ["Is order 104512 late?"]
+for step in range(1, 6):
+    reply = fake_model(messages)
+    print(f"step {step} reads {len(messages)} message(s) and returns {reply}")
+    if "text" in reply:
+        break
+    messages.append(tools[reply["tool"]](**reply["args"]))
+else:
+    print("step limit reached")
+```
+
+Break a tool: let `get_date` return `"error"`. The model learns nothing new, asks again, and only the step limit saves you.
+
+Each call also sent all the earlier messages again. Say the instructions and the question take 1,000 tokens, and each step adds 200. Each row below is a call, and each cell a part of what it sends:
+
+```python run
+import numpy as np
+
+calls, first, added = 3, 1000, 200
+parts = np.array([first] + [added] * (calls - 1))
+sent = np.tril(np.tile(parts, (calls, 1)))   # call i sends the parts 0 to i
+
+print("input tokens per call:", sent.sum(axis=1), "total:", sent.sum())
+sent
+```
+
+The triangle is the cost of an agent. Before you change `calls` to 6, answer this:
 
 ```check
 In the same setup, the task needs 6 calls instead of 3. How many input tokens are sent in total?

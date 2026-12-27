@@ -1,6 +1,6 @@
 ---
 title: Tool calling
-minutes: 9
+minutes: 10
 ---
 
 A language model on its own can only produce text. It cannot see today's date, look up an order or send an email. Ask it anyway, and it may invent an answer.
@@ -34,7 +34,33 @@ The user asks "Where is 104512?". Then four things happen:
 3. You send the conversation again, with the model's call and your result added to the end. The result carries the ID of the call it belongs to.
 4. The model reads the result and writes the answer.
 
-So one question needed two model calls.
+Here is the whole trip. The model is a fake: a few lines of Python that react to the last message as a model might. Everything else is the code you would write:
+
+```python run
+import re
+
+ORDERS = {"104512": ("anna", "shipped 9 May"), "104513": ("ben", "waiting")}
+
+def fake_model(messages):
+    last = messages[-1]
+    if last["role"] == "user":
+        order_id = re.search(r"\d+", last["content"])[0]
+        return {"call": "c1", "tool": "get_order", "args": {"order_id": order_id}}
+    return {"text": f"I looked it up: {last['content']}."}
+
+def get_order(order_id, user):
+    owner, status = ORDERS.get(order_id, (None, None))
+    return status if owner == user else f"No order {order_id} for this customer"
+
+messages = [{"role": "user", "content": "Where is 104512?"}]
+reply = fake_model(messages)                           # 1. a request, no answer
+result = get_order(**reply["args"], user="anna")       # 2. your code runs it
+messages += [{"role": "assistant", **reply},
+             {"role": "tool", "id": reply["call"], "content": result}]   # 3
+print(*messages, fake_model(messages), sep="\n")       # 4. the answer
+```
+
+One question needed two model calls. Now ask for 104513, which belongs to Ben. The model asks for it without hesitation, and only your code says no. `user` comes from the login, so the model never gets to fill it in.
 
 ```check
 The model returns a call to `get_order`, and your program ignores it. What happens to the order?

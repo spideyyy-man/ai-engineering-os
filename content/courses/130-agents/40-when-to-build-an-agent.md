@@ -1,6 +1,6 @@
 ---
 title: When to build an agent
-minutes: 9
+minutes: 10
 keywords: agent or workflow checklist decide cost autonomy multi-agent
 ---
 
@@ -44,6 +44,19 @@ A support task may cost 10 cents. At 2 dollars per million input tokens, that bu
 - The first call sends 4,000 tokens, and every step adds 1,500.
 - Six steps send 4,000 + 5,500 + 7,000 + 8,500 + 10,000 + 11,500 = **46,500** tokens.
 - A seventh step would send 13,000 more and break the budget.
+
+```python run
+import numpy as np
+
+first, added, budget = 4000, 1500, 50_000
+
+per_call = first + added * np.arange(10)
+so_far = per_call.cumsum()
+print("fits in the budget:", (so_far <= budget).sum(), "steps")
+np.array([per_call, so_far]) // 1000   # in thousands of tokens
+```
+
+The top row grows in even steps. The bottom row, which is the bill, runs away from it. Double the budget to 100,000: you get only 3 more steps.
 
 So this agent gets six steps, before you count its output. If the most common questions need the same three steps each time, build a workflow for those and send only the rest to an agent. Prompt caching makes repeated history cheaper, but does not make it free.
 
