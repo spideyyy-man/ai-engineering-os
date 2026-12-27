@@ -1,6 +1,6 @@
 ---
 title: Once or every time
-minutes: 9
+minutes: 10
 keywords: pass@k pass^k reliability consistency repeated trials non-deterministic agent
 ---
 
@@ -11,24 +11,22 @@ Run the same agent on the same task twice and you may get a pass and a fail. One
 - **pass@k** ("pass at k"): does **at least one** of k tries succeed? This fits when you can check the results and keep the best one, such as code with tests.
 - **pass^k** ("pass to the power of k"): do **all** k tries succeed? This fits when each try is a real customer.
 
-If every try succeeds with probability p, independently of the others:
-
-```python
-at_least_one = 1 - (1 - p) ** k
-all_of_them = p ** k
-```
+If every try succeeds with probability p, independently of the others, at least one succeeds with chance `1 - (1 - p) ** k`, and all succeed with chance `p ** k`.
 
 ## Worked example
 
 An agent succeeds 75% of the time:
 
-| Tries | At least one succeeds | All succeed |
-|---|---|---|
-| 1 | 75% | 75% |
-| 3 | 1 - 0.25 x 0.25 x 0.25 = **98%** | 0.75 x 0.75 x 0.75 = **42%** |
-| 8 | 99.998% | 10% |
+```python run
+p = 0.75
 
-It is the same agent, and all these numbers are true. With more tries, the first goes up and the second goes down. Always say which one you report, and for how many tries.
+for k in (1, 2, 3, 5, 8):
+    at_least_one = 1 - (1 - p) ** k
+    all_of_them = p ** k
+    print(f"{k}: at least one {at_least_one:7.2%}, all {all_of_them:7.2%}")
+```
+
+It is the same agent, and all these numbers are true. With more tries, the first goes up and the second goes down. Set `p` to 0.99, which sounds perfect: over 8 tries, about 1 customer in 13 meets a failure. Always say which number you report, and for how many tries.
 
 ```check
 A vendor says: "Our agent solves 95% of tasks." In small print: "best of 5 tries". You will use it for live phone calls. What do you ask for?
@@ -41,10 +39,25 @@ A vendor says: "Our agent solves 95% of tasks." In small print: "best of 5 tries
 
 ## The average hides the pattern
 
-Two agents both pass 50% of all runs:
+Two agents both pass 50% of all runs. Each row is a task, each column a try, and a filled cell a pass:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(1)
+tasks, tries = 12, 3
+
+a = np.repeat(np.arange(tasks)[:, None] < tasks / 2, tries, axis=1)
+b = rng.random((tasks, tries)) < 0.5
+
+for name, runs in (("A", a), ("B", b)):
+    print(f"{name} average {runs.mean():.0%}, any {runs.any(axis=1).mean():.0%},"
+          f" all {runs.all(axis=1).mean():.0%}")
+a, b
+```
 
 - Agent A always solves half of the tasks and never solves the others. Its pass^3 is **50%**, and you know which tasks to work on.
-- Agent B has an even chance on every task. Its pass^3 is only 0.5 x 0.5 x 0.5 = **12.5%**, and no task is safe.
+- Agent B has an even chance on every task. No task is safe. Set `tasks` to 2000: its pass^3 comes close to 0.5 x 0.5 x 0.5 = **12.5%**.
 
 So look at the results per task, and not only at the total. This also warns you about the formula. It holds for one task with one p. If you put the average of many different tasks into it, you get the wrong answer: for agent A it would say 12.5%.
 

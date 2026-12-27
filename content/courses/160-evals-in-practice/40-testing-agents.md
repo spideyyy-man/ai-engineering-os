@@ -1,6 +1,6 @@
 ---
 title: Testing agents
-minutes: 9
+minutes: 10
 keywords: agent evaluation evals outcome trajectory transcript grader isolated trial test an agent
 ---
 
@@ -38,13 +38,40 @@ A coding agent must fix a bug. Which grader is best as the main one?
 
 ## A fair test
 
-- **Start clean.** Each run gets a fresh copy of the files and the database. Leftovers from the last run can break the next one, or give away the answer.
+- **Start clean.** Each run gets a fresh copy of the files and the database. Leftovers from the last run can break the next one, or give away the answer. The block below shows it.
 - **Use fake tools for actions.** A test must not send real emails or move real money.
 - **Say what you check.** If the grader looks for a file called `report.csv`, the task must mention that name.
 - **Solve it once yourself.** A known good solution proves that the task is possible and that the grader accepts it.
 - **Test both directions.** Include cases where the agent should refund and cases where it should refuse. Otherwise an agent that always refunds looks perfect.
 
 You can start with 20 to 50 tasks taken from real failures.
+
+This fake agent follows a fixed script with a bug: it never checks who is asking. The grader looks at the outcome only, the way many first versions do:
+
+```python run
+from copy import deepcopy
+
+start = {"1042": {"price": 30, "refund": 0}}
+
+def agent(database, works):
+    if works:
+        database["1042"]["refund"] = database["1042"]["price"]
+        return ["lookup_order", "refund_order"]
+    return ["lookup_order"]             # says "Done" and refunds nothing
+
+def outcome_is_right(database):
+    return database["1042"]["refund"] == 30
+
+fresh_copy = False   # try True
+database = deepcopy(start)
+for number, works in enumerate([True, False, False], start=1):
+    if fresh_copy:
+        database = deepcopy(start)
+    calls = agent(database, works)
+    print(f"run {number}: {outcome_is_right(database)!s:<5} {calls}")
+```
+
+Runs 2 and 3 pass, although they did nothing: the refund from run 1 is still there. Set `fresh_copy` to `True` and they fail, as they should. Run 1 still passes without a customer check. Add a rule that `"verify_customer"` must be in `calls`, and the grader finds that too.
 
 Here is what one task needs:
 

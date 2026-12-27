@@ -1,6 +1,6 @@
 ---
 title: Small test sets and honest numbers
-minutes: 9
+minutes: 10
 keywords: confidence interval Wilson sample size leakage overfitting offline online
 ---
 
@@ -12,16 +12,26 @@ So write the uncertainty next to the score. A **confidence interval** gives the 
 
 ## Worked example
 
-All these results are about 83%, with their 95% intervals from Wilson's method:
+You do not need a formula to see how shaky a score is. The **bootstrap** pretends that your results are the whole world. It draws new test sets from them, again and again, and looks at how much the score jumps around:
 
-| Correct | Interval | Width |
-|---|---|---|
-| 5 of 6 | **44% to 97%** | 53 points |
-| 25 of 30 | **66% to 93%** | 26 points |
-| 83 of 100 | **74% to 89%** | 15 points |
-| 332 of 400 | **79% to 86%** | 7 points |
+```python run
+import numpy as np
 
-The first one says almost nothing. The third is useful, but it still cannot tell an 80% system from an 85% one. Four times as many examples make the interval about half as wide.
+rng = np.random.default_rng(0)
+
+def bootstrap(correct, total):
+    results = np.array([1] * correct + [0] * (total - correct))
+    again = rng.choice(results, size=(5000, total))   # drawn with repeats
+    return np.percentile(again.mean(axis=1), [2.5, 97.5])
+
+for correct, total in [(5, 6), (25, 30), (83, 100), (332, 400)]:
+    low, high = bootstrap(correct, total)
+    print(f"{correct:>3} of {total:<3} {low:.0%} to {high:.0%}")
+```
+
+All four results are about 83%. The first one says almost nothing. The third is useful, but it still cannot tell an 80% system from an 85% one. Four times as many examples make the interval about half as wide.
+
+Now add `(10, 10)`. The bootstrap claims 100% to 100%, because it has never seen a failure. That is its weak spot: with few examples or scores near 100% it is too sure of itself. **Wilson's method** handles these cases better, and you will write it in the exercise. It gives 44% to 97% for 5 of 6, and 66% to 93% for 25 of 30.
 
 ```check
 A test gives 83 of 100 correct. You want an interval about half as wide. How many examples do you need in total?
@@ -65,6 +75,21 @@ You try 20 prompt versions on the same 30 cases. The best one gets 27 of 30. You
 - [ ] Nothing useful, because 30 cases are too few
 > Among 20 versions, the winner is often good and also lucky on these 30 cases. The luck does not come along to the new ones. No test case was in the prompt, and still the number is too high, because you used the set to choose.
 ```
+
+Watch the luck disappear. Here all 20 prompts are equally good:
+
+```python run
+truth, prompts, cases = 0.80, 20, 30
+
+first = rng.binomial(cases, truth, size=(2000, prompts))   # 2,000 teams try this
+winner = first.max(axis=1)                                 # the best of 20
+second = rng.binomial(cases, truth, size=2000)             # the winner, new cases
+
+print(f"best of {prompts}: {winner.mean():.1f} of {cases}")
+print(f"same prompt on new cases: {second.mean():.1f} of {cases}")
+```
+
+The winner looks 4 cases better than it is. Set `cases` to 300, and the gap shrinks from 12 points to about 4. Set `prompts` to 1, and it is gone.
 
 ## Common mistakes
 
