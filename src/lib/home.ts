@@ -4,10 +4,11 @@ import { courseStatus, dayKey, type Activity, type CourseProgress } from "./prog
 /** Minutes studied on each of the last `days` days, ending today. */
 export function minutesByDay(activities: Activity[], now: number, days: number) {
     const today = new Date(now);
+    const minutes = new Map<string, number>();
+    for (const a of activities) minutes.set(dayKey(a.at), (minutes.get(dayKey(a.at)) ?? 0) + a.minutes);
     return Array.from({ length: days }, (_, i) => {
         const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1 - i));
-        const day = dayKey(date);
-        return { date, minutes: activities.filter((a) => dayKey(a.at) === day).reduce((sum, a) => sum + a.minutes, 0) };
+        return { date, minutes: minutes.get(dayKey(date)) ?? 0 };
     });
 }
 

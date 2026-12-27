@@ -16,7 +16,7 @@ export function PageHeader({ title, description, hero, children, className }: Pa
         <div className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8", className)}>
             <div className="min-w-0">
                 <h1 className={cn("text-balance font-bold tracking-tight text-foreground", hero ? "text-4xl leading-[1.05] sm:text-5xl" : "text-3xl leading-tight")}>{title}</h1>
-                {description && <p className={cn("mt-2 max-w-[60ch] text-pretty text-foreground-muted", hero ? "text-lg" : "text-base")}>{description}</p>}
+                {description && <p className={cn("mt-2 max-w-[68ch] text-pretty text-foreground-muted", hero ? "text-lg" : "text-base")}>{description}</p>}
             </div>
             {children && <div className="shrink-0">{children}</div>}
         </div>
