@@ -4,7 +4,7 @@
 
 **[▶ Live demo](https://spideyyy-man.github.io/ai-engineering-os/)** · [Good first issues](https://github.com/spideyyy-man/ai-engineering-os/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Contributing guide](CONTRIBUTING.md)
 
-AI Engineering OS is a free, open-source course for developers who want to go from "I've used ChatGPT" to "I build production AI systems". It has 82 short lessons in 22 courses, from Python to shipping AI services. Each lesson explains one idea with a worked example, asks questions as you read, and ends with a Python exercise that runs and is checked in your browser.
+AI Engineering OS is a free, open-source course for developers who want to go from "I've used ChatGPT" to "I build production AI systems". It has 95 short lessons in 23 courses, from Python and NumPy to shipping AI services. Every lesson has Python you can change and run on the page, asks questions as you read, and ends with an exercise that is checked in your browser.
 
 There is no account and no backend. Your progress, notes and code stay in your browser's local storage. Clearing site data removes them, so export a backup in Settings first.
 
@@ -12,12 +12,12 @@ There is no account and no backend. Your progress, notes and code stay in your b
 
 | Area | Route | What it does |
 |---|---|---|
-| Home | `/` | Continues where you stopped, and shows today's goal, streak and reviews |
-| Roadmap | `/roadmap` | The order to study in, with what depends on what |
-| Courses | `/courses` | Lessons with quick checks, interactive widgets, exercises, sources and notes. A quiz ends each course |
+| Home | `/` | Lets you run NumPy at once and choose by subject. Later it continues where you stopped |
+| Courses | `/courses` | Browse by subject. Lessons with code to run, quick checks, animated explanations, exercises, sources and notes. A quiz ends each course |
 | Review | `/review` | Brings questions back after 1 to 90 days, so that you remember them |
 | Labs | `/labs` | Build a RAG pipeline, fine-tune a small model, and write Python in an editor or a notebook. All of it runs in the browser |
-| Playground | `/playground` | Small models that show tokens, embeddings and sampling at work |
+| Playground | `/playground` | NumPy arrays drawn as coloured cells, with ready experiments, and small models that show tokens, embeddings and sampling at work |
+| Roadmaps | `/roadmaps` | Optional. Six short routes to a goal, such as learning NumPy, and the full AI engineering roadmap |
 | Projects | `/projects` | 8 guided projects, or track your own |
 | Interview | `/interview` | 53 questions with model answers, and a timed mock interview |
 | Ask the course | `/ai-tutor` | Searches lessons, papers and interview answers. It is not a language model |
