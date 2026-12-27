@@ -1,6 +1,6 @@
 ---
 title: Sharing work between requests
-minutes: 12
+minutes: 13
 keywords: prefix caching chunked prefill disaggregated prefill decode TTFT ITL TPOT inter-token latency goodput cache_salt vLLM scheduler stall
 ---
 
@@ -93,7 +93,25 @@ Start with the first two. They are settings on one server. Think about the third
 
 ## Measure the gaps, not the average
 
-An answer has 100 gaps between tokens: 99 of 20 ms and one of 820 ms. The average is (99 x 20 + 820) / 100 = **28 ms**, which looks healthy. The 95th percentile is 20 ms and hides the pause completely. The user saw the text freeze for most of a second.
+Take one user who receives 100 tokens, while someone else's prompt of 8,000 tokens arrives. The step times come from the simple server above:
+
+```python run
+import numpy as np
+
+def gaps(budget, prompt=8000, tokens=100):
+    """Milliseconds between the tokens of the user who is already reading."""
+    pieces = np.full(tokens, 0)
+    pieces[40 : 40 + prompt // budget] = budget   # prompt tokens in each step
+    return 20 + pieces / 10
+
+for budget in (8000, 1000, 500):
+    g = gaps(budget)
+    print(f"budget {budget}: mean {g.mean():.0f}, p95 {np.percentile(g, 95):.0f}, "
+          f"longest {g.max():.0f} ms")
+gaps(8000)[36:52], gaps(1000)[36:52]
+```
+
+The mean is **28 ms** each time, which looks healthy. Without splitting, even the 95th percentile is 20 ms and hides the pause completely. The user saw the text freeze for most of a second. With a budget of 1,000 the pause becomes 8 short ones, and now p95 shows them. Try a budget of 250.
 
 So log the longest gap of each answer as well as the usual percentiles.
 

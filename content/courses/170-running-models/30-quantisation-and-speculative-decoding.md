@@ -1,6 +1,6 @@
 ---
 title: Quantisation and speculative decoding
-minutes: 9
+minutes: 11
 keywords: quantization 4-bit int8 GPTQ draft model faster
 ---
 
@@ -18,13 +18,27 @@ Store `[-1.0, 0.2, 0.6]` in 4 bits, using whole numbers from -7 to 7:
 - Dividing gives -7, 1.4 and 4.2. Rounding gives **-7, 1 and 4**.
 - Restored: -1.0, 0.143 and 0.571. The largest error is about 0.06.
 
-```python
-values = [-1.0, 0.2, 0.6]
-scale = max(abs(v) for v in values) / 7
-stored = [round(v / scale) for v in values]
-print(stored)                                # [-7, 1, 4]
-print([round(q * scale, 3) for q in stored]) # [-1.0, 0.143, 0.571]
+Now do it to a whole matrix of random weights:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+weights = rng.normal(size=(8, 8)) * 0.1
+# weights[0, 0] = 3.0      # one very large weight
+
+def restore(weights, bits):
+    top = 2 ** (bits - 1) - 1
+    scale = abs(weights).max() / top
+    return np.round(weights / scale) * scale
+
+for bits in (8, 4, 3, 2):
+    error = abs(restore(weights, bits) - weights)[1:].mean()
+    print(f"{bits} bits: average error {error:.4f}")
+weights, restore(weights, 4), restore(weights, 2)
 ```
+
+At 4 bits the pattern survives. At 2 bits only three values are left, and most weights became 0. Now remove the first `#` to add one very large weight. It raises the scale, and at 4 bits nearly all the small weights are gone.
 
 ```check
 A group of weights is stored in the same 4-bit way. Its largest value is 7.0, and another weight is 0.4. What does 0.4 become after restoring?
@@ -35,7 +49,7 @@ A group of weights is stored in the same 4-bit way. Its largest value is 7.0, an
 > The scale is 7.0 / 7 = 1. So 0.4 / 1 rounds to 0, and the weight is lost. The answer 0.057 is 0.4 / 7, which divides by the number of levels and forgets the scale.
 ```
 
-One very large weight would raise the scale and make all the others less exact. That is why real methods often use a separate scale for each small group of weights.
+That is why real methods often use a separate scale for each small group of weights: a large value then spoils only its own group.
 
 ```widget
 quantisation
@@ -54,13 +68,19 @@ The small model guesses 5 tokens. The large model accepts the first and rejects 
 > One accepted guess plus the large model's replacement for the second. Guesses 3 to 5 are dropped, because they continued from a wrong token.
 ```
 
-How often guesses are accepted decides the gain. If each guess is accepted with the same independent chance, the average for 4 guesses is:
+How often guesses are accepted decides the gain. Here random numbers stand for both models:
 
-| Chance that a guess is accepted | Tokens per step of the large model |
-|---|---|
-| 50% | 1.9 |
-| 80% | 3.4 |
-| 90% | 4.1 |
+```python run
+def tokens_per_step(chance, guesses, steps=100_000):
+    accepted = rng.random((steps, guesses)) < chance
+    in_a_row = np.cumprod(accepted, axis=1).sum(axis=1)   # up to the first miss
+    return (in_a_row + 1).mean()    # plus one token from the large model
+
+chances, guesses = (0.5, 0.8, 0.9), (1, 2, 4, 8)
+np.array([[tokens_per_step(c, g) for g in guesses] for c in chances]).round(1)
+```
+
+Rows are the chances 50%, 80% and 90%, and columns are 1, 2, 4 and 8 guesses. With 4 guesses you get 1.9, 3.4 and 4.1 tokens per step of the large model. At 50%, going from 4 to 8 guesses adds almost nothing, because a wrong one nearly always comes first. Add a chance of 0.3 for text that is hard to predict.
 
 The real speed-up is smaller, because the small model also takes time.
 
