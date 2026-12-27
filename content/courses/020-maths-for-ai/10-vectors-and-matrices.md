@@ -46,6 +46,12 @@ The first result is the dot product from above. In a neural network, the numbers
 
 Each number in the result is one dot product: a row of the first matrix with a column of the second.
 
+Watch it cell by cell, then change a shape until it no longer fits.
+
+```widget
+matrix-multiply
+```
+
 ## Worked example
 
 A layer turns 2 numbers into 3, and you have a batch of 100 inputs:

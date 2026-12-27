@@ -76,6 +76,12 @@ Hotels are paid up to 140 euros per night.
 Question: Can I book first class to Lyon? The trip takes 2 hours.
 ```
 
+Follow a question from its vector to the finished prompt.
+
+```widget
+rag-pipeline
+```
+
 ## When not to use RAG
 
 - **All your text fits in the prompt.** Anthropic's article below suggests this up to about 200,000 tokens. Compare the cost: you pay for all of it on every question, though prompt caching lowers that.

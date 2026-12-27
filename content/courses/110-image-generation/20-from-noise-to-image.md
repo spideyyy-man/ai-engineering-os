@@ -29,6 +29,12 @@ The two factors belong together: 0.6 squared plus 0.8 squared is 1, so the overa
 
 And the size: an image of 512 x 512 pixels with 3 colours has 786,432 numbers. Stable Diffusion's compressed version is 64 x 64 x 4 = 16,384 numbers, **48 times** fewer.
 
+Watch a whole picture go to noise, and noise become a picture.
+
+```widget
+diffusion
+```
+
 ```check
 With the same factors 0.6 and 0.8, a noisy pixel is 0.3 and the network predicts noise of -0.3. What was the original pixel?
 - [ ] 0.1

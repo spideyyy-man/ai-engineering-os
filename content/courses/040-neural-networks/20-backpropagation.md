@@ -34,6 +34,12 @@ Now a small network with two weights: `h = relu(w1 * x)`, then `loss = (w2 * h -
 | before ReLU | 1, because the input is above 0 | 4 x 1 = 4 |
 | `w1` | `x = 2` | 4 x 2 = **8** |
 
+Go through the same numbers one step at a time.
+
+```widget
+backpropagation
+```
+
 The gradient of 2 at the error was computed once and used for both weights. In a deep network, this sharing is what saves the work.
 
 Notice also that the backward pass needed `h`, `x` and the error from the forward pass. These values must be kept, which is one reason why training needs much more memory than running a finished model.

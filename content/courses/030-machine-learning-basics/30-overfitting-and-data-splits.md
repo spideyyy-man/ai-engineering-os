@@ -30,6 +30,12 @@ Watch the loss on both the training and the validation set:
 | falls | falls | still learning | keep going |
 | low | rises | **overfitting** | more data, regularisation, stop earlier |
 
+The same happens when you give a curve more and more freedom to follow a few points.
+
+```widget
+overfitting
+```
+
 **Regularisation** is any method that makes memorising harder. Weight decay keeps the weights small. Dropout switches off random units during training. **Early stopping** means keeping the weights from the moment when the validation loss was lowest.
 
 ```check

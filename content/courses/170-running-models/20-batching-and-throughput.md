@@ -46,6 +46,12 @@ places = len(lengths) * max(lengths)
 print(sum(lengths) / places)  # 0.325
 ```
 
+Watch both ways serve the same queue.
+
+```widget
+batching
+```
+
 ```check
 Four requests need exactly 50 tokens each, and no other requests are waiting. How much does continuous batching gain over a static batch here?
 - [ ] It is four times as fast

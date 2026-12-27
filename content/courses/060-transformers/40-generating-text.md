@@ -14,6 +14,12 @@ You ask the same question twice and get two different answers. This is normal. A
 
 If your answers stop in the middle of a sentence, the length limit came first.
 
+Here is that loop with a very small model.
+
+```widget
+next-token
+```
+
 ## Ways to pick
 
 The model gives these probabilities for the next word after "The sky is": "blue" 0.5, "clear" 0.3, "grey" 0.15, "falling" 0.05.
