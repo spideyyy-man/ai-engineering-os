@@ -1,6 +1,6 @@
 ---
 title: Vectors and matrices
-minutes: 11
+minutes: 10
 keywords: linear algebra dot product matrix multiplication cosine similarity unit vector
 ---
 
@@ -27,18 +27,45 @@ a = [1, 0], b = [0.9, 0.1] and c = [10, 10]. Which one is more similar to a?
 > The dot products are 0.9 for b and 10 for c, because c is long. The cosines are about 0.99 for b and 0.71 for c, because b points almost the same way as a.
 ```
 
+Now the words from the start. The numbers are made up: how much each word has to do with animals, with being young and with offices.
+
+```python run
+import numpy as np
+
+puppy = np.array([9, 8, 0])
+dog = np.array([9, 2, 1])
+invoice = np.array([0, 1, 9])
+
+def cosine(a, b):
+    return a @ b / (np.linalg.norm(a) * np.linalg.norm(b))
+
+print("dot products", puppy @ dog, puppy @ invoice)
+print("cosines", cosine(puppy, dog).round(2), cosine(puppy, invoice).round(2))
+puppy, dog, invoice
+```
+
+The first number in each line compares `puppy` with `dog`, the second one compares it with `invoice`. In NumPy, `@` between two vectors is the dot product, and `np.linalg.norm` is the length.
+
+**Try it:** make the dog vector 10 times longer: `dog = 10 * np.array([9, 2, 1])`. The dot product becomes 10 times larger and the cosine does not move. Then change the numbers of `invoice` until it is closer to `puppy` than `dog` is.
+
 ## Matrix times vector
 
 Multiplying a matrix by a vector takes the dot product of **each row** with the vector. So a matrix turns one vector into another, often of a different length.
 
-```python
-import numpy as np
-W = np.array([[1, 2], [3, 4], [5, 6]])  # shape (3, 2)
-x = np.array([10, 1])                   # shape (2,)
-print(W @ x)                            # [12 34 56]
+```python run
+W = np.array([[1, 2],
+              [3, 4],
+              [5, 6]])
+x = np.array([10, 1])
+
+W, x, W @ x
 ```
 
-The first result is the dot product from above. In a neural network, the numbers in `W` are the **weights**: training changes them until the results are useful.
+The first result, 12, is the dot product from above.
+
+**Try it:** set `x` to `[1, 0]`, then to `[0, 1]`. Each one picks out a column of `W`. Every other `x` gives a mix of the two columns.
+
+In a neural network, the numbers in `W` are the **weights**: training changes them until the results are useful.
 
 ## The shape rule
 
@@ -53,6 +80,20 @@ A layer turns 2 numbers into 3, and you have a batch of 100 inputs:
 - The inputs have shape `(100, 2)` and the weights `(2, 3)`.
 - `inputs @ weights` has shape `(100, 3)`: one row of 3 results for each input.
 - That is 100 x 3 dot products of length 2, so 600 multiplications.
+
+The same with a batch of 4, so that you can see every number:
+
+```python run
+inputs = np.array([[1, 0], [0, 1], [1, 1], [2, -1]])
+weights = np.array([[1, 2, 3],
+                    [10, 20, 30]])
+
+inputs, weights, inputs @ weights
+```
+
+Point at a cell of the result and check it by hand: its row in `inputs` times its column in `weights`.
+
+**Try it:** write `weights @ inputs`. The error says which sizes do not match: 3 and 4.
 
 Here the inputs are rows, so they come first. In `W @ x` above, the input came second. Both styles are used, and the shape rule tells you which one you are looking at.
 

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { nextNumber, parseLesson, problemLine, ContentError } from "../content/parse.ts";
 import { lessonTemplate } from "../content/templates.ts";
+import { pick, reduceAxis, writeShape } from "./arrays.ts";
 import { attention, bpeSteps, broadcastShape, chunkRanges, cosineOf, descend, judge, lora, memory, quantise, sampling } from "./maths.ts";
 
 const near = (actual: number, expected: number, tolerance = 0.005) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not close to ${expected}`);
@@ -13,6 +14,32 @@ test("broadcasting lines shapes up from the right", () => {
     assert.equal(broadcastShape([4, 3], [4]), null);
     assert.deepEqual(broadcastShape([3], [3, 1]), [3, 3]);
     assert.deepEqual(broadcastShape([8, 1, 6], [7, 1]), [8, 7, 6]);
+});
+
+test("an index or a slice picks what NumPy picks", () => {
+    const picks = (text: string, size = 5) => pick(text, size, 0);
+    assert.deepEqual(picks("-1"), { picks: [4], keeps: false });
+    assert.deepEqual(picks(" 1 : 3 "), { picks: [1, 2], keeps: true });
+    assert.deepEqual(picks("::2"), { picks: [0, 2, 4], keeps: true });
+    assert.deepEqual(picks("::-1"), { picks: [4, 3, 2, 1, 0], keeps: true });
+    assert.deepEqual(picks("-2:"), { picks: [3, 4], keeps: true });
+    assert.deepEqual(picks("1:99"), { picks: [1, 2, 3, 4], keeps: true });
+    assert.deepEqual(picks("99::-2"), { picks: [4, 2, 0], keeps: true });
+    assert.deepEqual(picks("3:1"), { picks: [], keeps: true });
+    assert.deepEqual(picks("3:-9:-1"), { picks: [3, 2, 1, 0], keeps: true });
+    assert.deepEqual(picks("5"), { error: "IndexError: index 5 is out of bounds for axis 0 with size 5" });
+    assert.deepEqual(picks("::0"), { error: "ValueError: slice step cannot be zero" });
+    for (const text of ["", "a", "1:2:3:4", "1 2", "1.5"]) assert.ok("error" in picks(text), text);
+});
+
+test("a reduction collapses one axis", () => {
+    const a = [[1, 2, 3], [4, 5, 6]];
+    const values = (axis: 0 | 1 | null, name: "sum" | "mean" | "max") => reduceAxis(a, axis, name).map((r) => r.value);
+    assert.deepEqual(values(0, "sum"), [5, 7, 9]);
+    assert.deepEqual(values(1, "mean"), [2, 5]);
+    assert.deepEqual(values(null, "max"), [6]);
+    assert.deepEqual(reduceAxis(a, 1, "sum")[1].cells, [[1, 0], [1, 1], [1, 2]]);
+    assert.deepEqual([[3], [3, 1]].map(writeShape), ["(3,)", "(3, 1)"]);
 });
 
 test("gradient descent converges, or diverges when the rate is too high", () => {

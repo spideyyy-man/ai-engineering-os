@@ -67,7 +67,8 @@ export function LiveCode({ code: original }: { code: string }) {
         };
         try {
             for (const earlier of lesson.blocks.slice(0, lesson.blocks.indexOf(own))) {
-                if (earlier.ranIn && earlier.ranIn === python.starts) continue;
+                /* A block that is meant to fail gives nothing to the ones after it. */
+                if ((earlier.ranIn && earlier.ranIn === python.starts) || earlier.code.includes("# raises ")) continue;
                 const { error } = await runBlock(earlier);
                 if (error) throw new Error(`A code block further up stopped with an error, and this one needs it.\n${error}`);
             }

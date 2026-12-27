@@ -6,7 +6,9 @@ keywords: numpy ndarray axis dimension reshape transpose tensor batch
 
 You pass a model the right numbers in the wrong arrangement. If you are lucky, you get an error. If you are not, you get a wrong answer and no error at all. This lesson gives you the habit that catches both: know the **shape** of every array.
 
-The exercises run Python in your browser, with nothing to install. You need the basics: variables, lists, loops and functions. The code on this page runs there too: change a number, run it again, and see what happens to the array.
+The code on this page runs in your browser, with nothing to install. Change a number, run it again, and see what happens to the array. You need the basics of Python: variables, lists, loops and functions.
+
+This is a first taste. The course [NumPy](/courses/numpy) builds the same skills step by step, with many more arrays to try.
 
 ## What a shape tells you
 
@@ -24,6 +26,10 @@ table = np.array([[1, 2, 3],
 row, table
 ```
 
+**Try it:** add a third row `[7, 8, 9]` to `table`. The first number of the shape changes, because the shape counts rows first.
+
+Each block runs the ones above it first if you skipped them. So if a change stops with an error, press **Undo my changes** before you go on.
+
 To read a shape, give each axis a name. A language model cuts text into pieces called **tokens** (roughly, words or parts of words) and describes each token with a list of numbers. So `(32, 128, 768)` means 32 sentences, 128 tokens in each, and 768 numbers for each token.
 
 The first axis is usually the **batch**: several examples handled together, because that is faster than one at a time.
@@ -35,10 +41,13 @@ Take a small batch with 2 sentences, 3 tokens each and 4 numbers per token. It h
 ```python run
 x = np.arange(24).reshape(2, 3, 4)   # the numbers 0 to 23
 
-x[0], x[:, 0], x[0, 0]   # the first sentence, the first token of both, one token
+# the first sentence, the first token of both, one token
+x[0], x[:, 0], x[0, 0]
 ```
 
 An index picks one position and removes that axis. A `:` keeps the whole axis.
+
+**Try it:** change `x[0, 0]` to `x[:, -1]`, the last token of both sentences. Then make `x[0, 1, 2]` the whole last line. No axes are left, so you get a plain number.
 
 ```check
 x has shape (2, 3, 4): sentences, tokens, numbers. What does x[:, :, 0] give you?
@@ -53,12 +62,13 @@ x has shape (2, 3, 4): sentences, tokens, numbers. What does x[:, :, 0] give you
 
 `sum`, `mean` and `max` combine numbers along an axis. That axis disappears:
 
-```python
-x.mean(axis=1).shape   # (2, 4)  averaged over the 3 tokens
-x.mean(axis=2).shape   # (2, 3)  averaged over the 4 numbers
+```python run
+x.mean(axis=1), x.mean(axis=2)   # over the 3 tokens, over the 4 numbers
 ```
 
-`axis` names the axis that goes away, not the one that stays. The first line is a simple way to turn a sentence into one vector: average the vectors of its tokens.
+The shapes are `(2, 4)` and `(2, 3)`. `axis` names the axis that goes away, not the one that stays. The first result is a simple way to turn a sentence into one vector: average the vectors of its tokens.
+
+**Try it:** predict the shape of `x.max(axis=0)`, then run it. Which axis is gone?
 
 ## Regrouping is not swapping
 
@@ -75,6 +85,8 @@ a, a.reshape(3, 2), a.transpose()
 ```
 
 Both results have shape `(3, 2)`, but the numbers are in different places. If the rows of `a` are two sentences, `transpose` keeps each sentence together, now as a column. `reshape` cuts across them.
+
+**Try it:** give `reshape` the sizes `(6, 1)`, then `(4, 2)`. The second one stops with an error, because 6 numbers cannot fill 8 places.
 
 With more than two axes, tell `transpose` the new order. `x.transpose(0, 2, 1)` keeps the batch and swaps the last two axes, so `(2, 3, 4)` becomes `(2, 4, 3)`.
 

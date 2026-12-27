@@ -1,6 +1,6 @@
 ---
 title: Generating text
-minutes: 13
+minutes: 12
 keywords: temperature top-p top-k nucleus sampling greedy KV cache decoding inference
 ---
 
@@ -13,6 +13,33 @@ You ask the same question twice and get two different answers. This is normal. A
 3. Repeat until the model picks its special end token, or a length limit is reached.
 
 If your answers stop in the middle of a sentence, the length limit came first.
+
+This is the whole loop, with the smallest possible language model. It only counts which word followed which in its training text:
+
+```python run
+import random
+from collections import Counter, defaultdict
+
+text = "the cat sat on the mat . the dog sat on the cat . the cat ran . "
+words = text.split()
+
+follows = defaultdict(Counter)
+for word, following in zip(words, words[1:]):
+    follows[word][following] += 1
+print("after 'the':", dict(follows["the"]))
+
+random.seed(0)
+word, written = "the", ["the"]
+while word != "." and len(written) < 12:
+    options = follows[word]   # 1. run
+    word = random.choices(list(options), options.values())[0]   # 2. pick
+    written.append(word)
+print(" ".join(written))
+```
+
+A real model looks at the whole text and not only at the last word, and it has learned far more. The loop is the same.
+
+**Try it:** change the seed a few times. Some of the sentences were never in the training text. Then replace the `random.choices(...)[0]` part with `max(options, key=options.get)`, which always takes the most likely word. With this text it runs in a circle: "the cat sat on the cat sat on".
 
 ## Ways to pick
 
@@ -27,21 +54,25 @@ The model gives these probabilities for the next word after "The sky is": "blue"
 | | blue | clear | grey | falling |
 |---|---|---|---|---|
 | Original (temperature 1) | 0.50 | 0.30 | 0.15 | 0.05 |
-| Temperature 0.5 | 0.68 | 0.25 | 0.06 | 0.01 |
-| Temperature 2 | 0.38 | 0.29 | 0.21 | 0.12 |
 | Top-p 0.8 | 0.625 | 0.375 | 0 | 0 |
 
 Temperature divides the model's raw scores before softmax. That has the same effect as raising each probability to the power `1 / temperature` and rescaling:
 
-```python
+```python run
 import numpy as np
 
-def with_temperature(probs, temperature):
-    p = np.array(probs) ** (1 / temperature)
-    return p / p.sum()
+probs = np.array([0.5, 0.3, 0.15, 0.05])   # blue, clear, grey, falling
 
-print(with_temperature([0.5, 0.3, 0.15, 0.05], 0.5).round(2))   # [0.68 0.25 0.06 0.01]
+rows = []
+for temperature in [0.5, 1, 2]:
+    p = probs ** (1 / temperature)
+    rows.append(p / p.sum())
+np.array(rows)
 ```
+
+The rows are temperature 0.5, 1 and 2. "falling" goes from 1% to 5% to 12%.
+
+**Try it:** add 0.1 and 10 to the list. At 0.1 the result is almost greedy. At 10 the four words are nearly equally likely.
 
 Compare settings yourself in the [Model playground](/playground/model).
 
@@ -82,7 +113,20 @@ A model at temperature 0 gives a wrong date for an event. You ask 10 more times.
 
 Each step needs the keys and values of all earlier tokens. They do not change, so the model stores them in a **KV cache** and computes only the new token's. Without it, every step would process the whole text again.
 
-The price is memory that grows with the text. Take a model with 32 layers that stores 1,024 numbers for the key and 1,024 for the value, per token and layer, at 2 bytes each. That is 32 x 2,048 x 2 = 131,072 bytes, or 128 KB for each token. A chat of 8,000 tokens needs about 1 GB, and so does every other chat running at the same time.
+The price is memory that grows with the text. Take a model with 32 layers that stores 1,024 numbers for the key and 1,024 for the value, per token and layer, at 2 bytes each:
+
+```python run
+layers, numbers, size_in_bytes = 32, 1024 + 1024, 2
+tokens = 8_000
+
+per_token = layers * numbers * size_in_bytes
+print(f"per token: {per_token / 1024:.0f} KB")
+print(f"this chat: {per_token * tokens / 1e9:.2f} GB")
+print(f"steps without the cache: {tokens * (tokens + 1) // 2:,}")
+print(f"steps with the cache:    {tokens:,}")
+```
+
+A chat of 8,000 tokens needs about 1 GB, and so does every other chat running at the same time. The last two lines show what the memory buys. They count how many tokens go through the model in total, if the text is written token by token from the start.
 
 ## Common mistakes
 

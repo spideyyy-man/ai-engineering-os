@@ -8,15 +8,54 @@ You add more layers to a network that works, and it gets worse. Or training runs
 
 ## Vanishing and exploding gradients
 
-The backward pass multiplies one derivative per layer. Suppose each of 50 layers multiplies the gradient by 0.9. Then `0.9 ** 50` is about 0.005, so the first layer hardly learns. This is a **vanishing gradient**.
+The backward pass multiplies one derivative per layer. Suppose each of 50 layers multiplies the gradient by the same number:
 
-If each layer multiplies by 1.1 instead, the gradient grows about 117 times. This is an **exploding gradient**. The difference between 0.9 and 1.1 looks small, but depth magnifies it.
+```python run
+import numpy as np
+
+for factor in [0.9, 1.0, 1.1]:
+    print(f"{factor} per layer: {factor ** 50:.3f} after 50 layers")
+```
+
+At 0.9, the first layer gets almost nothing and hardly learns. This is a **vanishing gradient**. At 1.1, the gradient grows about 117 times. This is an **exploding gradient**. The difference between 0.9 and 1.1 looks small, but depth magnifies it.
+
+**Try it:** use 0.99 and 1.01. How close to 1 must the factor be before 50 layers do no harm?
 
 ## Four tools
 
 **Residual connections** compute `x + f(x)` instead of `f(x)`. The derivative is `1 + f'(x)`. Even when `f'(x)` is close to 0, the gradient still passes through.
 
-**Normalisation** brings the numbers inside the network back to a similar scale. Layer normalisation takes the numbers of one token, subtracts their mean and divides by their standard deviation. `[2, 4, 6]` becomes about `[-1.22, 0, 1.22]`, and `[200, 400, 600]` becomes the same. Two learned numbers for each place in the list can then scale and shift the result.
+Here a gradient goes back through 20 random layers, and we note its length at each one. The first cell is the layer next to the loss:
+
+```python run
+rng = np.random.default_rng(0)
+residual = False
+
+layers = [rng.normal(size=(16, 16)) / 10 for _ in range(20)]
+gradient = np.ones(16) / 4          # length 1 at the last layer
+lengths = []
+for W in layers:
+    back = W @ gradient             # through the layer
+    gradient = gradient + back if residual else back
+    lengths.append(np.linalg.norm(gradient))
+
+print(f"length at the first layer: {lengths[-1]:.2g}")
+np.array(lengths).reshape(2, 10)
+```
+
+**Try it:** set `residual = True`. The same layers now let the gradient through to the first one. It even grows a little on the way, which is one reason why residual connections are used together with the next tool.
+
+**Normalisation** brings the numbers inside the network back to a similar scale. Layer normalisation takes the numbers of one token, subtracts their mean and divides by their standard deviation:
+
+```python run
+def layer_norm(x):
+    return (x - x.mean()) / x.std()
+
+small = np.array([2, 4, 6])
+layer_norm(small), layer_norm(100 * small), layer_norm(small + 50)
+```
+
+All three come out the same, about `[-1.22, 0, 1.22]`. The layer after it always gets numbers of a familiar size. Two learned numbers for each place in the list can then scale and shift the result.
 
 **Gradient clipping** scales a gradient down when its length passes a limit. The gradient `[3, 4]` has length 5. With a limit of 1 it becomes `[0.6, 0.8]`: same direction, length 1.
 
@@ -30,6 +69,18 @@ The gradient is [30, 40] and you clip it by length with a limit of 5. What do yo
 - [ ] [25, 35]
 > The length is 50, so everything is divided by 10. [5, 5] comes from limiting each number on its own, which turns the step in a new direction: the second weight should move more than the first.
 ```
+
+The difference is larger when one number stands out. The second result limits each number on its own:
+
+```python run
+gradient = np.array([1.0, 40.0])
+
+by_length = gradient / np.linalg.norm(gradient)
+each_number = np.clip(gradient, -1, 1)
+gradient, by_length, each_number
+```
+
+The gradient says: move the second weight, and leave the first almost alone. Clipping by length keeps that message. Clipping each number moves both weights equally.
 
 ## From symptom to first action
 

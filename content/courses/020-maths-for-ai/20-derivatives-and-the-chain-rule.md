@@ -8,9 +8,23 @@ A model has millions of weights and gives a wrong answer. Which weights should c
 
 ## What a derivative tells you
 
-A **derivative** says how fast the output changes when you nudge the input. If the derivative is 6, a nudge of 0.01 raises the output by about 0.06. If it is -6, the same nudge lowers it by about 0.06.
+A **derivative** says how fast the output changes when you nudge the input. You can measure it: nudge, and divide the change of the output by the size of the nudge.
 
-You need only a few rules:
+```python run
+def f(x):
+    return x ** 2
+
+x = 3
+for nudge in [1, 0.1, 0.01, 0.001]:
+    slope = (f(x + nudge) - f(x)) / nudge
+    print(f"nudge {nudge:<6} slope {slope:.4f}")
+```
+
+The smaller the nudge, the closer the slope comes to 6. That is the derivative of `x ** 2` at 3: a nudge of 0.01 raises the output by about 0.06.
+
+**Try it:** set `x = -3`. The slope is now close to -6, so the same nudge lowers the output. Then let `f` return `5 * x`. The slope is 5 at every point and for every nudge.
+
+You do not have to measure each time. A few rules give the exact answer:
 
 | Function of `x` | Derivative | Example |
 |---|---|---|
@@ -35,17 +49,29 @@ Take `loss = (2 * w + 1) ** 2` at `w = 1`:
 
 ## Check it with a nudge
 
-You can test any derivative without calculus. Nudge the input both ways and measure the slope:
+Measure all three rates and see whether they multiply. This time the nudge goes both ways, which is more exact:
 
-```python
-def loss(w):
-    return (2 * w + 1) ** 2
+```python run
+def slope(f, x, h=0.001):
+    return (f(x + h) - f(x - h)) / (2 * h)
 
-h = 0.001
-print((loss(1 + h) - loss(1 - h)) / (2 * h))   # about 12
+def inner(w):
+    return 2 * w + 1
+
+def outer(i):
+    return i ** 2
+
+w = 1
+print("inner slope", round(slope(inner, w), 3))
+print("outer slope", round(slope(outer, inner(w)), 3))
+print("whole slope", round(slope(lambda w: outer(inner(w)), w), 3))
 ```
 
-This is too slow for training, because every weight needs its own runs. It is a very good test for a derivative you worked out yourself.
+The outer slope is measured at `inner(w)`, which is 3, and not at `w`.
+
+**Try it:** set `w = 3`. The inner slope stays 2, the outer one becomes 14, and the whole is again their product.
+
+Nudging is too slow for training, because every weight needs its own runs. It is a very good test for a derivative you worked out yourself.
 
 ```check
 For a weight w = 2, the derivative of the loss is -4. You want a lower loss. What should you do with w?
@@ -62,7 +88,26 @@ With several inputs, take one derivative at a time and hold the other inputs sti
 
 For `a ** 2 + 3 * b` at `a = 2`, `b = 5`, the gradient is `[4, 3]`. The derivative for `a` ignores `b`, and the other way round.
 
-The gradient points in the direction of steepest increase. Training wants a lower loss, so it steps the other way.
+```python run
+import numpy as np
+
+def f(p):
+    a, b = p
+    return a ** 2 + 3 * b
+
+p = np.array([2.0, 5.0])
+gradient = np.array([
+    slope(lambda a: f([a, p[1]]), p[0]),   # b stands still
+    slope(lambda b: f([p[0], b]), p[1]),   # a stands still
+])
+moved = p - 0.1 * gradient
+print("before", f(p), " after", f(moved).round(2))
+p, gradient, moved
+```
+
+The gradient points in the direction of steepest increase. Training wants a lower loss, so it steps the other way, as the last lines do. One step lowers the output from 19 to 16.66.
+
+**Try it:** step with `+` instead of `-`. The output goes up.
 
 ```check
 What is the derivative of (w * w - 5) ** 2 at w = 3?
@@ -72,6 +117,8 @@ What is the derivative of (w * w - 5) ** 2 at w = 3?
 - [x] 48, both parts multiplied
 > The inner value is 9 - 5 = 4, so the outer derivative is 2 x 4 = 8. The inner derivative is 2 x 3 = 6. The chain rule multiplies: 8 x 6 = 48.
 ```
+
+To check it, put `w * w - 5` into `inner` in the block with the three slopes, and set `w = 3`.
 
 ## Common mistakes
 

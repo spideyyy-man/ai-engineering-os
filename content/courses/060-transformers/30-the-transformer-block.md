@@ -1,6 +1,6 @@
 ---
 title: The transformer block
-minutes: 13
+minutes: 12
 keywords: transformer architecture LLM large language model decoder encoder feed-forward position RoPE GPT-2 parameters
 ---
 
@@ -18,7 +18,38 @@ x = x + attention(norm(x))
 x = x + feed_forward(norm(x))
 ```
 
-You know both tools from the lesson on stable training. The original transformer applied the normalisation after each part. Most newer models apply it before, as here, because that trains more reliably in deep stacks.
+You know both tools from the lesson on stable training. Here is a whole block, small enough to see. The numbers in it are random, because it has not been trained:
+
+```python run
+import numpy as np
+
+rng = np.random.default_rng(0)
+size = 6                                  # numbers per token
+W_q, W_k, W_v, W_o = rng.normal(0, 0.4, (4, size, size))
+W_in, W_out = rng.normal(0, 0.4, (size, 24)), rng.normal(0, 0.2, (24, size))
+
+def norm(x):
+    return (x - x.mean(-1, keepdims=True)) / x.std(-1, keepdims=True)
+
+def attention(x):
+    scores = (x @ W_q) @ (x @ W_k).T / np.sqrt(size)
+    e = np.exp(scores - np.triu(np.full(scores.shape, np.inf), k=1))
+    return e / e.sum(-1, keepdims=True) @ (x @ W_v) @ W_o
+
+def feed_forward(x):
+    return np.maximum(0, x @ W_in) @ W_out
+
+def block(x):
+    x = x + attention(norm(x))
+    return x + feed_forward(norm(x))
+
+x = rng.normal(size=(4, size))            # 4 tokens
+x, block(x)
+```
+
+**Try it:** make the last line `x, block(x), block(block(x))`. The shape stays the same, so you can stack as many blocks as you like. Then change only the last token by writing `x[3] = -x[3]` before the last line. The first three rows of the output do not move, because of the causal mask.
+
+The original transformer applied the normalisation after each part. Most newer models apply it before, as here, because that trains more reliably in deep stacks.
 
 ```check
 In a transformer, token 3 is a name and token 10 is "she". Which part can bring information about the name to token 10?
@@ -45,7 +76,26 @@ The shape does not change from block to block. This is why blocks can be stacked
 
 ## Position information
 
-Attention compares vectors and ignores where they stand. An encoder without extra help would treat "dog bites man" and "man bites dog" as the same set of words. A causal mask gives a decoder only a weak hint about the order. So the model also needs **position information**. The original transformer added a position vector to each input. Many newer models rotate the queries and keys by an angle that depends on the position (**RoPE**).
+Attention compares vectors and ignores where they stand. To see it, give "bites" the vector it gets from attention in two sentences with opposite meanings, without a mask:
+
+```python run
+word = {name: rng.normal(size=4) for name in ["dog", "bites", "man"]}
+place = rng.normal(size=(3, 4))           # one vector for each position
+position = 0.0                            # 1.0 switches them on
+
+def look(sentence):
+    x = np.array([word[name] for name in sentence.split()])
+    x = x + position * place
+    scores = x @ x.T / np.sqrt(4)
+    e = np.exp(scores)
+    return (e / e.sum(-1, keepdims=True) @ x)[1]   # row 1 is "bites"
+
+look("dog bites man"), look("man bites dog")
+```
+
+Both results are the same, so the model could not tell who bites whom. **Try it:** set `position = 1.0`. Now they differ.
+
+A causal mask gives a decoder only a weak hint about the order. So the model also needs **position information**. The original transformer added a position vector to each input, as in this block. Many newer models rotate the queries and keys by an angle that depends on the position (**RoPE**).
 
 ## Encoder and decoder
 
@@ -61,10 +111,22 @@ A **large language model (LLM)** is usually a decoder trained on a lot of text t
 
 Take one block with a model size of 768 and a feed-forward size of 3,072, without biases and normalisation:
 
-- Attention has four 768 x 768 matrices (query, key, value and output): about 2.36 million.
-- The feed-forward network has 768 x 3,072 and 3,072 x 768: about 4.72 million.
+```python run
+size = 768
+hidden = 4 * size
+blocks, vocabulary = 12, 50_257
 
-So two thirds of the block is the feed-forward network. Twelve such blocks hold about 85 million parameters. The token embeddings add 50,257 x 768, about 39 million. Together that is the size of the smallest GPT-2 model, about 124 million.
+attention_part = 4 * size * size          # query, key, value, output
+feed_forward_part = 2 * size * hidden     # up and down again
+one_block = attention_part + feed_forward_part
+
+print(f"attention     {attention_part / 1e6:6.2f} million")
+print(f"feed-forward  {feed_forward_part / 1e6:6.2f} million")
+print(f"all blocks    {blocks * one_block / 1e6:6.2f} million")
+print(f"embeddings    {vocabulary * size / 1e6:6.2f} million")
+```
+
+Two thirds of the block is the feed-forward network. The blocks and the embeddings together have about 124 million parameters. That is the size of the smallest GPT-2 model.
 
 ```check
 You double the model size from 768 to 1,536, and the feed-forward size with it. What happens to the parameters of a block?
@@ -74,6 +136,8 @@ You double the model size from 768 to 1,536, and the feed-forward size with it. 
 - [ ] They stay the same, because the text is no longer
 > Each matrix goes from n x m to 2n x 2m, which is 4 times the numbers. Splitting into more heads divides the same matrices differently and adds nothing. A longer text adds no weights to these matrices either; it adds work.
 ```
+
+Change `size` in the block above to check it. The embeddings only double, because the size of the vocabulary stays the same.
 
 ## Common mistakes
 

@@ -1,6 +1,6 @@
 ---
 title: Pretraining on the web
-minutes: 9
+minutes: 11
 keywords: pre-training pretrain base model web data Common Crawl FineWeb trained ChatGPT
 ---
 
@@ -26,17 +26,39 @@ Raw web pages are mostly menus, adverts, copies and spam. Much of the work is th
 - **Remove duplicates**: a page copied 1,000 times would count 1,000 times and be learned by heart.
 - **Remove personal data**, such as email addresses and ID numbers.
 
+Duplicates do more harm than you might expect. Here a tiny model counts which word follows "is" on 23 pages, and 20 of them are copies of one advert:
+
+```python run
+from collections import Counter
+
+pages = ["the sea is blue", "the sea is deep", "the sea is cold"]
+pages += ["the sea is cheap this week"] * 20
+
+def learn(pages):
+    after_is = Counter()
+    for page in pages:
+        words = page.split()
+        after_is[words[words.index("is") + 1]] += 1
+    for word, times in after_is.most_common():
+        print(f"  the sea is {word:6} {times / after_is.total():.0%}")
+
+learn(pages)
+```
+
+**Try it:** learn from the pages without exact copies, with `learn(dict.fromkeys(pages))`. All four words are now equally likely. Then change one letter in some of the copies. They count as new pages again, which is why real pipelines also look for near-copies.
+
 ## The training task
 
 The training loop repeats one small task: read a window of tokens, predict the **next token**, and adjust the weights so the right one becomes a little more likely. One sentence gives many examples at once:
 
-```text
-Input so far          Right answer
-The                   tide
-The tide              rises
-The tide rises        twice
-The tide rises twice  daily
+```python run
+words = "The tide rises twice daily".split()
+
+for i in range(1, len(words)):
+    print(f"{' '.join(words[:i]):22} -> {words[i]}")
 ```
+
+Nobody had to label anything. **Try it** with a longer sentence of your own: a text of `n` words gives `n - 1` examples.
 
 To do this well across the web, a model has to pick up spelling, facts, code and arguments, because all of them help it predict what comes next.
 
@@ -55,11 +77,22 @@ You only have a base model, and you want the French word for "cheese". Which pro
 
 How long does it take to train a model with 8 billion parameters on 15 trillion tokens? A common estimate is 6 operations per parameter per token: 2 for the prediction (one multiplication and one addition) and about 4 for working out the updates.
 
-- Work: 6 x 8 billion x 15 trillion = 7.2 x 10^23 operations.
-- Suppose one GPU sustains 4 x 10^14 operations per second. It needs 1.8 billion seconds, or **500,000 hours**.
-- With 1,000 such GPUs, that is 500 hours: about **3 weeks**, if nothing breaks.
+```python run
+parameters = 8e9
+tokens = 15e12
+speed = 4e14          # operations per second that one GPU sustains
+gpus = 1000
 
-At a rental price of 2 dollars per GPU hour, that single run costs 1 million dollars. Failed runs, experiments and staff come on top.
+work = 6 * parameters * tokens
+hours = work / speed / 3600
+
+print(f"work:       {work:.1e} operations")
+print(f"one GPU:    {hours:,.0f} hours")
+print(f"{gpus} GPUs:  {hours / gpus / 24:.0f} days")
+print(f"rent at $2: ${2 * hours:,.0f}")
+```
+
+That is about **3 weeks** with 1,000 GPUs, if nothing breaks, and 1 million dollars for that single run. Failed runs, experiments and staff come on top.
 
 ```check
 You keep the same 1,000 GPUs, but train a 16-billion-parameter model on 7.5 trillion tokens. How long does it take?
@@ -69,6 +102,8 @@ You keep the same 1,000 GPUs, but train a 16-billion-parameter model on 7.5 tril
 - [ ] About 12 weeks, because attention grows with the square of the size
 > The work is 6 x parameters x tokens. Twice the parameters and half the tokens cancel out. The square law for attention is about the length of the input, and it does not concern the number of parameters.
 ```
+
+Put these numbers into the calculation above to check it. Then try 100 GPUs, and see why small teams rarely do this.
 
 ## Do you need to pretrain?
 

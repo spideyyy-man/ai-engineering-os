@@ -1,6 +1,6 @@
 ---
 title: Expressions as graphs
-minutes: 11
+minutes: 12
 keywords: autograd computation graph micrograd value node forward pass
 ---
 
@@ -17,7 +17,7 @@ Each node in the graph stores four things:
 - its **operation**, such as plus or times
 - its **gradient**, which starts at 0 and is filled in later
 
-```python
+```python run
 class Value:
     def __init__(self, data, inputs=(), op=""):
         self.data = data
@@ -30,6 +30,9 @@ class Value:
 
     def __mul__(self, other):
         return Value(self.data * other.data, (self, other), "*")
+
+y = Value(2) + Value(5)
+print(y.data, y.op, [node.data for node in y.inputs])
 ```
 
 Python calls `__add__` when it sees `+` between two `Value` objects, and `__mul__` for `*`. Now `a * b + c` does more than calculate. It also remembers how the answer was made.
@@ -40,19 +43,24 @@ Real frameworks work on whole arrays, because that is much faster. Working with 
 
 Take `L = (a * b + c) * f`. The **forward pass** fills in the values from the inputs to the output:
 
-```python
+```python run
 a, b, c, f = Value(3), Value(-2), Value(7), Value(4)
 
-e = a * b      # -6
-d = e + c      # 1
-L = d * f      # 4
+e = a * b
+d = e + c
+L = d * f
 
-print(L.data)                          # 4
-print(L.op, L.inputs == (d, f))        # * True
-print([node.data for node in d.inputs])   # [-6, 7]
+def show(node, indent=""):
+    print(f"{indent}{node.op or 'input'}  {node.data}")
+    for source in node.inputs:
+        show(source, indent + "    ")
+
+show(L)
 ```
 
-From `L` you can walk back through `inputs` to every number that played a part. The graph has four inputs and three calculated nodes. Every deep network is this picture with far more nodes.
+`show` starts at `L` and walks back through `inputs` to every number that played a part. The graph has four inputs and three calculated nodes. Every deep network is this picture with far more nodes.
+
+**Try it:** change the last calculation to `L = d * f + a`. The graph gets one more operation on top, and `a` is printed in two places.
 
 ```check
 You run y = a * b + a with two Value objects, a and b. How many nodes does the graph have?
@@ -62,6 +70,18 @@ You run y = a * b + a with two Value objects, a and b. How many nodes does the g
 - [ ] 2: only a and b, because the rest is computed from them
 > Each operation makes one new node, so there are two besides the inputs. Using a twice does not copy it: two arrows lead to the same object. This detail decides whether the gradients come out right in the next lesson.
 ```
+
+Ask Python whether the two really are one object:
+
+```python run
+y = a * b + a
+product, second = y.inputs
+
+show(y)
+print("same object:", product.inputs[0] is second)
+```
+
+The print-out shows `a` once for each arrow. In memory there is only one.
 
 ## Why record the graph?
 
@@ -81,6 +101,26 @@ You want to plot the loss, so after each step you run losses.append(loss), where
 - [x] Each loss keeps its whole graph alive through its inputs
 > The loss node points to its inputs, those point to theirs, and so on. As long as the list holds the loss, nothing behind it can be freed. Store the plain number: loss.data here, or loss.item() in PyTorch.
 ```
+
+You can count the nodes that Python cannot free:
+
+```python run
+import gc
+
+def alive():
+    return sum(isinstance(thing, Value) for thing in gc.get_objects())
+
+kept, loss = [], None
+before = alive()
+for step in range(1000):
+    loss = (a * b + c) * f
+    kept.append(loss)
+print("extra nodes in memory:", alive() - before)
+```
+
+A thousand losses keep 3,000 nodes alive, because each graph has three calculated nodes.
+
+**Try it:** append `loss.data` instead, and run it again. Only the 3 nodes of the last graph are left.
 
 ## Common mistakes
 

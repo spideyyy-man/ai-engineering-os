@@ -1,6 +1,6 @@
 ---
 title: Examples and reasoning
-minutes: 8
+minutes: 9
 keywords: few-shot zero-shot chain-of-thought CoT in-context learning
 ---
 
@@ -34,6 +34,35 @@ With this prompt, "The refund button is greyed out" is still labelled `billing`.
 > The mistake is on the line between a money word and a software fault, so add another case on that line. The other three are easy cases that the model already gets right.
 ```
 
+You can feel why the boundary matters with a much simpler imitator. It gives a message the label of the example that shares the most words with it. A language model is far better at this, but it also leans on the examples you choose:
+
+```python run
+import re
+
+examples = [
+    ("The export button does nothing.", "bug"),
+    ("My invoice is too high.", "billing"),
+    ("Which plans do you offer?", "other"),
+]
+
+def words(text):
+    return set(re.findall(r"\w+", text.lower()))
+
+def label(message):
+    def alike(example):
+        a, b = words(message), words(example[0])
+        return len(a & b) / len(a | b)
+    return max(examples, key=alike)[1]
+
+for message in ["My invoice is wrong.", "The invoice page is empty.",
+                "Which plans are cheapest?"]:
+    print(f"{label(message):8} {message}")
+```
+
+The first and the last label are right. The empty page is a fault in the software, but the word "invoice" pulls it towards `billing`.
+
+**Try it:** add `("The app closes when I open it.", "bug"),` to the list. It is one more example, and it changes nothing here. Put the boundary case at the same place instead, `("The invoice page shows an error.", "bug"),`, and look again.
+
 Vary the labels, and do not sort the examples by label. If 9 of 10 examples say `bug`, the model leans towards `bug` as well.
 
 ## Chain-of-thought prompting
@@ -53,6 +82,18 @@ Answer: 7
 ```
 
 The fixed last line lets your code find the result without reading the steps.
+
+```python run
+def result(reply):
+    found = re.findall(r"^Answer: (-?\d+)$", reply, re.MULTILINE)
+    return int(found[-1]) if found else None
+
+print(result("3 x 12 = 36\n36 - 5 = 31\n31 / 4 = 7, 3 left\nAnswer: 7"))
+print(result("Answer: 9\nWait, 5 pens are broken.\nAnswer: 7"))
+print(result("Each person gets 7 pens."))
+```
+
+The code takes the last match, because a model sometimes corrects itself. The third reply is right but breaks the format, so the result is `None`. Count these cases as failures, or you will never notice them.
 
 ```check
 Your program wants JSON with the fields `answer` and `reasoning`. Why does their order matter?

@@ -1,6 +1,6 @@
 ---
 title: From base model to assistant
-minutes: 8
+minutes: 9
 keywords: SFT supervised fine-tuning post-training chat template instruct conversations
 ---
 
@@ -44,10 +44,23 @@ If you forget `add_generation_prompt=True`, the text ends after the user's turn,
 
 ## Worked example
 
-A conversation has 40 tokens: 25 from the user and the markers, and 15 from the assistant. The 15 include the final `<|im_end|>`.
+Here is a very short conversation, with a made-up loss for each token. The mask is 1 where the loss counts:
 
-- Usually the loss should count only the **15** assistant tokens. The model should learn to answer, and learning to write the user's questions is of no use.
-- The other 25 tokens are still read. They are the context for the answer.
+```python run
+import numpy as np
+
+chat = "<user> hi <end> <assistant> hello my friend <end>".split()
+loss = np.array([0.1, 5.0, 2.0, 0.1, 1.5, 3.0, 1.0, 0.5])
+mask = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+
+print("all tokens:   ", loss.mean())
+print("answer only:  ", (loss * mask).sum() / mask.sum())
+loss, mask, loss * mask
+```
+
+- The loss should usually count only the assistant's tokens, including the final `<end>`. The model should learn to answer. Here the largest single loss is for the user's "hi", and learning to guess that is of no use.
+- The other tokens are still read. They are the context for the answer.
+- Divide by the number of tokens that count, not by all of them.
 
 Leaving tokens out of the loss is called **masking**. Do not assume that your training tool does it: some tools count every token unless you switch masking on.
 
@@ -59,6 +72,30 @@ By mistake, the mask also hides the `<|im_end|>` after each answer. What will th
 - [ ] Behave as usual, because `<|im_end|>` carries no meaning
 > The loss never rewarded the model for ending its turn, so it does not learn when to stop. The start of the answer is trained as normal. Replies that never end are a well-known sign of this fault.
 ```
+
+A toy model shows the fault. It learns which token follows which, but only where `mask` is 1:
+
+```python run
+import random
+from collections import defaultdict
+
+mask = [0, 0, 0, 0, 1, 1, 1, 1]
+
+learned = defaultdict(list)
+for before, token, counts in zip(chat, chat[1:], mask[1:]):
+    if counts:
+        learned[before].append(token)
+
+random.seed(0)
+token, reply = "<assistant>", []
+while token != "<end>" and len(reply) < 12:
+    # Where it has learned nothing, it picks any word
+    token = random.choice(learned[token] or ["hi", "hello", "my"])
+    reply.append(token)
+print(" ".join(reply))
+```
+
+**Try it:** set the last number of `mask` to 0. The reply starts as before, and then goes on until the length limit stops it.
 
 ## Teaching a model to say "I don't know"
 
