@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { nextNumber, parseLesson, problemLine, ContentError } from "../content/parse.ts";
 import { lessonTemplate } from "../content/templates.ts";
-import { pick, reduceAxis, writeShape } from "./arrays.ts";
+import { pick as pickCells, reduceAxis, writeShape } from "./arrays.ts";
+import { addNoise, generatePicture, guessPicture, NEXT_WORDS, noiseFor, pick } from "./generating.ts";
+import { backprop, fitPolynomial, netLoss, noisySamples, runNet, startNet, trainNet, typicalError, type Net, type Point, type Sample } from "./learning.ts";
+import { retrieve, runAgent, schedule } from "./serving.ts";
 import { attention, bpeSteps, broadcastShape, chunkRanges, cosineOf, descend, judge, lora, memory, quantise, sampling } from "./maths.ts";
 
 const near = (actual: number, expected: number, tolerance = 0.005) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not close to ${expected}`);
@@ -17,7 +20,7 @@ test("broadcasting lines shapes up from the right", () => {
 });
 
 test("an index or a slice picks what NumPy picks", () => {
-    const picks = (text: string, size = 5) => pick(text, size, 0);
+    const picks = (text: string, size = 5) => pickCells(text, size, 0);
     assert.deepEqual(picks("-1"), { picks: [4], keeps: false });
     assert.deepEqual(picks(" 1 : 3 "), { picks: [1, 2], keeps: true });
     assert.deepEqual(picks("::2"), { picks: [0, 2, 4], keeps: true });
@@ -114,6 +117,110 @@ test("quantisation rounds to the nearest level", () => {
 test("a judge that passes everything agrees often and finds nothing", () => {
     assert.deepEqual(judge(80, 20, 80, 0), { agreement: 0.8, onPasses: 1, onFails: 0 });
     assert.deepEqual(judge(80, 20, 72, 17), { agreement: 0.89, onPasses: 0.9, onFails: 0.85 });
+});
+
+test("backpropagation gives the gradients of the lesson, and none behind a dead ReLU", () => {
+    const { sum, h, guess, error, loss, dError, dW2, dH, dSum, dW1 } = backprop(1.5, 2, 2, 5);
+    assert.deepEqual([sum, h, guess, error, loss], [3, 3, 6, 1, 1]);
+    assert.deepEqual([dError, dW2, dH, dSum, dW1], [2, 6, 4, 4, 8]);
+    near(backprop(-1.5, 2, 2, 5).dW1, 0, 0);
+    const h2 = 1e-5;
+    near((backprop(0.5 + h2, -1, 2, 5).loss - backprop(0.5 - h2, -1, 2, 5).loss) / (2 * h2), backprop(0.5, -1, 2, 5).dW1, 1e-4);
+});
+
+const SWITCHES: Point[] = [
+    { at: [-1, -1], label: 0 },
+    { at: [1, -1], label: 1 },
+    { at: [-1, 1], label: 1 },
+    { at: [1, 1], label: 0 },
+];
+
+test("one training step follows the measured gradient of the loss", () => {
+    const net = startNet(4);
+    const rate = 0.01;
+    const next = trainNet(net, SWITCHES, true, rate);
+    const slope = (change: (copy: Net, by: number) => void) => {
+        const at = (by: number) => {
+            const copy = structuredClone(net);
+            change(copy, by);
+            return netLoss(copy, SWITCHES, true).loss;
+        };
+        return (at(1e-5) - at(-1e-5)) / 2e-5;
+    };
+    for (let i = 0; i < 3; i++) {
+        near((net.into[i][0] - next.into[i][0]) / rate, slope((n, by) => (n.into[i][0] += by)), 1e-4);
+        near((net.bias[i] - next.bias[i]) / rate, slope((n, by) => (n.bias[i] += by)), 1e-4);
+        near((net.out[i] - next.out[i]) / rate, slope((n, by) => (n.out[i] += by)), 1e-4);
+    }
+    near((net.outBias - next.outBias) / rate, slope((n, by) => (n.outBias += by)), 1e-4);
+});
+
+test("a small network learns the switch problem only with a bend", () => {
+    const train = (bend: boolean) => {
+        let net = startNet(4);
+        for (let i = 0; i < 1200; i++) net = trainNet(net, SWITCHES, bend, 0.5);
+        return net;
+    };
+    assert.equal(netLoss(train(true), SWITCHES, true).right, 4);
+    assert.ok(netLoss(train(false), SWITCHES, false).loss > 0.69);
+    assert.ok(runNet(train(true), [1, -1], true).probability > 0.9);
+});
+
+test("a polynomial of high degree hits its own points and misses new ones", () => {
+    const parabola: Sample[] = [-1, -0.4, 0, 0.5, 1].map((x) => [x, 2 * x * x - x + 3]);
+    near(fitPolynomial(parabola, 2)(0.7), 2 * 0.49 - 0.7 + 3, 1e-9);
+    const [train, fresh] = [noisySamples(10, 3), noisySamples(40, 99)];
+    const [good, wild] = [fitPolynomial(train, 3), fitPolynomial(train, 9)];
+    near(typicalError(wild, train), 0, 1e-6);
+    assert.ok(typicalError(wild, fresh) > 3 * typicalError(good, fresh));
+});
+
+test("next words have probabilities that add up to 1, and a number picks one", () => {
+    for (const next of NEXT_WORDS.values()) near(next.reduce((sum, { probability }) => sum + probability, 0), 1, 1e-9);
+    assert.deepEqual(NEXT_WORDS.get("ran")!.map(({ word }) => word), ["to", "after"]);
+    assert.deepEqual([0, 0.49, 0.5, 0.95].map((at) => pick([0.5, 0.3, 0.2], at)), [0, 0, 1, 2]);
+    assert.equal(pick([0.6, 0.3999, 0], 0.99999), 1);
+});
+
+test("diffusion mixes as in the lesson, blurs in one step and finds a picture in many", () => {
+    near(addNoise([0.5], [-0.5], 0.36)[0], -0.1, 1e-9);
+    const world = [[1, 1, -1, -1, 1, -1], [-1, 1, 1, -1, -1, 1]];
+    near(guessPicture([0, 0, 0, 0, 0, 0], 0.5, world).guess[0], 0, 1e-9);
+    const noise = noiseFor(6, 1);
+    const distance = (steps: number) => {
+        const { x } = generatePicture(noise, steps, world)[steps];
+        return Math.min(...world.map((picture) => Math.max(...picture.map((v, i) => Math.abs(v - x[i])))));
+    };
+    assert.ok(distance(1) > 0.5);
+    assert.ok(distance(20) < 0.05);
+});
+
+test("retrieval finds the nearest chunks, and nothing for words it does not know", () => {
+    assert.equal(retrieve("Can I book first class to Lyon?", 2).found[0], 0);
+    assert.equal(retrieve("How much can a hotel cost?", 1).found[0], 1);
+    assert.equal(retrieve("Is parental leave paid?", 3).found.length, 3);
+    assert.deepEqual(retrieve("Hello there", 3).found, []);
+});
+
+test("the agent sends the tokens of the lesson, and an empty result makes it repeat itself", () => {
+    const run = runAgent("works", 6);
+    assert.deepEqual(run.steps.map((s) => s.tokens), [1000, 1200, 1400]);
+    assert.ok(run.answered);
+    const silent = runAgent("silent", 6);
+    assert.equal(silent.answered, false);
+    assert.equal(silent.steps.reduce((sum, s) => sum + s.tokens, 0), 9000);
+    assert.equal(runAgent("clear", 6).steps.length, 4);
+    assert.equal(runAgent("works", 2).answered, false);
+});
+
+test("static batching wastes the places of the lesson, continuous batching fills them", () => {
+    assert.equal(schedule([10, 10, 10, 100], 4, false).used, 0.325);
+    const lengths = [4, 4, 4, 12, 4, 4, 4, 4];
+    const [fixed, flowing] = [schedule(lengths, 4, false), schedule(lengths, 4, true)];
+    assert.equal(fixed.jobs[4].start, 12);
+    assert.equal(flowing.jobs[4].start, 4);
+    assert.deepEqual([fixed.steps, flowing.steps], [16, 12]);
+    assert.equal(schedule([5, 5, 5, 5], 4, true).steps, schedule([5, 5, 5, 5], 4, false).steps);
 });
 
 test("new files get a number that fits their place", () => {

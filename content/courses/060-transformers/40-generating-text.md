@@ -41,6 +41,12 @@ A real model looks at the whole text and not only at the last word, and it has l
 
 **Try it:** change the seed a few times. Some of the sentences were never in the training text. Then replace the `random.choices(...)[0]` part with `max(options, key=options.get)`, which always takes the most likely word. With this text it runs in a circle: "the cat sat on the cat sat on".
 
+Here is the loop again, one step at a time, with the probabilities of each next word.
+
+```widget
+next-token
+```
+
 ## Ways to pick
 
 The model gives these probabilities for the next word after "The sky is": "blue" 0.5, "clear" 0.3, "grey" 0.15, "falling" 0.05.

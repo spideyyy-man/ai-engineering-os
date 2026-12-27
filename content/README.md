@@ -125,6 +125,15 @@ gradient-descent
 | `chunking-overlap` | chunk size and overlap | whether a sentence stays whole |
 | `quantisation` | bits, and one large weight | levels and rounding error |
 | `judge-agreement` | how a judge votes | overall agreement against passes and fails |
+| `matrix-multiply` | two shapes, and a cell of the result | a row meeting a column, cell by cell |
+| `neural-network` | points, activation and start weights | a 2-3-1 network learning, with its loss and weights |
+| `backpropagation` | two weights | values going forward and gradients coming back |
+| `overfitting` | polynomial degree and training points | the error on training points and on new ones |
+| `next-token` | temperature | a text growing word by word, each drawn at random |
+| `rag-pipeline` | the question, and how many chunks | its vector, the nearest chunks and the prompt |
+| `agent-loop` | whether a tool fails, and the step limit | each call, its result and its input tokens |
+| `diffusion` | direction, steps and noise | a picture turning to noise and back |
+| `batching` | the longest answers | one queue served in static and continuous batches |
 
 Put it right after the text or worked example it belongs to; the first values match the lessons. One for each lesson is usually enough. To build a new one, follow the note at the top of `src/lib/widgets/names.ts`.
 

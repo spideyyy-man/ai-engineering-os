@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { lora } from "@/lib/widgets/maths";
 import { Bar, Caption, Controls, format, Instruction, percent, Range } from "./parts";
 
@@ -12,6 +12,7 @@ export default function LoraParameters() {
     const [dIn, setIn] = useState(1000);
     const [dOut, setOut] = useState(1000);
     const [rank, setRank] = useState(4);
+    const cells = useId();
     const { full, trained, share } = lora(dIn, dOut, rank);
     /* The matrices are drawn to scale. A rank that would be thinner than a pixel is drawn one pixel wide. */
     const scale = BOX / Math.max(dIn, dOut);
@@ -27,13 +28,14 @@ export default function LoraParameters() {
                 <Range label="Input size (rows)" values={SIZES} value={dIn} onChange={setIn} />
                 <Range label="Output size (columns)" values={SIZES} value={dOut} onChange={setOut} />
             </Controls>
-            <svg viewBox="0 0 320 150" className="w-full max-w-md" role="img" aria-label={`W is ${dIn} by ${dOut}. A is ${dIn} by ${rank}. B is ${rank} by ${dOut}.`}>
-                <rect x="1" y="18" width={width} height={height} rx="2" className="fill-foreground/10 stroke-foreground-subtle" />
+            <svg viewBox="0 0 320 150" className="w-full max-w-lg" role="img" aria-label={`W is ${dIn} by ${dOut}. A is ${dIn} by ${rank}. B is ${rank} by ${dOut}.`}>
+                <pattern id={cells} width="9" height="9" patternUnits="userSpaceOnUse" x="1" y="18"><rect width="7.5" height="7.5" rx="1.5" className="fill-foreground-subtle/45" /></pattern>
+                <rect x="1" y="18" width={width} height={height} fill={`url(#${cells})`} className="transition-[width,height] duration-300" />
                 <text x="1" y="11" className={label}>W <tspan className={small}>frozen</tspan></text>
                 <text x="128" y={23 + height / 2} textAnchor="middle" className="fill-foreground-muted text-[16px]">+</text>
-                <rect x="150" y="18" width={thin} height={height} className="fill-accent" />
+                <rect x="150" y="18" width={thin} height={height} className="fill-stage transition-[x,width,height] duration-300" />
                 <text x="150" y="11" className={label}>A</text>
-                <rect x={166 + thin} y="18" width={width} height={thin} className="fill-accent" />
+                <rect x={166 + thin} y="18" width={width} height={thin} className="fill-stage transition-[x,width,height] duration-300" />
                 <text x={166 + thin} y="11" className={label}>B</text>
                 <text x="1" y="144" className={small}>{format(dIn)} × {format(dOut)}</text>
                 <text x="150" y="144" className={small}>{format(dIn)} × {rank} and {rank} × {format(dOut)}</text>

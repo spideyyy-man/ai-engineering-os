@@ -35,6 +35,12 @@ The most flexible curve passes through all ten training points, and it is by far
 
 **Try it:** give it more data. Change `size=10` to `size=200`. The same degree 9 now does as well as degree 3, because 200 points are too many to memorise.
 
+Watch the curve itself as you give it more freedom:
+
+```widget
+overfitting
+```
+
 ## Three splits, three jobs
 
 | Split | Used for | How often |

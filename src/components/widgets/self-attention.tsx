@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import { cn } from "@/lib/utils";
 import { attention } from "@/lib/widgets/maths";
-import { Bar, Caption, Choice, Controls, format, Instruction, percent, Range } from "./parts";
+import { Bar, Caption, Cell, Choice, Controls, format, Instruction, percent, Range } from "./parts";
 
 const TOKENS = ["the", "cat", "chased", "it"];
 /* Chosen by hand: the first number stands for "noun", the second for "verb". */
@@ -50,10 +51,12 @@ export default function SelfAttention() {
                                 </label>
                             </th>
                             {cells[i].map((cell, j) => (
-                                <td key={j} className="p-px">
-                                    <span className="flex h-10 items-center justify-center rounded-[3px] text-foreground sm:h-8" style={{ backgroundColor: `hsl(var(--accent) / ${0.04 + cell.weight * 0.5})` }}>
-                                        {cell.scaled === -Infinity ? <span className="text-xs text-foreground-muted">hidden</span> : percent(cell.weight)}
-                                    </span>
+                                <td key={j} className="p-0.5">
+                                    {cell.scaled === -Infinity ? (
+                                        <span className="flex h-10 items-center justify-center rounded-[var(--radius-xs)] border-2 border-dashed border-border-hover text-xs text-foreground-muted">hidden</span>
+                                    ) : (
+                                        <Cell t={cell.weight} className={cn("h-10", i === row && "ring-2 ring-foreground")}>{percent(cell.weight)}</Cell>
+                                    )}
                                 </td>
                             ))}
                         </tr>

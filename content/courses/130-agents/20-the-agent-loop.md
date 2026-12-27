@@ -37,6 +37,12 @@ Three model calls answered one question, and each call sent all the earlier mess
 | 3 | 1,400 |
 | Total | 3,600 |
 
+Run the example, then see what happens when a tool fails.
+
+```widget
+agent-loop
+```
+
 ```check
 In the same setup, the task needs 6 calls instead of 3. How many input tokens are sent in total?
 - [ ] 7,200, twice as many

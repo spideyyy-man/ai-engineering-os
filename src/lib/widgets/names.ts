@@ -18,6 +18,15 @@ export const WIDGETS = {
     "chunking-overlap": "Chunk size and overlap over a text",
     quantisation: "Quantisation: bits and rounding error",
     "judge-agreement": "A judge against your labels, for passes and fails",
+    "matrix-multiply": "Matrix multiplication: a row meets a column",
+    "neural-network": "A small network learns, step by step",
+    backpropagation: "Backpropagation: values go forward, gradients come back",
+    overfitting: "Overfitting: how much freedom a curve gets",
+    "next-token": "Writing a text, one word at a time",
+    "rag-pipeline": "From a question to a prompt with sources",
+    "agent-loop": "The agent loop, with a tool that can fail",
+    diffusion: "Diffusion: from a picture to noise and back",
+    batching: "Static and continuous batching of one queue",
 } as const;
 
 export type WidgetName = keyof typeof WIDGETS;

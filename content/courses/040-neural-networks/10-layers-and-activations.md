@@ -80,6 +80,12 @@ x, hidden, hidden @ W2
 
 We chose these weights by hand. Training finds such weights on its own, and you will watch it do so in the next lesson.
 
+This one learns the switch problem from 16 examples. Then take the bend away.
+
+```widget
+neural-network
+```
+
 ```check
 You remove np.maximum from the network above and train it again from the start. Can it still learn the switch rule?
 - [ ] Yes, because it still has two layers of weights

@@ -1,9 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { descend, lossAt } from "@/lib/widgets/maths";
-import { Caption, format, Instruction, percent, Range } from "./parts";
+import { Caption, Controls, format, heat, Instruction, percent, PlayerControls, Range, usePlayer } from "./parts";
 
 const MOST_STEPS = 60;
 const x = (w: number) => 34 + ((w + 2) / 10) * 276;
@@ -22,43 +21,55 @@ function explain(rate: number, steps: number, w: number) {
 
 export default function GradientDescent() {
     const [rate, setRate] = useState(0.1);
-    const [steps, setSteps] = useState(3);
+    const [start, setStart] = useState(0);
+    const [steps, setSteps] = useState(0);
     const clip = useId();
-    const path = descend(0, rate, steps);
+    const path = descend(start, rate, steps);
     const w = path[steps];
+    const slope = 2 * (w - 3);
     const outside = lossAt(w) > 26;
+    const player = usePlayer({
+        every: 600,
+        done: outside || steps >= MOST_STEPS || Math.abs(w - 3) < 0.001,
+        onStep: () => setSteps((s) => s + 1),
+        onRestart: () => setSteps(0),
+    });
 
     return (
         <>
-            <Instruction>Choose a learning rate, then take steps towards the lowest point.</Instruction>
-            <Range label="Learning rate" min={0.01} max={1.1} step={0.01} value={rate} onChange={setRate} />
-            <div className="flex flex-wrap gap-2">
-                <Button className="h-11 sm:h-9" disabled={steps >= MOST_STEPS} onClick={() => setSteps(steps + 1)}>Take a step</Button>
-                <Button className="h-11 sm:h-9" variant="outline" disabled={steps >= MOST_STEPS} onClick={() => setSteps(Math.min(MOST_STEPS, steps + 10))}>Take 10 steps</Button>
-                <Button className="h-11 sm:h-9" variant="outline" disabled={!steps} onClick={() => setSteps(0)}>Back to the start</Button>
-            </div>
-            <svg viewBox="0 0 320 200" className="w-full max-w-md" role="img" aria-label={`The curve of the loss, (w − 3)², with the path of w: ${path.slice(-5).map((v) => format(v)).join(", ")}`}>
-                <clipPath id={clip}><rect x="34" y="4" width="280" height="172" /></clipPath>
+            <Instruction>Choose a learning rate and watch the steps towards the lowest point.</Instruction>
+            <Controls className="grid-cols-2">
+                <Range label="Learning rate" min={0.01} max={1.1} step={0.01} value={rate} onChange={(v) => (setRate(v), setSteps(0))} />
+                <Range label="Start of w" min={-2} max={8} step={0.5} value={start} onChange={(v) => (setStart(v), setSteps(0))} />
+            </Controls>
+            <PlayerControls player={player} />
+            <svg viewBox="0 0 320 200" className="mx-auto w-full max-w-lg" role="img" aria-label={`The curve of the loss, (w − 3)², with the path of w: ${path.slice(-5).map((v) => format(v)).join(", ")}`}>
+                <clipPath id={clip}><rect x="30" y="4" width="288" height="172" /></clipPath>
                 {[0, 10, 20].map((loss) => (
                     <g key={loss}>
                         <line x1="34" x2="310" y1={y(loss)} y2={y(loss)} className="stroke-border" />
-                        <text x="28" y={y(loss) + 4} textAnchor="end" className="fill-foreground-muted text-[11px]">{loss}</text>
+                        <text x="26" y={y(loss) + 4} textAnchor="end" className="fill-foreground-muted text-[11px]">{loss}</text>
                     </g>
                 ))}
                 {[-2, 0, 3, 6, 8].map((v) => <text key={v} x={x(v)} y="184" textAnchor="middle" className="fill-foreground-muted text-[11px]">{format(v)}</text>)}
                 <text x="172" y="198" textAnchor="middle" className="fill-foreground-muted text-[11px]">w</text>
-                <text x="54" y="14" className="fill-foreground-muted text-[11px]">loss</text>
+                <text x="58" y="14" className="fill-foreground-muted text-[11px]">loss</text>
                 <g clipPath={`url(#${clip})`} fill="none">
-                    <polyline points={CURVE} strokeWidth="2" className="stroke-foreground-subtle" />
-                    <polyline points={path.map((v) => `${x(v)},${y(lossAt(v))}`).join(" ")} strokeWidth="1.5" className="stroke-accent" />
-                    {path.map((v, i) => (
-                        <circle key={i} cx={x(v)} cy={y(lossAt(v))} r={i === steps ? 6 : 3.5} strokeWidth="2" className="fill-accent stroke-background-secondary" />
+                    <polyline points={CURVE} strokeWidth="3" strokeLinecap="round" className="stroke-foreground-subtle" />
+                    {path.slice(1).map((v, i) => (
+                        <line key={i} pathLength={1} x1={x(path[i])} y1={y(lossAt(path[i]))} x2={x(v)} y2={y(lossAt(v))} strokeWidth="2" className="animate-draw" style={{ stroke: heat(1), animationDuration: "0.45s" }} />
                     ))}
+                    {path.slice(0, -1).map((v, i) => <rect key={i} x={x(v) - 3.5} y={y(lossAt(v)) - 3.5} width="7" height="7" rx="2" style={{ fill: heat(0.6) }} />)}
+                    {/* The slope at w: the step goes down this line. */}
+                    <g className="transition-transform duration-300" style={{ transform: `translate(${x(w)}px, ${y(lossAt(w))}px)` }}>
+                        <line x1={-26} x2={26} y1={((slope * 158) / 25 / 27.6) * 26} y2={((slope * -158) / 25 / 27.6) * 26} strokeWidth="2" strokeDasharray="4 3" className="stroke-foreground" />
+                        <rect x="-8" y="-8" width="16" height="16" rx="4" strokeWidth="2.5" className="stroke-foreground" style={{ fill: heat(1) }} />
+                    </g>
                 </g>
-                {outside && <text x="172" y="60" textAnchor="middle" strokeWidth="5" paintOrder="stroke" className="fill-foreground stroke-background-secondary text-[12px] font-medium">w has left the picture</text>}
+                {outside && <text x="172" y="60" textAnchor="middle" strokeWidth="5" paintOrder="stroke" className="fill-foreground stroke-surface text-[13px] font-medium">w has left the picture</text>}
             </svg>
-            <p className="truncate font-mono text-xs text-foreground-muted">w: {steps > 4 && "… → "}{path.slice(-5).map((v) => format(v, 3)).join(" → ")}</p>
-            <Caption>{explain(rate, steps, w)}</Caption>
+            <p className="truncate font-mono text-xs text-foreground-muted">slope {format(slope)}, w: {steps > 3 && "… → "}{path.slice(-4).map((v) => format(v, 3)).join(" → ")}</p>
+            <Caption quiet={player.playing}>{explain(rate, steps, w)}</Caption>
         </>
     );
 }
