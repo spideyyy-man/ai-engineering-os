@@ -15,10 +15,10 @@ import { useLearnerStore } from "@/stores/learner-store";
 
 /* Badges drawn in 5 by 5 cells: # is warm, o is cold. */
 const BADGE_ART: Record<string, string[]> = {
-    "First lesson": ["##.##", "##.##", "##.##", "##.##", "..o.."],
+    "First lesson": ["..#..", ".##..", "..#..", "..#..", ".ooo."],
     "Perfect score": ["....#", "...##", "#.##.", "###..", ".#..."],
     "Course complete": ["#####", "#ooo#", "#ooo#", "#####", ".#.#."],
-    "On a roll": ["..#..", ".##..", ".###.", "##o##", ".#o#."],
+    "On a roll": ["#####", "...#.", "..#..", ".#...", ".#..."],
     Tinkerer: [".###.", "..#..", ".ooo.", "#####", "#####"],
     "Interview ready": ["#####", "#o.o#", "#####", ".##..", ".#..."],
     "Shipped it": ["..#..", ".#o#.", ".###.", "#####", "o.o.o"],
@@ -103,7 +103,7 @@ function Details() {
                         <span className="tabular-nums">{xp} of {next} XP to level {level + 1}</span>
                     </div>
                     <div role="progressbar" aria-label={`Progress to level ${level + 1}`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="flex gap-1">
-                        {Array.from({ length: 10 }, (_, i) => <span key={i} className="animate-pop h-7 flex-1 rounded-[var(--radius-xs)]" style={{ background: tint(percent >= (i + 1) * 10 ? (i + 1) / 10 : 0), "--i": i } as React.CSSProperties} />)}
+                        {Array.from({ length: 10 }, (_, i) => <span key={i} className="animate-pop h-7 flex-1 rounded-[var(--radius-xs)]" style={{ background: tint(percent >= (i + 1) * 10 ? 0.5 + i / 20 : 0), "--i": i } as React.CSSProperties} />)}
                     </div>
                 </div>
             </div>

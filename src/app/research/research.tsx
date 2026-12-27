@@ -20,14 +20,14 @@ const YEARS = Array.from({ length: PAPERS.at(-1)!.year - PAPERS[0].year + 1 }, (
 /** A cell for each paper above its year. The ones the search leaves out turn neutral. */
 function Years({ shown }: { shown: typeof PAPERS }) {
     return (
-        <ol aria-label="Papers by year" className="flex max-w-3xl items-end gap-1 overflow-x-auto p-1 sm:gap-2">
+        <ol aria-label="Papers by year" className="flex max-w-3xl items-end gap-2 max-sm:hidden">
             {YEARS.map((year) => (
-                <li key={year} className="min-w-11 flex-1">
+                <li key={year} className="flex-1">
                     <ul className="flex flex-col-reverse gap-1">
                         {PAPERS.filter((p) => p.year === year).map((p, i) => {
                             const visible = shown.includes(p);
                             const style = { background: tint(visible ? 0.3 + (0.7 * (year - YEARS[0])) / Math.max(1, YEARS.length - 1) : 0), "--i": year - YEARS[0] + i } as React.CSSProperties;
-                            const cell = "animate-pop block h-11 rounded-[var(--radius-xs)] sm:h-7";
+                            const cell = "animate-pop block h-7 rounded-[var(--radius-xs)]";
                             return (
                                 <li key={p.id}>
                                     {visible
