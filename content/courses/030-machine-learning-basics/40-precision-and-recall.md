@@ -1,6 +1,6 @@
 ---
 title: Precision and recall
-minutes: 13
+minutes: 12
 keywords: confusion matrix F1 score accuracy threshold imbalanced classes false positive false negative classification metrics
 ---
 
@@ -18,6 +18,23 @@ A yes-or-no model can be right in two ways and wrong in two ways. "Positive" mea
 The second word is what the model said, and the first word is whether that was correct. A false negative is a fraud that the model missed.
 
 Its accuracy is (15 + 965) / 1,000 = 98%, the same as the useless program. The 965 easy cases hide everything interesting.
+
+```python run
+import numpy as np
+
+fraud = np.zeros(1000, dtype=bool)
+fraud[:20] = True               # the first 20 payments are fraud
+
+flagged = np.zeros(1000, dtype=bool)
+flagged[:15] = True             # 15 of them are found
+flagged[20:35] = True           # and 15 normal payments are flagged
+
+print("accuracy", (flagged == fraud).mean())
+np.array([[(fraud & flagged).sum(), (fraud & ~flagged).sum()],
+          [(~fraud & flagged).sum(), (~fraud & ~flagged).sum()]])
+```
+
+**Try it:** delete the two lines that flag something. The first column becomes 0, and the accuracy stays at 98%.
 
 ## Two better questions
 
@@ -69,11 +86,22 @@ The same model gives very different results:
 
 A lower threshold catches more and gives more false alarms. To choose, put a price on each error. Say a missed case costs €100 and a false alarm €5:
 
-- 0.85: 2 missed and 0 false alarms, €200.
-- 0.65: 1 missed and 1 false alarm, €105.
-- 0.25: 0 missed and 3 false alarms, €15.
+```python run
+positive = np.array([1, 1, 0, 1, 0, 0, 1, 0, 0, 0], dtype=bool)
+scores = np.array([0.95, 0.9, 0.8, 0.7, 0.6, 0.5, 0.3, 0.2, 0.1, 0.05])
+cost_missed, cost_alarm = 100, 5
 
-The lowest threshold wins, although its F1 is not the best. If a false alarm cost €100 and a missed case €5, the order would turn around: €10, €105 and €300.
+for threshold in [0.85, 0.65, 0.25]:
+    flagged = scores >= threshold
+    missed = (positive & ~flagged).sum()
+    alarms = (~positive & flagged).sum()
+    cost = missed * cost_missed + alarms * cost_alarm
+    print(f"{threshold}: {missed} missed, {alarms} false alarms, €{cost}")
+```
+
+The lowest threshold wins, although its F1 is not the best.
+
+**Try it:** swap the two costs. Now the order turns around and the highest threshold is the cheapest. The model has not changed, only the price of its errors.
 
 > [!WARNING]
 > Choose the threshold on the validation set, never on the test set. It is a setting like any other.
@@ -87,18 +115,15 @@ You raise the threshold from 0.5 to 0.7 on the same data. What is certain?
 > Fewer cases are flagged, so you cannot catch more positives than before. Precision usually rises, but it can fall: if every newly dropped case was a real positive, you lose hits and keep all the false alarms. F1 can move either way.
 ```
 
-## In code
+## In a library
+
+scikit-learn has all of these. It runs on your own computer, not on this page:
 
 ```python
 from sklearn.metrics import confusion_matrix, precision_score, recall_score, f1_score
 
-labels = [1, 1, 0, 1, 0, 0, 1, 0, 0, 0]
-scores = [0.95, 0.9, 0.8, 0.7, 0.6, 0.5, 0.3, 0.2, 0.1, 0.05]
-flagged = [int(s >= 0.65) for s in scores]
-
-print(confusion_matrix(labels, flagged))   # [[5 1] [1 3]]
-print(precision_score(labels, flagged), recall_score(labels, flagged), f1_score(labels, flagged))
-# 0.75 0.75 0.75
+print(confusion_matrix(positive, scores >= 0.65))   # [[5 1] [1 3]]
+print(f1_score(positive, scores >= 0.65))           # 0.75
 ```
 
 scikit-learn puts class 0 first, so its matrix starts with the true negatives. Check the order before you read one.
@@ -106,7 +131,7 @@ scikit-learn puts class 0 first, so its matrix starts with the true negatives. C
 ## Common mistakes
 
 - **Reporting accuracy for a rare class.** Compare with the program that always gives the most common answer. If you cannot beat it, the model adds nothing.
-- **Testing on balanced data.** If half of your test cases are fraud and in real life 2% are, the precision you measure is far too high. Keep the real share in the test set.
+- **Testing on balanced data.** If half of your test cases are fraud and in real life 2% are, the precision you measure is far too high. The model above would score 98% on the balanced set and 50% in real life. Keep the real share in the test set.
 - **Trusting a recall based on a handful of cases.** With 20 frauds, one more or less changes the recall by 5 points.
 - **Forgetting the empty case.** If nothing is flagged, precision is 0 / 0. Decide what your code should return.
 
