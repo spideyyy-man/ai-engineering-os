@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { judge } from "@/lib/widgets/maths";
-import { Bar, Caption, Controls, Instruction, percent, Range } from "./parts";
+import { Bar, Caption, Cell, Controls, Instruction, percent, Range } from "./parts";
 
 const PASSES = 80;
 const FAILS = 20;
@@ -21,7 +21,7 @@ export default function JudgeAgreement() {
 
     return (
         <>
-            <Instruction>You labelled {PASSES} passes and {FAILS} fails. Decide how the judge votes.</Instruction>
+            <Instruction>You labelled {PASSES} passes and {FAILS} fails. Each cell is one of them. Decide how the judge votes.</Instruction>
             <Controls>
                 <Range label="Your passes that it passes" min={0} max={PASSES} value={passed} show={(v) => `${v} of ${PASSES}`} onChange={setPassed} />
                 <Range label="Your fails that it fails" min={0} max={FAILS} value={failed} show={(v) => `${v} of ${FAILS}`} onChange={setFailed} />
@@ -30,26 +30,23 @@ export default function JudgeAgreement() {
                 <Button className="h-11 sm:h-9" variant="outline" onClick={() => (setPassed(PASSES), setFailed(0))}>Passes everything</Button>
                 <Button className="h-11 sm:h-9" variant="outline" onClick={() => (setPassed(72), setFailed(17))}>A better judge</Button>
             </div>
-            <table className="w-full max-w-lg table-fixed text-center tabular-nums">
-                <thead className="text-xs text-foreground-muted">
-                    <tr><td className="w-24" />{["Judge: pass", "Judge: fail"].map((h) => <th key={h} scope="col" className="py-1 font-normal">{h}</th>)}</tr>
-                </thead>
-                <tbody>
-                    {([["You: pass", passed, PASSES - passed, true], ["You: fail", FAILS - failed, failed, false]] as const).map(([name, pass, fail, passIsRight]) => (
-                        <tr key={name}>
-                            <th scope="row" className="text-left font-normal text-foreground-muted">{name}</th>
-                            {[{ count: pass, right: passIsRight }, { count: fail, right: !passIsRight }].map(({ count, right }) => (
-                                <td key={String(right)} className="p-px">
-                                    <span className={`flex h-12 flex-col items-center justify-center rounded-[3px] leading-tight text-foreground ${right ? "bg-accent/20" : "bg-foreground/5"}`}>
-                                        <span className="font-medium">{count}</span>
-                                        <span className="text-xs text-foreground-muted">{right ? "agree" : "wrong"}</span>
-                                    </span>
-                                </td>
-                            ))}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <div className="space-y-3">
+                {([["You: pass", PASSES, PASSES - passed], ["You: fail", FAILS, failed]] as const).map(([name, total, saysFail]) => (
+                    <div key={name}>
+                        <p className="mb-1 flex justify-between gap-2 text-foreground">
+                            <span>{name}</span>
+                            <span className="tabular-nums text-foreground-muted">judge: {total - saysFail} pass, {saysFail} fail</span>
+                        </p>
+                        <div aria-hidden className="grid grid-cols-20 gap-0.5 sm:gap-1">
+                            {Array.from({ length: total }, (_, i) => <Cell key={i} t={i < total - saysFail ? -0.6 : 1} className="aspect-square" />)}
+                        </div>
+                    </div>
+                ))}
+                <p aria-hidden className="flex flex-wrap gap-x-5 text-xs text-foreground-muted">
+                    <span className="flex items-center gap-1.5"><Cell t={-0.6} className="h-3 w-3" /> the judge says pass</span>
+                    <span className="flex items-center gap-1.5"><Cell t={1} className="h-3 w-3" /> the judge says fail</span>
+                </p>
+            </div>
             <div className="space-y-2">
                 {([["Overall agreement", agreement, true], ["Pass accuracy", onPasses, false], ["Fail accuracy", onFails, false]] as const).map(([name, share, muted]) => (
                     <div key={name} className="flex items-center gap-3 text-foreground">

@@ -46,8 +46,8 @@ export default function ChunkingOverlap() {
                         aria-label={`Chunk ${i + 1}, words ${s + 1} to ${e}`}
                         onClick={() => setPicked(i)}
                         className={cn(
-                            "absolute h-11 cursor-pointer rounded-[var(--radius-xs)] border text-xs font-medium focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                            i === chosen ? "border-accent bg-accent text-accent-foreground" : "border-accent/50 bg-accent/15 text-foreground hover:bg-accent/25"
+                            "absolute h-11 cursor-pointer rounded-[var(--radius-xs)] border text-xs font-medium text-foreground transition-[left,width,background-color] duration-300 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            i === chosen ? "z-[1] border-2 border-foreground bg-stage/50 font-semibold" : "border-stage/60 bg-stage/20 hover:bg-stage/35"
                         )}
                         style={{ left: `${(s / WORDS.length) * 100}%`, width: `calc(${((e - s) / WORDS.length) * 100}% - 2px)`, top: i % 2 ? 48 : 2 }}
                     >
@@ -59,7 +59,7 @@ export default function ChunkingOverlap() {
                 {WORDS.map((word, i) => {
                     const inside = i >= start && i < end;
                     return (
-                        <span key={i} className={cn("py-0.5", inside && "bg-accent/15 text-foreground", i >= FROM && i < TO && "underline decoration-foreground decoration-1 underline-offset-4")}>
+                        <span key={i} className={cn("py-0.5 transition-colors duration-300", inside && "bg-stage/25 text-foreground", i >= FROM && i < TO && "underline decoration-foreground decoration-1 underline-offset-4")}>
                             {word}{i < WORDS.length - 1 && " "}
                         </span>
                     );

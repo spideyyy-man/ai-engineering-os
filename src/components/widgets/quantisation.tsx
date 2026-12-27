@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { quantise } from "@/lib/widgets/maths";
-import { Caption, Controls, format, Instruction, Range } from "./parts";
+import { Caption, Cell, Controls, format, heat, Instruction, Range } from "./parts";
 
 const OTHERS = [-0.42, 0.2, 0.6, 0.86];
 
@@ -22,12 +22,12 @@ export default function Quantisation() {
     return (
         <>
             <Instruction>Store five weights with fewer bits, then make one of them very large.</Instruction>
-            <Controls>
-                <Range label="Bits for each weight" min={2} max={8} value={bits} onChange={setBits} />
+            <Controls className="grid-cols-2">
+                <Range label="Bits per weight" min={2} max={8} value={bits} onChange={setBits} />
                 {/* Moves to the right as the weight grows, although the weight is negative. */}
                 <Range label="First weight" min={1} max={8} step={0.5} value={-first} show={(v) => format(-v)} onChange={(v) => setFirst(-v)} />
             </Controls>
-            <svg viewBox="0 0 320 104" className="w-full max-w-md" role="img" aria-label="Each weight moves to the nearest level. The table below has the numbers.">
+            <svg viewBox="0 0 320 104" className="w-full max-w-lg" role="img" aria-label="Each weight moves to the nearest level. The table below has the numbers.">
                 <text x="0" y="10" className="fill-foreground-muted text-[11px]">original</text>
                 <text x="0" y="101" className="fill-foreground-muted text-[11px]">restored, always on a level</text>
                 <line x1="12" x2="308" y1="26" y2="26" className="stroke-border-hover" />
@@ -35,23 +35,23 @@ export default function Quantisation() {
                 {/* More levels than this would only draw a solid block. */}
                 {levels <= 31 && Array.from({ length: levels * 2 + 1 }, (_, i) => x((i - levels) * scale)).map((at) => <line key={at} x1={at} x2={at} y1="70" y2="82" className="stroke-foreground-subtle" />)}
                 {values.map((v, i) => (
-                    <g key={i}>
-                        <line x1={x(v.weight)} x2={x(v.restored)} y1="26" y2="76" strokeWidth="1.5" className="stroke-accent" />
-                        <circle cx={x(v.weight)} cy="26" r="5" strokeWidth="2" className="fill-background-secondary stroke-accent" />
-                        <circle cx={x(v.restored)} cy="76" r="5" strokeWidth="2" className="fill-accent stroke-background-secondary" />
+                    <g key={i} style={{ fill: heat(v.weight / edge) }}>
+                        <path d={`M${x(v.weight)} 26L${x(v.restored)} 76`} style={{ d: `path("M${x(v.weight)} 26L${x(v.restored)} 76")` } as React.CSSProperties} strokeWidth="2" className="stroke-foreground-subtle transition-[d] duration-300" />
+                        <rect x="-6" y="20" width="12" height="12" rx="3" strokeWidth="1.5" className="stroke-foreground transition-transform duration-300" style={{ transform: `translateX(${x(v.weight)}px)` }} />
+                        <rect x="-6" y="70" width="12" height="12" rx="3" strokeWidth="1.5" className="stroke-foreground transition-transform duration-300" style={{ transform: `translateX(${x(v.restored)}px)` }} />
                     </g>
                 ))}
             </svg>
-            <table className="w-full max-w-lg text-right tabular-nums">
+            <table className="w-full max-w-lg table-fixed text-center tabular-nums">
                 <thead className="text-xs text-foreground-muted">
                     <tr>{["Weight", "Stored", "Restored", "Error"].map((h) => <th key={h} scope="col" className="py-1 font-normal">{h}</th>)}</tr>
                 </thead>
                 <tbody>
                     {values.map((v, i) => (
-                        <tr key={i} className="border-t border-border text-foreground">
-                            <td className="py-1">{format(v.weight)}</td>
+                        <tr key={i} className="text-foreground">
+                            <td className="p-0.5"><Cell t={v.weight / edge} className="h-8">{format(v.weight)}</Cell></td>
                             <td>{format(v.stored)}</td>
-                            <td>{format(v.restored, 3)}</td>
+                            <td className="p-0.5"><Cell t={v.restored / edge} className="h-8">{format(v.restored, 3)}</Cell></td>
                             <td>{format(v.error, 3)}</td>
                         </tr>
                     ))}

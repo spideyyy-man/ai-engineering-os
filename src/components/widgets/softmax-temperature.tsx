@@ -35,12 +35,12 @@ export default function SoftmaxTemperature() {
             <div className="space-y-2">
                 {WORDS.map((word, i) => (
                     <div key={word} className={cn("flex items-center gap-3", result[i] ? "text-foreground" : "text-foreground-muted")}>
-                        <span className={cn("w-14 shrink-0", !result[i] && "line-through")}>{word}</span>
+                        <span className={cn("w-16 shrink-0", !result[i] && "line-through")}>{word}</span>
                         <Bar share={result[i]} ghost={PROBS[i]} />
                         <span className="w-14 shrink-0 text-right tabular-nums">{result[i] ? percent(result[i], 1) : "cut"}</span>
                     </div>
                 ))}
-                <p className="text-xs text-foreground-muted">The dark line is the model&apos;s own probability: 50%, 30%, 15% and 5%.</p>
+                <p className="text-xs text-foreground-muted">The thin line is the model&apos;s own probability: 50%, 30%, 15% and 5%.</p>
             </div>
             <Caption>{shape + tail}</Caption>
         </>

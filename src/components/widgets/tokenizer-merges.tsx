@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { bpeSteps } from "@/lib/widgets/maths";
-import { Bar, Caption, Instruction } from "./parts";
+import { Bar, Caption, Cell, Instruction, PlayerControls, usePlayer } from "./parts";
 
 export default function TokenizerMerges() {
     const [text, setText] = useState("low low lower");
@@ -14,6 +14,7 @@ export default function TokenizerMerges() {
     const { words, pairs } = steps[step];
     const next = step < steps.length - 1 ? pairs[0] : undefined;
     const tokens = words.flat().length;
+    const player = usePlayer({ every: 1500, waits: true, done: !next, onStep: () => setStep((s) => Math.min(steps.length - 1, s + 1)), onRestart: () => setStep(0) });
     const count = `The text is now ${tokens} ${tokens === 1 ? "token" : "tokens"}.`;
 
     let caption: string;
@@ -28,7 +29,7 @@ export default function TokenizerMerges() {
 
     return (
         <>
-            <Instruction>Merge the most frequent pair, again and again.</Instruction>
+            <Instruction>Merge the most frequent pair, again and again. The next pair is outlined.</Instruction>
             <label className="block text-foreground-muted">
                 Training text
                 <Input
@@ -40,19 +41,20 @@ export default function TokenizerMerges() {
                     onChange={(e) => {
                         setText(e.target.value);
                         setStep(0);
+                        player.pause();
                     }}
                 />
             </label>
-            <div className="flex flex-wrap gap-2">
-                <Button className="h-11 sm:h-9" disabled={!next} onClick={() => setStep(step + 1)}>{next ? `Merge “${next.pair[0]}” + “${next.pair[1]}”` : "Nothing to merge"}</Button>
-                <Button className="h-11 sm:h-9" variant="outline" disabled={!step} onClick={() => setStep(step - 1)}>Undo</Button>
-            </div>
-            <div className="flex min-h-16 flex-wrap content-start gap-x-4 gap-y-1.5 font-mono">
+            <PlayerControls player={player}>
+                <Button className="h-11 sm:h-9" variant="outline" disabled={!step} onClick={() => (player.pause(), setStep(step - 1))}>Undo</Button>
+            </PlayerControls>
+            <div className="flex min-h-20 flex-wrap content-start gap-x-5 gap-y-2">
                 {words.map((word, i) => (
-                    <span key={i} className="flex flex-wrap gap-0.5">
+                    <span key={i} className="flex flex-wrap gap-1">
                         {word.map((token, j) => {
                             const merging = next && ((token === next.pair[0] && word[j + 1] === next.pair[1]) || (token === next.pair[1] && word[j - 1] === next.pair[0]));
-                            return <span key={j} className={cn("rounded-[3px] px-1.5 py-0.5 text-foreground", merging ? "bg-accent/25" : "bg-foreground/10")}>{token}</span>;
+                            /* A token that was just made pops in. The longer a token, the warmer. */
+                            return <Cell key={`${j}-${token}`} t={token.length === 1 ? 0 : Math.min(1, 0.15 + token.length * 0.12)} className={cn("h-9 min-w-8 px-2", token.length > 1 && "animate-pop", merging && "ring-2 ring-foreground")}>{token}</Cell>;
                         })}
                     </span>
                 ))}

@@ -27,6 +27,15 @@ const BODIES: Record<WidgetName, React.ComponentType> = {
     "chunking-overlap": dynamic(() => import("./chunking-overlap"), { loading: () => <Reserve height={[565, 320]} /> }),
     quantisation: dynamic(() => import("./quantisation"), { loading: () => <Reserve height={[625, 500]} /> }),
     "judge-agreement": dynamic(() => import("./judge-agreement"), { loading: () => <Reserve height={[580, 420]} /> }),
+    "matrix-multiply": dynamic(() => import("./matrix-multiply"), { loading: () => <Reserve height={[700, 600]} /> }),
+    "neural-network": dynamic(() => import("./neural-network"), { loading: () => <Reserve height={[700, 600]} /> }),
+    backpropagation: dynamic(() => import("./backpropagation"), { loading: () => <Reserve height={[700, 600]} /> }),
+    overfitting: dynamic(() => import("./overfitting"), { loading: () => <Reserve height={[700, 600]} /> }),
+    "next-token": dynamic(() => import("./next-token"), { loading: () => <Reserve height={[700, 600]} /> }),
+    "rag-pipeline": dynamic(() => import("./rag-pipeline"), { loading: () => <Reserve height={[700, 600]} /> }),
+    "agent-loop": dynamic(() => import("./agent-loop"), { loading: () => <Reserve height={[700, 600]} /> }),
+    diffusion: dynamic(() => import("./diffusion"), { loading: () => <Reserve height={[700, 600]} /> }),
+    batching: dynamic(() => import("./batching"), { loading: () => <Reserve height={[700, 600]} /> }),
 };
 
 /** An interactive explanation inside a lesson. Its code loads only on pages that use it. */
@@ -35,9 +44,9 @@ export function Widget({ name }: { name: WidgetName }) {
     const title = useId();
     const Body = BODIES[name];
     return (
-        <section aria-labelledby={title} className="space-y-3 rounded-[var(--radius-lg)] border border-border bg-background-secondary p-4 text-sm">
+        <section aria-labelledby={title} className="space-y-3 rounded-[var(--radius-lg)] border border-border bg-surface p-4 text-sm sm:p-5">
             <div className="flex items-center justify-between gap-3">
-                <p id={title} className="font-semibold text-foreground">{WIDGETS[name]}</p>
+                <p id={title} className="font-display text-lg font-semibold leading-tight text-foreground">{WIDGETS[name]}</p>
                 <Button variant="ghost" size="sm" className="-mr-2 h-11 shrink-0 sm:h-8" onClick={() => setRound(round + 1)}>
                     <RotateCcw className="h-3.5 w-3.5" /> Reset
                 </Button>

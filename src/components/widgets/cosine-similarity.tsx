@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { cosineOf, dot } from "@/lib/widgets/maths";
-import { Caption, format, Instruction } from "./parts";
+import { Caption, Cell, format, heat, Instruction } from "./parts";
 
 const EDGE = 4;
 const UNIT = 30;
@@ -14,10 +14,18 @@ const MOVES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight
 
 const write = ([x, y]: number[]) => `[${format(x, 1)}, ${format(y, 1)}]`;
 
+/** The angle between two vectors, as a slice of a circle. */
+function wedge(a: number[], b: number[]) {
+    const radius = 1.2;
+    const [from, to] = [a, b].map(([x, y]) => [px((x / Math.hypot(x, y)) * radius), py((y / Math.hypot(x, y)) * radius)]);
+    const left = a[0] * b[1] - a[1] * b[0] > 0;
+    return `M${MIDDLE} ${MIDDLE}L${from}A${radius * UNIT} ${radius * UNIT} 0 0 ${left ? 0 : 1} ${to}Z`;
+}
+
 function Vector({ name, value, onMove, tone }: { name: string; value: number[]; onMove: (value: number[]) => void; tone: "query" | "document" }) {
     const dragging = useRef(false);
     const [x, y] = [px(value[0]), py(value[1])];
-    const fill = tone === "query" ? "fill-foreground" : "fill-accent";
+    const fill = tone === "query" ? "fill-foreground" : "fill-stage";
     const move = (e: React.PointerEvent<SVGGElement>) => {
         const box = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
         const scale = (MIDDLE * 2) / box.width;
@@ -25,7 +33,7 @@ function Vector({ name, value, onMove, tone }: { name: string; value: number[]; 
     };
     return (
         <>
-            <line x1={MIDDLE} y1={MIDDLE} x2={x} y2={y} strokeWidth="2.5" className={tone === "query" ? "stroke-foreground" : "stroke-accent"} />
+            <line x1={MIDDLE} y1={MIDDLE} x2={x} y2={y} strokeWidth="3.5" strokeLinecap="round" className={tone === "query" ? "stroke-foreground" : "stroke-stage"} />
             <g
                 role="button"
                 tabIndex={0}
@@ -47,7 +55,7 @@ function Vector({ name, value, onMove, tone }: { name: string; value: number[]; 
             >
                 <circle cx={x} cy={y} r="22" fill="transparent" />
                 <circle cx={x} cy={y} r="12" fill="none" strokeWidth="2" className="stroke-transparent group-focus-visible:stroke-ring" />
-                <circle cx={x} cy={y} r="8" strokeWidth="2" className={`${fill} stroke-background-secondary`} />
+                <circle cx={x} cy={y} r="8" strokeWidth="2" className={`${fill} stroke-surface`} />
             </g>
             <text x={Math.max(26, Math.min(MIDDLE * 2 - 34, x))} y={y > MIDDLE ? Math.min(y + 24, 266) : Math.max(y - 14, 11)} textAnchor="middle" className="pointer-events-none fill-foreground text-[12px]">{name}</text>
         </>
@@ -79,6 +87,7 @@ export default function CosineSimilarity() {
                             <line x1={px(-EDGE)} x2={px(EDGE)} y1={py(v)} y2={py(v)} />
                         </g>
                     ))}
+                    {cosine !== null && <path d={wedge(query, doc)} className="opacity-60" style={{ fill: heat(cosine) }} />}
                     <Vector name="document" tone="document" value={doc} onMove={setDoc} />
                     <Vector name="query" tone="query" value={query} onMove={setQuery} />
                 </svg>
@@ -95,8 +104,8 @@ export default function CosineSimilarity() {
                             <dd className="text-right text-foreground">{value}</dd>
                         </div>
                     ))}
-                    <dt className="border-t border-border pt-2 font-medium text-foreground">Cosine</dt>
-                    <dd className="border-t border-border pt-2 text-right text-lg font-semibold leading-none text-foreground">{cosine === null ? "–" : format(cosine)}</dd>
+                    <dt className="flex items-center border-t border-border pt-2 font-medium text-foreground">Cosine</dt>
+                    <dd className="border-t border-border pt-2"><Cell t={cosine ?? 0} className="h-11 w-20 text-lg font-semibold">{cosine === null ? "–" : format(cosine)}</Cell></dd>
                 </dl>
             </div>
             <Caption>{caption}</Caption>
